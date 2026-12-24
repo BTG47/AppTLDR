@@ -14,6 +14,10 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
+## Cuando cambia una decisión
+
+Busca lo que quedó viejo en los issues **abiertos**: `gh issue list --state open --limit 100 --json number,title,body`. Muestra a Brunote qué cambiaría en cada uno y edítalos con su visto bueno. Termina cuando ningún issue abierto contradice la spec ni la guía visual.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
