@@ -4,3 +4,8 @@
 # Correos reales con datos personales: solo se suben copias anonimizadas
 /correos-reales/
 *.eml
+
+# Prototipos: imágenes de artículos ajenos, capturas y rondas descartadas
+/prototipos/img/
+/prototipos/capturas/
+/prototipos/rondas-anteriores/

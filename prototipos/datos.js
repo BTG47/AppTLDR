@@ -1,0 +1,7 @@
+const NOTICIAS={
+ ai:{nl:'AI',sec:'Deep Dives & Analysis',et:'14 min',img:'img/m2-alanguagemodel.jpg',t:'A Language Model Built by Hand',clave:[],
+  r:"A team of 200 AI agents running OpenAI's GPT-Ada wrote a 100-million-parameter language model by hand in 73 hours, with no training. The model predicts Wikipedia text better than common compression programs and aced its arithmetic tests.",n:16},
+ dev:{nl:'Dev',sec:'Articles & Tutorials',et:'8 min',img:'img/m1-ruby41.jpg',t:'Ruby 4.1 Is the Most Memory Efficient Version of Ruby',clave:[],
+  r:"Shopify's Ruby team reports that Ruby 4.1.0-preview2 uses 96MB on railsbench, saving 18.4MB over Ruby 4.0 and setting a memory record back to Ruby 1.8. The gains come from 12 finer GC slot sizes, smaller instruction sequences, and dynamic array-table hash sizing. Fixing forever-incrementing JIT counters also lets 96% of instruction sequences share copy-on-write memory across workers.",n:16},
+ sec:{nl:'InfoSec',sec:'Attacks & Vulnerabilities',et:'4 min',img:'img/m0-dirtywrap.jpg',t:'Dirty Wrap is the latest in a string of Linux kernel vulnerabilities',clave:['Dirty','Linux'],
+  r:"Dirty Wrap (CVE-2026-145930, CVSS 7.8) lets local unprivileged users gain root. The kTLS page cache flaw dates to kernel 4.20 and allows escaping a default Docker container on Ubuntu 22.04 and 24.04. Debian and AlmaLinux have patches while Ubuntu remains affected. TuxCare reports exploit files on hosting servers since December 17.",n:15}};

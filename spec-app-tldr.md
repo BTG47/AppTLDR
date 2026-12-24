@@ -128,10 +128,11 @@ Navegación inferior: Inicio y Guardado. Config arriba a la derecha. El wirefram
 
 ### Tarjeta
 
-- De arriba a abajo, según el wireframe: imagen, título, resumen, botón ancho al artículo, y abajo Eliminar a la izquierda y Guardar a la derecha. Además, un botón pequeño de Después.
-- Detrás asoman los bordes de las tarjetas siguientes, con el color de su newsletter.
+- De arriba a abajo: imagen, sección y etiqueta, título y resumen. Al pie, en una sola fila: ícono de Eliminar a la izquierda, botón “Abrir artículo” al centro e ícono de Guardar a la derecha, cada ícono con leyenda y la flecha de su gesto.
+- Bajo la tarjeta: cuántas noticias faltan y un botón discreto de Después.
+- Detrás asoma la tarjeta siguiente, con el color de su newsletter.
 - **Gestos:** derecha guarda, izquierda elimina, arriba es Después. Vibra una vez al pasar el punto en que la acción se confirma.
-- **Resumen largo:** la tarjeta cerrada corta el texto y muestra “Leer más”. Al tocarla se expande: arriba y abajo hacen scroll, y los gestos laterales y los botones siguen funcionando.
+- **Resumen largo:** la tarjeta cerrada corta el texto y muestra “Leer más” solo si el texto no cabe. Al tocarla se expande: arriba y abajo hacen scroll, y los gestos laterales y los botones siguen funcionando.
 - **Artículo:** se abre en una pestaña del navegador dentro de la app (Custom Tab). No cambia el estado de la noticia.
 - Los patrocinios llevan una marca visible.
 
@@ -171,9 +172,7 @@ Kotlin, Jetpack Compose, Room, WorkManager, Glance, MSAL para Android, cliente H
 
 ## Plan
 
-1. Prototipos visuales en HTML con capturas, hasta aprobar el diseño. No se escribe Android antes.
-2. Parser con correos reales y tarjeta con datos de prueba.
-3. Registro en Microsoft Entra y conexión con el correo.
+El trabajo se divide en issues de GitHub, con sus dependencias. Una pantalla no se construye en Android hasta que su prototipo esté aprobado.
 
 ## Criterios de aceptación
 

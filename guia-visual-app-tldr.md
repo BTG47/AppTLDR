@@ -6,58 +6,71 @@ La app toma el lenguaje visual de Persona 3 Reload, Persona 4 y Persona 5 Royal 
 
 ## Principios
 
-1. **Un color dueño por pantalla:** cada newsletter tiene su color y toda la interfaz cambia a él. En el mazo manda el newsletter de la tarjeta que está al frente: al pasar a una de otro newsletter, toda la pantalla cambia de color. Negro y blanco son la base; el color es el acento.
-2. **Nada está derecho:** paneles girados, cortes en diagonal y barras inclinadas. Los textos largos sí van derechos para leerse bien.
-3. **Sombras duras:** sombra desplazada, sin difuminar, en negro o en un segundo color de acento.
-4. **Contornos gruesos:** paneles negros con borde blanco y paneles blancos con borde negro.
-5. **Movimiento con rebote:** todo entra rápido y se pasa un poco antes de asentarse.
+1. **La noticia manda.** Un solo gesto gráfico domina cada pantalla y lo demás descansa. De Persona se toman los colores, los cortes diagonales y la tipografía, no el ruido.
+2. **Siempre oscuro.** El fondo es casi negro y de tonos opacos. No hay tema claro ni superficies blancas grandes.
+3. **El color es del newsletter y se usa poco:** en el nombre activo, el borde de la tarjeta que asoma, la imagen y el botón principal.
+4. **Los textos largos van derechos.** Solo se inclinan formas, títulos cortos y barras.
+5. **Movimiento con rebote al tocar, lento en el fondo.**
 
-## Colores por newsletter
+El prototipo aprobable está en `prototipos/index.html`; sus valores mandan si algo aquí difiere.
 
-| Newsletter | Inspiración | Acento | Acento secundario | Fondo |
+## Colores
+
+| Token | AI (P3R) | Dev (P4) | InfoSec (P5R) | Uso |
 | --- | --- | --- | --- | --- |
-| TLDR AI | Persona 3 Reload | Azul #1626FB | Cian #39C1F7 | Azul noche #020966 |
-| TLDR Dev | Persona 4 | Amarillo #FFD400 | Naranja #FF9A1F | Negro azulado #10131C |
-| TLDR InfoSec | Persona 5 Royal | Rojo #E80626 | Cian #17E4E7 | Negro #0A0A0A |
-| Neutro | Ninguna | Blanco #FFFFFF | Gris #8A8A8A | Negro #0A0A0A |
+| Acento | #1626FB | #FFD400 | #E80626 | Nombre activo, tarjeta que asoma, botón principal |
+| Sobre acento | #FFFFFF | #0A0A0A | #FFFFFF | Texto e íconos sobre el acento |
+| Texto de acento | #6FCBF7 | #FFD400 | #FF7083 | “Leer más” |
+| Tinte de imagen | #5A7BFF | #E3BE12 | #EE3A50 | Imagen a dos tintas |
+| Fondo mate | #090B14 | #0C0B08 | #0D0909 | Fondo |
+| Banda 1 y 2 | #0E1226, #121938 | #16140C, #211D0D | #1A0D0F, #280E13 | Decoración del fondo |
+| Puntos | #26357A | #51460F | #651622 | Decoración del fondo |
+| Tarjeta | #191C2A | #1F1D17 | #211819 | Superficie de la tarjeta |
 
-Neutros comunes: negro #0A0A0A, blanco #FFFFFF, gris panel #3C3C3C, gris texto apagado #8A8A8A.
+- **Fondo AMOLED:** alternativa con #000000 en lugar del fondo mate.
+- **Textos:** principal #F4F4F6, resumen #E3E3E8, secundario #B4B5BF.
+- **Neutro** (Config, newsletters nuevos y Guardado con “Todo”): la misma estructura en grises, con blanco solo en acentos pequeños. Falta definirlo en prototipo.
+- **Guardar** #00B84C y **Eliminar** #E80626 aparecen únicamente mientras se desliza, siempre con ícono y texto. En InfoSec, Eliminar va en negro con un filo blanco y letras #FF4A5E.
+- Los colores de Dev son provisionales hasta tener referencias de Persona 4.
 
-**Neutro** se usa en Config, en los newsletters nuevos y en Guardado con el chip “Todo”. En Guardado con otro chip, manda el color de ese newsletter; cada fila lleva siempre el color del suyo.
+## Fondo
 
-**Eliminar** es rojo #E80626 y **Guardar** es verde (provisional: #00C853) en toda la app, siempre con ícono y texto. En InfoSec, donde el rojo ya es el color de la pantalla, Eliminar va en negro con borde blanco y letras rojas.
+- Dos bandas diagonales grandes y una zona de puntos en la parte baja, en tonos apenas más claros que el fondo.
+- Las bandas suben y bajan muy lento (19 y 26 s) y los puntos se desplazan de forma continua. No deben notarse mientras se lee.
+- La animación se detiene cuando la app no está visible y con las animaciones de Android desactivadas.
 
 ## Formas
 
-- **Panel inclinado:** rectángulo girado entre -3° y -8°, con esquinas cortadas en diagonal (clip con polígono, no esquinas redondas).
-- **Barra de selección:** franja más ancha que el texto, inclinada unos -6°, que sobresale por los lados. Es la forma de marcar lo elegido en listas, chips y menús.
-- **Sombra dura:** copia de la forma desplazada 6 dp a la derecha y 6 dp abajo, sin blur. En negro sobre fondos claros y en acento secundario sobre la barra de selección.
-- **Borde:** 3 dp, blanco sobre negro o negro sobre blanco.
-- **Pila de paneles:** varios paneles uno sobre otro, cada uno girado un poco distinto, como las ranuras de guardado de P5.
+- **Tarjeta:** rectángulo con los bordes superior e inferior ligeramente inclinados, sin contorno ni esquinas redondas.
+- **Tarjeta siguiente:** asoma detrás, girada unos 2°, en el acento de su newsletter. Hace de sombra dura.
+- **Barra de selección:** franja inclinada en el acento, detrás del nombre activo.
+- **Botón principal:** paralelogramo en el acento. Solo uno por pantalla.
 
 ## Tipografía
 
-- **Títulos de pantalla:** siguen la personalidad del newsletter. AI, Dev y neutro usan itálica gruesa y limpia. InfoSec usa recorte de revista: cada letra con tamaño, giro (entre -8° y 8°) y fondo invertido distinto, como “SAVE” o “SELECT THE DIFFICULTY”. Hacerlo como un componente propio que arma el título letra por letra.
-- **Títulos de noticia:** condensada y gruesa, por ejemplo Anton o Bebas Neue (libres en Google Fonts).
-- **Cuerpo:** sans legible y algo condensada, por ejemplo Barlow o Barlow Condensed, en blanco sobre negro.
-- **Números grandes:** contadores en itálica gruesa y enorme, por ejemplo Barlow Condensed Black Italic (Anton y Bebas Neue no tienen itálica), como el dinero o los puntos en los menús.
+- **Títulos de noticia:** Barlow Condensed Black Italic en AI, Dev y neutro; Anton en InfoSec.
+- **Recorte de revista:** solo en InfoSec y solo en palabras cortas, como el nombre del newsletter.
+- **Cuerpo:** Barlow, 15.5 sp con interlineado de 1.5.
+- **Números:** Barlow Condensed Black Italic, sin tamaños gigantes en el mazo.
 
 ## Movimiento
 
-- **Entrada de panel:** desde un lado en 180 a 220 ms, con resorte (dampingRatio cerca de 0.6, rigidez media-alta) para que se pase un poco y regrese.
-- **Cambio de selección:** la barra salta a la nueva fila con el mismo resorte; la fila anterior vuelve a blanco sin animación larga.
-- **Pila:** al abrir una lista, cada panel entra con 30 a 50 ms de diferencia, en abanico.
-- **Diálogo:** el fondo se oscurece a 30% y el diálogo entra girado desde abajo a la derecha, como el “¿Guardar?” y el “Yes/No” de P5.
-- **Cambio de newsletter:** un corte diagonal de color cruza la pantalla y deja el nuevo color de fondo. Pasa al llegar a una tarjeta de otro newsletter en el mazo y al elegir un chip.
-- **Barra viva:** la barra de selección se deforma de forma muy sutil y continua, como en el diálogo de guardado de P5. Solo en el elemento activo.
-- **Vibración:** un toque corto al pasar el punto en que un gesto se confirma. Sin sonidos.
+- **Tarjeta:** sigue al dedo y se ladea; si no pasa el punto de confirmación, regresa con rebote. Al salir, la siguiente entra con un rebote corto (unos 260 ms).
+- **Deslizar:** el color de la decisión entra por el lado contrario al movimiento con su ícono y texto.
+- **Cambio de selección:** la barra salta con resorte (dampingRatio cerca de 0.6, rigidez media-alta).
+- **Listas:** cada fila entra con 30 a 50 ms de diferencia.
+- **Cambio de newsletter:** un corte diagonal cruza la pantalla y deja los tonos nuevos.
+- **Barra viva:** la barra de selección se deforma de forma muy sutil y continua. Solo en el elemento activo.
+- **Vibración:** un toque corto al pasar el punto de confirmación. Sin sonidos.
 - **Animaciones desactivadas en Android:** todo cambia sin movimiento.
 
 ## Pantallas de la app
 
+Solo el mazo está prototipado. Las demás filas son la intención original y deben adaptarse a los principios de arriba: oscuras, con un solo gesto gráfico y sin contornos en cada elemento.
+
 | Pantalla | Referencia | Cómo se ve |
 | --- | --- | --- |
-| Mazo de noticias | Panel de confidente P5 y Social Link P3R | Tarjeta como panel inclinado: imagen recortada en diagonal arriba, título condensado, resumen en panel negro con borde blanco. Detrás asoman los bordes de las siguientes, giradas y con el color de su newsletter, como una baraja. Al deslizar, se ladea más y deja ver el color de Guardar o Eliminar. Si el resumen no cabe, una señal clara de “Leer más”. |
+| Mazo de noticias | Panel de confidente P5 y Social Link P3R | Tarjeta oscura con imagen a dos tintas y corte diagonal, sección y tiempo en gris, título y resumen. Al pie, en una sola fila: ícono de Eliminar, “Abrir artículo” e ícono de Guardar, con leyenda y flecha del gesto. Bajo la tarjeta, el contador y “Después”. Sin imagen, franjas diagonales en el acento. |
 | Lista de noticias | Buzón “Today’s New Message” P3R | Filas grises con miniatura cortada en diagonal a la izquierda, fuente arriba y título abajo; la elegida en blanco con borde del color del newsletter. Un “!” marca las Nuevas. |
 | En espera | Ranuras de guardado P5 | Pila de paneles grises inclinados con número y título corto y los días que le quedan; la que tocas se pone en el color del newsletter y se agranda. |
 | Guardado | Tiendas de P5 y lista de items P3R | Filas con ícono de sección, título y tiempo de lectura; la elegida lleva la barra de selección con sombra en acento secundario. |
@@ -71,16 +84,14 @@ Neutros comunes: negro #0A0A0A, blanco #FFFFFF, gris panel #3C3C3C, gris texto a
 
 ## Diferencias entre los tres estilos
 
-- **Persona 5 (InfoSec):** recortes de revista, contornos dentados, rojo y negro, mucho ruido gráfico. Es el más agresivo.
-- **Persona 3 Reload (AI):** más limpio. Bandas diagonales de azul sobre azul, tipografía itálica sin recortes, filas rectas con un solo corte diagonal, números grandes y delgados. Es el más elegante.
-- **Persona 4 (Dev):** sin referencias todavía en la carpeta. Mientras tanto, usa la estructura de P3R con amarillo y negro.
-
-Cada newsletter toma la personalidad de su juego, no solo su color: InfoSec más ruidoso, AI más limpio.
+- **InfoSec (Persona 5):** Anton y recorte en palabras cortas. Es el más agresivo.
+- **AI (Persona 3 Reload):** itálica limpia, sin recortes. Es el más elegante.
+- **Dev (Persona 4):** la estructura de AI en amarillo, sin referencias todavía.
 
 ## Cómo se prototipa
 
 1. Prototipos en HTML con las medidas del Galaxy S24+ y datos de prueba, revisados con capturas. Se descartan al terminar.
-2. Primero la tarjeta del mazo en AI, Dev e InfoSec, con tres propuestas distintas para elegir.
-3. Con la ganadora: lista, En espera, Guardado, Config y widget.
+2. La tarjeta del mazo ya pasó por tres rondas. Las primeras se descartaron por cargadas y por el fondo de color sólido.
+3. Siguen lista, En espera, Guardado, Config y widget, con el mismo lenguaje.
 4. Solo con las capturas aprobadas se pasa a Compose, empezando por los tokens (colores, formas, sombras, tipografía y curvas de movimiento). El movimiento y los gestos finales se ajustan en el teléfono.
 5. Las referencias en video (guardado y selección de dificultad de P5) muestran el ritmo de las transiciones; se pueden sacar fotogramas con ffmpeg.
