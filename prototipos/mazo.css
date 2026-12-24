@@ -7,7 +7,7 @@
 .t-ai{--ac:#1F35FF;--on:#fff;--tx:#6FCBF7;--tin:#4C6BFF;--ho:#0A1268}
 .t-dev{--ac:#FFD21F;--on:#0A0A0A;--tx:#FFD21F;--tin:#E0B81A;--ho:#0B3A44}
 .t-sec{--ac:#E80626;--on:#fff;--tx:#FF7083;--tin:#E8354B;--ho:#4A0410}
-.t-neu,.t-cfg,.t-esp,.t-gua{--ac:#F1F1F4;--on:#0A0A0A;--tx:#F1F1F4;--tin:#A9ABB5;--ho:#2A2C34}
+.t-neu,.t-cfg,.t-esp,.t-gua,.t-des,.t-fou{--ac:#F1F1F4;--on:#0A0A0A;--tx:#F1F1F4;--tin:#A9ABB5;--ho:#2A2C34}
 :root{--tarjeta:#15161C;--texto:#F4F4F6;--resumen:#DEDFE5;--gris:#B4B5BF;--titular:"Barlow Condensed"}
 body{font-family:Barlow,sans-serif;color:var(--texto);background:#000;-webkit-font-smoothing:antialiased;user-select:none;-webkit-tap-highlight-color:transparent}
 main{position:relative;width:384px;height:832px;overflow:hidden;background:#000;margin:0 auto;transition:--ac .35s,--on .35s,--tx .35s}
@@ -158,6 +158,19 @@ button:not(.mazo):active>*{transform:scale(.94)}.ic,small{transition:transform .
 /* Primera vez */
 [data-p=primera] :is(.linea,footer){visibility:hidden}.paso .txt{padding-top:16px}.paso h2{font-size:42px;line-height:.95;margin-top:0}.paso .r{font-size:17px}.paso .ab{white-space:nowrap}
 .ord{margin-top:4px}.paso.t-neu h2{font-size:38px;white-space:nowrap}.paso.t-neu .r{display:none}.ord>div{display:flex;align-items:center;height:62px;gap:14px}.ord em{width:30px;font:italic 900 30px/1 var(--titular);color:var(--tx)}.ord b{flex:1;font:italic 900 42px/1 var(--titular)}
+
+/* Patrocinio: siempre en neutro, para que no parezca parte del newsletter */
+.pat{display:inline-block;margin-right:8px;padding:2px 9px 3px;background:#F4F4F6;color:#0A0A0A;font:700 12px/1.2 Barlow;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}.dato .pat{margin-right:0;padding-block:1px 2px;margin-block:-1px}
+.ad .img.sin,.ad .mini b{background:#2A2C34}.ad .img.sin b,.ad .mini b{color:#5E616E}
+.reco{left:-10px;right:-10px;top:36px;height:52px;rotate:-3.2deg;color:transparent;font-size:12px}.reco:focus-visible{outline-offset:-3px;outline-color:#000}
+.rec2{height:48px;padding:0 20px;background:#F4F4F6;color:#0A0A0A;font:italic 900 18px var(--titular);clip-path:polygon(6% 0,100% 0,94% 100%,0 100%)}
+/* Más de tres newsletters: mazos más bajos, y desde el quinto la mesa se desplaza */
+.monton{margin:0 -20px;padding:0 20px}.monton.bajos{max-height:478px;padding-bottom:26px;overflow:hidden auto;scrollbar-width:none;touch-action:pan-y;-webkit-mask:linear-gradient(#000 calc(100% - 40px),#0000);mask:linear-gradient(#000 calc(100% - 40px),#0000)}
+.bajos .mazo{height:98px;margin-bottom:16px}.bajos .cara b{font-size:64px;bottom:14px}.bajos .cara em{bottom:12px;font-size:30px}
+/* El quinto asoma para que se note que hay más */
+.muchos .mazo{height:88px;margin-bottom:13px}.muchos .cara b{font-size:58px;bottom:12px}
+.nls.bajos .nl{min-height:46px}.nls.bajos .nl b{font-size:34px}.nls.bajos .nl:nth-child(n+4){margin-left:20px}
+.ajustes{max-height:540px;overflow:hidden auto;scrollbar-width:none}.filtros{overflow:auto hidden;scrollbar-width:none;margin-right:0}.filtros button{flex:none}
 
 /* La decisión: una cuña que atraviesa la tarjeta. Igual en los tres newsletters */
 .cu{--p:0;top:210px;width:268px;height:330px;pointer-events:none;font:italic 900 29px var(--titular)}

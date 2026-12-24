@@ -40,3 +40,11 @@ const EN_ESPERA=[
   r:'Jaana Dogan simulated a nine-agent software company where technical lead agents could propose, build, and review projects alongside assigned product work. Across 44 releases, the agents shipped 29 developer tools but only 15 products.'},
  {nl:'ai',dias:6,sec:'Engineering & Research',et:'5 min',t:'OSS Scanner: early results and updates',
   r:"Anthropic's free, opt-in OSS Scanner has enrolled 594 open-source projects since October, and maintainers have patched 21,337 issues it reported."}];
+// Ficticias: patrocinios (pat) y newsletters que la app aún no conoce, para probar la mesa con más de tres
+const PATROCINIOS=[
+ {nl:'ai',pat:true,sec:'',et:'',t:'Ship agents faster with Acme Cloud',r:'Acme Cloud runs your agents next to your data, with logs, budgets and rollbacks included. Start with a free project and invite your team when you are ready.'},
+ {nl:'dev',pat:true,sec:'Launches & Tools',et:'',t:'Acme Tests finds flaky suites before your team does',r:'Connect your repository and get a ranked list of the tests that waste the most time, with a suggested fix for each one.'}];
+const OTROS={des:'Design',fou:'Founders'},DE_OTROS=[
+ {nl:'des',sec:'News & Trends',et:'4 min',t:'A field guide to calmer dashboards',r:'Ten teams share what they removed, not what they added, and how they measured whether people noticed.'},
+ {nl:'des',sec:'Launches & Tools',et:'Website',t:'Type Scale Explorer',r:'Compare type scales side by side with your own copy and export the tokens.'},
+ {nl:'fou',sec:'Headlines & Trends',et:'6 min',t:'Why small teams are keeping prices public',r:'Founders explain how a public price list changed their sales calls and what they would do differently.'}];

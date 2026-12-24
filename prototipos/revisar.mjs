@@ -12,22 +12,22 @@ const parte=process.argv[2],sinFondo=/^gestos[123]/.test(parte||''); // pintar e
 const b=parte&&await chromium.launch({executablePath:`${cache}${dir}/chrome-headless-shell-linux64/chrome-headless-shell`,args:['--allow-file-access-from-files']});
 const url='file://'+process.cwd()+'/',errores=[];
 const abre=async(ruta,escala=2)=>{const p=await b.newPage({viewport:{width:384,height:832},deviceScaleFactor:escala});if(sinFondo)await p.addInitScript(()=>window.SIN_FONDO=true);p.setDefaultTimeout(5000);p.on('pageerror',e=>errores.push(`${ruta}: ${e.message}`));await p.goto(url+ruta);await p.waitForTimeout(400);return p};
-const vistas={mazo:['n=neu','n=ai','n=dev','n=sec'],estados:['n=ai&g=guardar','n=dev&g=eliminar','n=sec&g=despues','n=dev&foto=0','n=sec&foto=0','n=ai&vacio=1'],pantallas:['p=lista','p=lista&f=dev','p=lista&abre=1','p=guardado','p=guardado&f=ai&abre=1','p=config'],espera:['p=espera','p=espera&abre=1','n=neu'],hora:['p=config&hora=1'],primera:['p=primera','p=primera&paso=2','p=primera&paso=3','p=primera&paso=4'],fondos:['n=neu','p=guardado'],
+const vistas={mazo:['n=neu','n=ai','n=dev','n=sec'],estados:['n=ai&g=guardar','n=dev&g=eliminar','n=sec&g=despues','n=dev&foto=0','n=sec&foto=0','n=ai&vacio=1'],pantallas:['p=lista','p=lista&f=dev','p=lista&abre=1','p=guardado','p=guardado&f=ai&abre=1','p=config'],espera:['p=espera','p=espera&abre=1','n=neu'],hora:['p=config&hora=1'],faltantes:['pat=1&n=ai','pat=1&p=lista&f=dev','sesion=0','sesion=0&vacio=1','sesion=0&nl=5&p=config','nl=4','nl=5'],primera:['p=primera','p=primera&paso=2','p=primera&paso=3','p=primera&paso=4'],fondos:['n=neu','p=guardado'],
  'mazo-sin-foto':['n=neu','n=ai&foto=0','n=dev&foto=0','n=sec&foto=0']};
 const hoja=async nombre=>{const fs=await Promise.all(vistas[nombre].map(async(v,i)=>{const p=await abre(`index.html?${v}&quieto=1`),f=`capturas/${nombre}-${i+1}.png`;await p.screenshot({path:f,timeout:20000});await p.close();return f}));
- execFileSync('montage',[...fs,'-tile',/^(mazo|espera|primera|fondos)/.test(nombre)?'x1':'3x2','-geometry','+20+20','-background','#5a5a5a',`capturas/${nombre}.png`])};
+ execFileSync('montage',[...fs,'-tile',/^(mazo|espera|primera|fondos|faltantes)/.test(nombre)?'x1':'3x2','-geometry','+20+20','-background','#5a5a5a',`capturas/${nombre}.png`])};
 const b64=f=>lee(f).toString('base64');
 const css=lee('fuentes.css','utf8').replace(/url\("(fuentes\/[^"]+)"\)/g,(_,f)=>`url(data:font/woff2;base64,${b64(f)})`)+lee('mazo.css','utf8');
 const datos=lee('datos.js','utf8').replace(/img\/[\w-]+\.jpg/g,f=>existsSync(f)?'data:image/jpeg;base64,'+b64(f):f);
 const pagina=inicio=>`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Prototipo TLDR</title><style>${css}</style><body><script>${inicio?`window.INICIO='${inicio}';`:''}${datos}${lee('mazo.js','utf8')}${lee('pantallas.js','utf8')}${lee('primera.js','utf8')}</script></body></html>`;
-if(!parte){writeFileSync('capturas/prototipo-interactivo.html',pagina());writeFileSync('capturas/primera-vez.html',pagina('p=primera'));
+if(!parte){writeFileSync('capturas/prototipo-interactivo.html',pagina());writeFileSync('capturas/primera-vez.html',pagina('p=primera'));writeFileSync('capturas/ronda-m.html',pagina('sesion=0&pat=1&nl=5'));
  const letras=css.slice(0,css.indexOf('@property'));writeFileSync('capturas/widget.html',lee('widget.html','utf8').replace('<link rel="stylesheet" href="fuentes.css">',`<meta name="viewport" content="width=412"><style>${letras}</style>`).replace(/img\/[\w-]+\.jpg/g,f=>existsSync(f)?'data:image/jpeg;base64,'+b64(f):f))}
 const widget=async()=>{const p=await b.newPage({viewport:{width:412,height:960},deviceScaleFactor:2});p.on('pageerror',e=>errores.push('widget: '+e.message));await p.goto(url+'capturas/widget.html');await p.waitForTimeout(400);await p.screenshot({path:'capturas/widget.png',timeout:20000});await p.close()};
 // Cada grupo de pruebas usa su propia página, así corren a la vez
 const grupo=async prueba=>{const p=await abre(prueba.desde||'capturas/prototipo-interactivo.html',1);
  // Las animaciones tardan distinto según la carga: insiste hasta 3 s antes de dar un fallo
  const hasta=async(lee,espera)=>{let a;for(let i=0;i<30;i++){a=await lee();if(a===espera)break;await p.waitForTimeout(100)}return a};
- const estado=()=>p.evaluate(()=>[n,total(),frente?.d.t.slice(0,8),cola.length].join('|'));
+ const estado=()=>p.evaluate(()=>[n,total(),frente?.d.t.slice(0,8),cola.filter(cuenta1).length].join('|'));
  const paso=async(nombre,accion,espera,pausa=650)=>{try{await accion()}catch(e){errores.push(`${nombre}: ${e.message.split('\n')[0]}`);return}await p.waitForTimeout(pausa);const a=await hasta(estado,espera);if(a!==espera)errores.push(`${nombre}: esperaba ${espera} y quedó ${a}`)};
  const desliza=(x,y)=>async()=>{await p.waitForFunction(()=>Math.abs(frente.x)<1&&Math.abs(frente.vx)<5); // la carta puede venir en vuelo
   await p.mouse.move(190,480);await p.mouse.down();await p.mouse.move(190+x,480+y,{steps:6});await p.waitForTimeout(80);await p.mouse.up()};
@@ -108,10 +108,18 @@ const primera=async({p,igual,paso,desliza})=>{const dice=()=>[frente?.paso||0,fr
   await p.click('.mano .carta:last-child .ab');await p.waitForTimeout(700);await igual('termina en la mesa con mi orden',()=>[pantalla,[...document.querySelectorAll('.mazo')].map(b=>b.dataset.m).join(),document.querySelector('.cu.guardar b').textContent],['inicio','ai,sec,dev','Guardar']);
   await paso('entra a En espera desde su botón',()=>p.click('.aEspera'),'esp|5||9')};
 primera.desde='capturas/primera-vez.html';pruebas.push(primera);
+const faltantes=async({p,igual,paso})=>{
+  await paso('cinco mazos con patrocinios',async()=>{},'neu|14||14');await igual('cinta de sesión visible',()=>!document.querySelector('.reco').hidden,true);
+  await p.click('[data-m=ai]');await p.waitForTimeout(500);await igual('el patrocinio va marcado y la cinta vuelve al mazo',()=>[document.querySelector('.mano .carta:last-child .pat')?.textContent,document.querySelector('.reco').hidden],['Patrocinio',true]);
+  await p.click('.ini');await p.waitForTimeout(500);await p.click('.reco');await igual('reconecta desde la cinta',()=>[sesion,document.querySelector('.reco').hidden],[true,true]);
+  await p.click('.verConfig');await p.waitForTimeout(500);await p.click('[data-k=patrocinios]');await p.waitForTimeout(200);
+  await paso('ocultos no cuentan',()=>p.click('.ini'),'neu|12||12');
+  await p.locator('[data-m=fou]').scrollIntoViewIfNeeded();await paso('el quinto mazo se alcanza y abre en neutro',()=>p.click('[data-m=fou]'),'fou|1|Why smal|12')};
+faltantes.desde='capturas/ronda-m.html';pruebas.push(faltantes);
 const partes={
  mazo:()=>Promise.all([hoja('mazo'),hoja('mazo-sin-foto'),hoja('estados')]),
- pantallas:()=>Promise.all([hoja('pantallas'),hoja('hora'),hoja('espera'),hoja('primera'),hoja('fondos'),widget()]),
- gestos1:()=>Promise.all(pruebas.slice(0,2).map(grupo)),gestos2:()=>Promise.all(pruebas.slice(2,4).map(grupo)),gestos3:()=>Promise.all(pruebas.slice(4,6).map(grupo)),gestos4:()=>grupo(pruebas[6])};
+ pantallas:()=>Promise.all([hoja('pantallas'),hoja('hora'),hoja('espera'),hoja('primera'),hoja('faltantes'),hoja('fondos'),widget()]),
+ gestos1:()=>Promise.all(pruebas.slice(0,2).map(grupo)),gestos2:()=>Promise.all(pruebas.slice(2,4).map(grupo)),gestos3:()=>Promise.all(pruebas.slice(4,6).map(grupo)),gestos4:()=>Promise.all(pruebas.slice(6).map(grupo))};
 if(parte){try{await partes[parte]()}catch(e){errores.push(`${parte}: ${e.message.split('\n')[0]}`)}await b.close();errores.forEach(e=>console.log(e));process.exit(errores.length?1:0)}
 // Máximo tres a la vez: con más, los cuadros se atrasan y caducan cosas con tiempo, como Deshacer
 const cola=Object.keys(partes),malas=[];

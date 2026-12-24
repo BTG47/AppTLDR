@@ -46,6 +46,8 @@ Una pantalla se construye en Android cuando su prototipo está aprobado.
 
 **Aprobada: L** (2026-12-24). Adornos que se manipulan en la mesa (lluvia de cartas como estrellas fugaces; el abanico de cartas se descartó) y en Guardado (un listón por noticia), acceso a En espera como botón, primera vez con cartas (`prototipos/primera.js`) y widget (`prototipos/widget.html`).
 
+**Aprobada: M** (2026-12-24). Lo que faltaba según la spec: marca de patrocinio (siempre en gris neutro), la cinta como aviso de Outlook desconectado y la mesa con más de tres newsletters. Demostración en `prototipos/capturas/ronda-m.html`.
+
 ## Herramienta
 
 ```bash

@@ -3,7 +3,8 @@
 // p=lista|guardado|config, con f=ai|dev|sec (filtro) y abre=1 (primera noticia abierta)
 const q=new URLSearchParams(window.INICIO||location.search),quieto=!!q.get('quieto')||matchMedia('(prefers-reduced-motion:reduce)').matches;
 const $=(s,r=document)=>r.querySelector(s),lim=(v,a,b)=>Math.max(a,Math.min(b,v));
-const NL={neu:'Todo',ai:'AI',dev:'Dev',sec:'InfoSec',cfg:'Config',esp:'En espera',gua:'Guardado'},orden=Object.keys(NL);
+const extra=Object.fromEntries(Object.entries(OTROS).slice(0,Math.max(0,(+q.get('nl')||3)-3)));
+const NL={neu:'Todo',ai:'AI',dev:'Dev',sec:'InfoSec',cfg:'Config',esp:'En espera',gua:'Guardado',...extra},orden=Object.keys(NL);
 // Atmósfera: h1/h2 horizonte, luz del borde, m1/m2 adornos
 const TEMAS={
  ai:{cinta:['#1F35FF','#fff','AI'],h1:'#1322A6',h2:'#060A38',luz:'#59C8FF',m1:'#1A33D6',m2:'#2A62EE',adorno:agua},
@@ -13,21 +14,24 @@ const TEMAS={
  gua:{cinta:['#E9E9ED','#0A0A0A','Guardado'],h1:'#363842',h2:'#0B0C0F',luz:'#F1F1F4',m1:'#565967',m2:'#565967',adorno:listones},
  esp:{cinta:['#E9E9ED','#0A0A0A','En espera'],h1:'#363842',h2:'#0B0C0F',luz:'#F1F1F4',m1:'#8C8E9A',m2:'#565967',adorno:caratula},
  cfg:{cinta:['#fff','#000','Config'],h1:'#2A2C34',h2:'#000',luz:'#fff',adorno:engranes}};
+// Un newsletter nuevo llega con el tema neutro
+for(const k in extra)TEMAS[k]={...TEMAS.neu,cinta:['#E9E9ED','#0A0A0A',extra[k]],adorno:arcos};
 const I={basura:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15"/>',guardar:'<path d="M6 3h12v18l-6-5-6 5z"/>',luego:'<path d="M12 20V5M5 12l7-7 7 7"/>',regresa:'<path d="M9 5L4 10l5 5M4 10h11v9"/>',
  abrir:'<path d="M7 17L18 6M9 6h9v9"/>',lista:'<path d="M4 6h16M4 12h16M4 18h16"/>',config:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><path d="M13 4h6v6h-6zM5 14h6v6H5z"/>',inicio:'<path d="M4 11l8-7 8 7v9H4z"/>',reloj:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2.5"/>',no:'<path d="M5 5l14 14M19 5L5 19"/>',si:'<path d="M4 12.5l5.5 5.5L20 6.5"/>',sigue:'<path d="M4 12h15M13 6l6 6-6 6"/>',luna:'<path d="M19 15A8.5 8.5 0 0 1 9 5a8.5 8.5 0 1 0 10 10z"/>'};
 const ic=(k,s=22)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 
-let n=TEMAS[q.get('n')]?q.get('n'):'neu',cola=[...NOTICIAS],ultima=null,reloj,fin=false;
+let n=TEMAS[q.get('n')]?q.get('n'):'neu',cola=[...PATROCINIOS,...NOTICIAS,...DE_OTROS.filter(d=>d.nl in extra)],ultima=null,reloj,fin=false;
 // Estado compartido por las pantallas
-let guardadas=[...GUARDADAS],enEspera=[...EN_ESPERA],pantalla='inicio',filtro='neu',seccion='',detalle=false,ordenNl=['ai','dev','sec'];const apagados=new Set();
-const activos=()=>ordenNl.filter(k=>!apagados.has(k)),quedan=k=>cola.filter(d=>d.nl===k).length,esperan=()=>enEspera.filter(d=>!apagados.has(d.nl)).length,todas=()=>activos().reduce((s,k)=>s+quedan(k),0);
+let guardadas=[...GUARDADAS],enEspera=[...EN_ESPERA],pantalla='inicio',filtro='neu',seccion='',detalle=false,ordenNl=['ai','dev','sec',...Object.keys(extra)],verPat=!!q.get('pat'),sesion=q.get('sesion')!=='0'; // sesion: true, false o 'va' mientras reconecta
+const apagados=new Set();
+const activos=()=>ordenNl.filter(k=>!apagados.has(k)),cuenta1=d=>verPat||!d.pat,quedan=k=>cola.filter(d=>d.nl===k&&cuenta1(d)).length,esperan=()=>enEspera.filter(d=>!apagados.has(d.nl)).length,todas=()=>activos().reduce((s,k)=>s+quedan(k),0);
 const fuente=()=>({guardado:guardadas,espera:enEspera})[pantalla]||cola;
-const visibles=()=>{const f=pantalla==='inicio'?n:filtro,l=pantalla==='guardado'?guardadas:pantalla==='espera'?enEspera.filter(d=>!apagados.has(d.nl)):activos().flatMap(k=>cola.filter(d=>d.nl===k));return l.filter(d=>(f==='neu'||d.nl===f)&&(!seccion||d.sec===seccion))},total=()=>visibles().length;
+const visibles=()=>{const f=pantalla==='inicio'?n:filtro,l=pantalla==='guardado'?guardadas:pantalla==='espera'?enEspera.filter(d=>!apagados.has(d.nl)):activos().flatMap(k=>cola.filter(d=>d.nl===k));return l.filter(d=>cuenta1(d)&&(f==='neu'||d.nl===f)&&(!seccion||d.sec===seccion))},total=()=>visibles().length;
 
 document.body.innerHTML=`<main class="${quieto?'quieto':''}"><canvas aria-hidden="true"></canvas>
 <p class="oculto" aria-live="polite"></p>
-<div class="mazos" hidden><header><h1>¿Por dónde empiezas?</h1><button class="i verLista" aria-label="Ver como lista">${ic('lista')}</button><button class="i verConfig" aria-label="Config">${ic('config')}</button></header>${['ai','dev','sec'].map(k=>`<button class="mazo t-${k}" data-m="${k}"><i class="hoja"></i><i class="hoja"></i><span class="cara"><canvas width="688" height="300"></canvas><b>${NL[k]}</b><em></em></span></button>`).join('')}</div>
-<canvas class="delante" aria-hidden="true"></canvas><div class="relevo" aria-hidden="true" hidden><b></b><em></em></div><div class="tablero vuelo"></div><div class="tablero mano"></div>
+<div class="mazos" hidden><header><h1>¿Por dónde empiezas?</h1><button class="i verLista" aria-label="Ver como lista">${ic('lista')}</button><button class="i verConfig" aria-label="Config">${ic('config')}</button></header><div class="monton ${ordenNl.length>3?'bajos':''} ${ordenNl.length>4?'muchos':''}">${ordenNl.map(k=>`<button class="mazo t-${k}" data-m="${k}"><i class="hoja"></i><i class="hoja"></i><span class="cara"><canvas width="688" height="300"></canvas><b>${NL[k]}</b><em></em></span></button>`).join('')}</div></div>
+<canvas class="delante" aria-hidden="true"></canvas><button class="reco" hidden>Volver a conectar Outlook</button><div class="relevo" aria-hidden="true" hidden><b></b><em></em></div><div class="tablero vuelo"></div><div class="tablero mano"></div>
 <div class="fin" hidden><h1></h1><p></p>${ic('luna',54)}</div>
 <div class="cu guardar"><i></i><div>${ic('guardar',40)}<b>Guardar</b></div></div><div class="cu eliminar"><i></i><div>${ic('basura',40)}<b>Eliminar</b></div></div><div class="arriba"><span>${ic('luego',20)}Después</span></div>
 <div class="linea"><p><strong></strong><span></span></p><div class="hueco"></div><button class="lu"></button></div>
@@ -36,10 +40,12 @@ const main=$('main'),tab=$('.mano'),lienzo=$('main>canvas'),lz=lienzo.getContext
 const minis=[...document.querySelectorAll('.mazo')].map(e=>{const x=$('canvas',e).getContext('2d');x.scale(2,2);x.translate(0,-640);return [e.dataset.m,x]});
 
 /* ---------- Tarjetas ---------- */
-function crea(d,solo){const e=document.createElement('div');e.className=`carta t-${d.nl}`;
- const sin=`<div class="img sin"><b aria-hidden="true">${d.sec.split(' & ')[0]}</b></div>`;
+const marca=d=>d.pat?'<span class="pat">Patrocinio</span>':'';
+const palabra=d=>(d.sec||'Patrocinio').split(' & ')[0];
+function crea(d,solo){const e=document.createElement('div');e.className=`carta t-${d.nl} ${d.pat?'ad':''}`;
+ const sin=`<div class="img sin"><b aria-hidden="true">${palabra(d)}</b></div>`;
  e.innerHTML=`<div class="eco"></div><article>${q.get('foto')==='0'||!d.img?sin:`<div class="img"><img src="${d.img}" alt="" draggable="false"></div>`}
- <div class="txt"><p class="sec">${d.sec}<em>${d.dias?`Caduca en ${d.dias} ${d.dias===1?'día':'días'}`:d.et}</em></p><h2 class="${d.t.length>58?'largo':''}">${d.t}</h2><p class="r">${d.r}</p><button class="mas" hidden>Leer más</button></div>
+ <div class="txt"><p class="sec"><span>${marca(d)}${d.sec}</span><em>${d.dias?`Caduca en ${d.dias} ${d.dias===1?'día':'días'}`:d.et}</em></p><h2 class="${d.t.length>58?'largo':''}">${d.t}</h2><p class="r">${d.r}</p><button class="mas" hidden>Leer más</button></div>
  <div class="pie"><button class="a el">${ic('basura',20)}<small>← Eliminar</small></button><button class="ab">Abrir artículo ${ic('abrir',18)}</button>${solo?'':`<button class="a gu">${ic('guardar',20)}<small>Guardar →</small></button>`}</div><div class="velo"></div></article>`;
  const im=$('img',e);if(im)im.onerror=()=>im.parentNode.outerHTML=sin;
  const k={e,d,solo,x:0,y:0,vx:0,vy:0,g:0,vg:0};
@@ -82,9 +88,9 @@ function cuenta(){const s=$('.linea strong');$('.linea p span').textContent=pant
 // Sin Nuevas: primero la pila de En espera, y solo sin ella se termina
 function acaba(){esperan()&&pantalla==='inicio'?irA('espera',{x:W/2,y:690}):termina()}
 function termina(){const otras=todas();fin=true;$('.fin h1').textContent=otras?`Terminaste ${NL[n]}`:'Terminaste por hoy';
- $('.fin p').textContent=otras?`Te quedan ${otras} noticias en los otros mazos.`:'Las noticias de mañana llegan entre las 6:30 y las 9:00.';mesa(false);if(frente&&!salientes.includes(frente))frente.e.remove();frente=null;detras?.e.remove();detras=null;$('.fin').hidden=false;$('.linea').classList.add('solo')}
+ $('.fin p').textContent=otras?`Te quedan ${otras} noticias en los otros mazos.`:sesion===true?'Las noticias de mañana llegan entre las 6:30 y las 9:00.':'Vuelve a conectar Outlook para recibir las de mañana.';mesa(false);if(frente&&!salientes.includes(frente))frente.e.remove();frente=null;detras?.e.remove();detras=null;$('.fin').hidden=false;$('.linea').classList.add('solo')}
 function monta(){[frente,detras].forEach(k=>k?.e.remove());frente=detras=null;const m=n==='neu';mesa(m);if(!m)llena();cuenta()}
-let tm;function mesa(si,elegido){const m=$('.mazos');clearTimeout(tm);boton(si?(esperan()?'espera':''):fin||pantalla!=='inicio'?'':'despues');activos().forEach(k=>m.append($(`[data-m=${k}]`)));m.classList.toggle('sale',!si);
+let tm;function mesa(si,elegido){const m=$('.mazos');clearTimeout(tm);boton(si?(esperan()?'espera':''):fin||pantalla!=='inicio'?'':'despues');activos().forEach(k=>$('.monton').append($(`[data-m=${k}]`)));m.classList.toggle('sale',!si);
  document.querySelectorAll('.mazo').forEach(b=>{const k=b.dataset.m;b.hidden=apagados.has(k);b.classList.toggle('elegido',k===elegido);b.classList.toggle('listo',!quedan(k));$('em',b).textContent=quedan(k)||'Listo';b.setAttribute('aria-label',`${NL[k]}, ${quedan(k)} por ver`)});
  if(si)m.hidden=false;else if(quieto||m.hidden)m.hidden=true;else tm=setTimeout(()=>m.hidden=true,260)}
 
@@ -173,9 +179,13 @@ function escena(tm,t,mini,txt){const T=TEMAS[tm];if(tm==='cfg'){c.fillStyle='#00
 const anchos={};
 function franja(txt,fondo,tinta,y,giro,alto,letra,paso){c.save();c.translate(W/2,y);c.rotate(giro);c.fillStyle=fondo;c.fillRect(-230,-alto/2,460,alto);
  if(letra){c.font=`italic 900 ${letra}px "Barlow Condensed"`;const per=anchos[txt]??=c.measureText(txt).width;c.fillStyle=tinta;for(let x=(paso%per+per)%per-per-230;x<230;x+=per)c.fillText(txt,x,letra*.35)}c.restore()}
-function cinta(tm,t,txt){const [fondo,tinta,nombre]=TEMAS[tm].cinta,acabo=fin&&!todas(),giro=-.056+Math.sin(t*.5)*.006+vaiven.x*.0007;
+function cinta(tm,t,txt){const [fondo,tinta,nombre]=TEMAS[tm].cinta,acabo=fin&&!todas(),corte=avisaSesion(),giro=-.056+Math.sin(t*.5)*.006+vaiven.x*.0007;
  franja('',TEMAS[tm].h1,'',62,.034-Math.sin(t*.4)*.012-vaiven.x*.0005,26);
+ if(corte)return franja(sesion==='va'?'Conectando…  ///  ':'Outlook se desconectó  ///  Volver a conectar  ///  ','#fff','#000',61,giro,46,28,avance*1.5);
  franja(`${acabo?'Listo':txt||nombre}  ///  `,fondo,tinta,60,giro,34,23,avance)}
+// Con la sesión caducada, la cinta de Inicio lo avisa y se puede tocar
+function avisaSesion(){return sesion!==true&&(pantalla==='espera'&&!detalle||pantalla==='inicio'&&(n==='neu'||fin))}
+function conectaSesion(){if(sesion!==false)return;sesion='va';corre+=900;setTimeout(()=>{sesion=true;empuja('despues');if(fin)$('.fin p').textContent='Las noticias de mañana llegan entre las 6:30 y las 9:00.';if(pantalla==='config')pintaConfig()},quieto?0:1300)}
 // AI: burbujas y hexágonos que suben
 function agua(t,T,cerca){if(!cerca)return;for(let i=0;i<9;i++){const r=[13,6,21,8,16,5,10,26,7][i],v=(t*(5+i%4*2.2)+i*61)%250,x=[36,96,176,226,262,140,330,372,204][i]+Math.sin(t*.5+i)*6+par*(.4+r/20),y=H+30-v,a=lim((y-alto(x,'ai',t)-22-r)/50,0,1)*.9;
   if(!a)continue;c.globalAlpha=a;c.fillStyle=T.m1;c.beginPath();if(i%3===2)for(let k=0;k<6;k++)c.lineTo(x+r*Math.cos(k*TAU/6+t*.12+i),y+r*Math.sin(k*TAU/6+t*.12+i));else c.arc(x,y,r,0,TAU);c.fill();
@@ -245,9 +255,9 @@ function engranes(t){const x=250+par,y=1012-vaiven.y,R=336,N=48,r=56,M=8,a=engra
 function pinta(t){capas.forEach(a=>{c.save();if(a.p<1){const s=1-(1-a.p)**3,r=s*960;c.beginPath();c.arc(a.x,a.y,r,0,TAU);c.clip();escena(a.t,t,false,a.txt);c.restore();c.save();c.beginPath();c.arc(a.x,a.y,r,0,TAU);c.strokeStyle=TEMAS[a.t].luz;c.globalAlpha=(1-s);c.lineWidth=10;c.stroke()}else escena(a.t,t,false,a.txt);c.restore()})}
 
 let antes=0,vuelta=0,pintado='',letras=false;const esc=Math.min(2,devicePixelRatio||1);lienzo.width=W*esc;lienzo.height=H*esc;c.scale(esc,esc);ld.canvas.width=W*esc;ld.canvas.height=H*esc;ld.scale(esc,esc);
-function cuadro(ms){const dt=Math.min(.032,(ms-antes)/1000||.016);antes=ms;const t=quieto?6:ms/1000+6;for(let i=0;i<2;i++)mueve(dt/2,t);const firma=[engrane.a,guardadas.length,n,pantalla,fin,par.toFixed(1),alza,capas.length,letras].join();if(window.SIN_FONDO||(quieto&&firma===pintado)){requestAnimationFrame(cuadro);return}pintado=firma;
- pinta(t);pintaDelante(t);if(!$('.mazos').hidden){const g=[par,alza,vaiven.y];minis.forEach(([k,x],i)=>{if(!quieto&&vuelta>3&&vuelta%3!==i)return;c=x;par=0;alza=0;vaiven.y=0;escena(k,t+i*9,true)});vuelta++;c=lz;[par,alza,vaiven.y]=g}requestAnimationFrame(cuadro)}
-$('.lu').onclick=()=>detalle?cierra():pantalla==='inicio'&&n==='neu'?irA('espera',{x:310,y:726}):frente&&decide(frente,'despues');
+function cuadro(ms){const dt=Math.min(.032,(ms-antes)/1000||.016);antes=ms;const t=quieto?6:ms/1000+6;for(let i=0;i<2;i++)mueve(dt/2,t);$('.reco').hidden=!avisaSesion();const firma=[engrane.a,sesion,guardadas.length,n,pantalla,fin,par.toFixed(1),alza,capas.length,letras].join();if(window.SIN_FONDO||(quieto&&firma===pintado)){requestAnimationFrame(cuadro);return}pintado=firma;
+ pinta(t);pintaDelante(t);if(!$('.mazos').hidden){const g=[par,alza,vaiven.y];minis.forEach(([k,x],i)=>{if(!quieto&&vuelta>minis.length&&vuelta%minis.length!==i)return;c=x;par=0;alza=0;vaiven.y=0;escena(k,t+i*9,true)});vuelta++;c=lz;[par,alza,vaiven.y]=g}requestAnimationFrame(cuadro)}
+$('.reco').onclick=conectaSesion;$('.lu').onclick=()=>detalle?cierra():pantalla==='inicio'&&n==='neu'?irA('espera',{x:310,y:726}):frente&&decide(frente,'despues');
 document.querySelectorAll('.mazo').forEach(b=>b.onclick=v=>{const z=b.getBoundingClientRect(),m=main.getBoundingClientRect();cambia(b.dataset.m,{x:(v.clientX||z.x+z.width/2)-m.x,y:(v.clientY||z.y+z.height/2)-m.y,mazo:z.y+z.height/2-m.y-374})});
 tema();if(q.get('vacio')){cola=[];enEspera=[];termina()}else monta();
 const g=q.get('g');if(g)congela={guardar:[128,0],eliminar:[-128,0],despues:[0,-130]}[g];

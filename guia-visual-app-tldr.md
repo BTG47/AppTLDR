@@ -4,7 +4,7 @@ Dec 23, 2026 · @Brunote
 
 La app toma el lenguaje visual de Persona 3 Reload y Persona 5 Royal y lo traduce a reglas medibles para Jetpack Compose. Es inspiración: no se usan logos, personajes, íconos ni fuentes de Atlus. Las imágenes de referencia están en `InspiraciónPersona/`, una carpeta local que no se sube a git.
 
-**Estado:** todas las pantallas están aprobadas (2026-12-24, rondas I a L). `prototipos/` es la referencia de movimiento; falta comprobar la fluidez en el teléfono.
+**Estado:** todas las pantallas están aprobadas (2026-12-24, rondas I a M). `prototipos/` es la referencia de movimiento; la fluidez se comprueba en el teléfono con la app en Kotlin (#4).
 
 ## Principios
 
@@ -99,6 +99,9 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 
 ## Casos especiales
 
+- **Patrocinio:** etiqueta blanca inclinada con texto negro, antes de la sección, en tarjetas y filas. Sin imagen, su bloque va en gris (#2A2C34 con #5E616E) y no en el acento.
+- **Outlook desconectado:** la cinta de la mesa, En espera y “Terminaste por hoy” crece a 46 dp y dice “Outlook se desconectó /// Volver a conectar”. Al tocarla reconecta. Config ofrece lo mismo; dentro de un mazo la cinta no cambia.
+- **Más de tres newsletters:** con cuatro, los mazos de la mesa bajan de 132 a 98 dp; desde el quinto miden 88 dp, la mesa se desplaza y el siguiente asoma. Los newsletters nuevos usan el tema neutro.
 - **Noticia sin imagen:** la primera parte del nombre de su sección, a 132 sp en el acento, recortada por el borde y con deriva lenta.
 - **Terminaste por hoy:** título a 76 sp, cuándo llegan las siguientes y una luna. El horizonte sube.
 

@@ -120,7 +120,7 @@ Cuatro cartas que se deslizan: a la derecha se acepta y a la izquierda se deja p
 
 ### Inicio
 
-- **Mesa:** Inicio abre con un mazo por newsletter encendido, según mi orden en Config, con cuántas noticias le faltan. Al tocar uno se abre. Aquí están también los botones de Lista y Config, y el de En espera con cuántas hay.
+- **Mesa:** Inicio abre con un mazo por newsletter encendido, según mi orden en Config, con cuántas noticias le faltan. Al tocar uno se abre. Si no caben todos, la mesa se desplaza. Aquí están también los botones de Lista y Config, y el de En espera con cuántas hay.
 - **Lista:** su botón cambia de vista y la app recuerda la última usada.
 - **Mazo:** contiene un solo newsletter, en el orden del correo. Su nombre va en la cinta de arriba.
 - **Cambiar de newsletter:** el botón Inicio regresa a la mesa. Al volver a un mazo, sigo donde me quedé.
@@ -137,7 +137,7 @@ Cuatro cartas que se deslizan: a la derecha se acepta y a la izquierda se deja p
 - **Gestos:** derecha guarda, izquierda elimina, arriba es Después. Vibra una vez al pasar el punto en que la acción se confirma.
 - **Resumen largo:** la tarjeta cerrada corta el texto y muestra “Leer más” solo si el texto no cabe. Al tocarla se expande: arriba y abajo hacen scroll, y los gestos laterales y los botones siguen funcionando.
 - **Artículo:** se abre en una pestaña del navegador dentro de la app (Custom Tab). No cambia el estado de la noticia.
-- Los patrocinios llevan una marca visible.
+- Los patrocinios llevan la etiqueta “Patrocinio”, también en las filas de las listas.
 
 ### Lista
 
@@ -157,7 +157,7 @@ La más reciente primero, con los mismos filtros. Al tocar una se expande con el
 
 ### Sesión caducada
 
-Una sola notificación y una banda en Inicio con “Volver a conectar”. Lo que ya estaba en la app sigue disponible.
+Una sola notificación, y la cinta de Inicio cambia a “Volver a conectar” y se puede tocar. También se reconecta desde Config. Lo que ya estaba en la app sigue disponible.
 
 ## Widget
 

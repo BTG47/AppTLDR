@@ -25,7 +25,7 @@ function pintaPanel(){
  $('.filas').onscroll=curva;pintaFiltros();pintaFilas()}
 function pintaPila(){panel.innerHTML='<div class="filas pila"></div>';pintaFilas()}
 function pintaFiltros(){if(pantalla==='espera')return;memoria[pantalla]=[filtro,seccion];panel.querySelectorAll('[data-f]').forEach(b=>{const si=b.dataset.f===filtro;b.classList.toggle('on',si);b.setAttribute('aria-pressed',si);if(si){$('.barra').style.width=b.offsetWidth+'px';$('.barra').style.transform=`translateX(${b.offsetLeft}px)`}});
- const base=fuente(),s=filtro==='neu'?[]:[...new Set(base.filter(d=>d.nl===filtro).map(d=>d.sec))],h=$('.secs');h.hidden=s.length<2;
+ const base=fuente(),s=filtro==='neu'?[]:[...new Set(base.filter(d=>d.nl===filtro&&d.sec&&cuenta1(d)).map(d=>d.sec))],h=$('.secs');h.hidden=s.length<2;
  h.innerHTML=s.map(x=>`<button aria-pressed="${x===seccion}">${x}</button>`).join('');[...h.children].forEach((b,i)=>b.onclick=()=>{seccion=seccion===s[i]?'':s[i];pintaFiltros();pintaFilas()})}
 function pintaFilas(vuelve){const f=$('.filas'),v=visibles(),y=f.scrollTop;f.innerHTML='';
  if(!v.length&&pantalla==='espera')return todas()?irA('inicio'):(pantalla='inicio',n='esp',panel.hidden=true,termina());
@@ -34,10 +34,10 @@ function pintaFilas(vuelve){const f=$('.filas'),v=visibles(),y=f.scrollTop;f.inn
  if(vuelve)f.scrollTop=y;curva();cuenta()}
 // Las filas siguen la curva del horizonte
 function curva(){const f=$('.filas');if(!f||pantalla==='espera')return;for(const e of f.children){if(!e.classList.contains('fila'))continue;const u=(e.offsetTop-f.scrollTop+43-f.clientHeight*.4)/f.clientHeight;e.style.translate=`${(46*u*u).toFixed(1)}px 0`}}
-function fila(d){const e=document.createElement('div'),solo=pantalla==='guardado';e.className=`fila t-${d.nl}`;e.tabIndex=0;e.role='button';
- e.innerHTML=`<div class="tras tg">${ic('guardar',24)}</div><div class="tras te">${ic('basura',24)}</div><div class="cuerpo"><div class="mini">${d.img&&q.get('foto')!=='0'?`<img src="${d.img}" alt="" draggable="false">`:`<b aria-hidden="true">${d.sec}</b>`}</div><div class="dato"><p><b>${NL[d.nl]}</b> ${d.sec}<em>${d.et}</em></p><h3>${d.t}</h3></div></div>`;
+function fila(d){const e=document.createElement('div'),solo=pantalla==='guardado';e.className=`fila t-${d.nl} ${d.pat?'ad':''}`;e.tabIndex=0;e.role='button';
+ e.innerHTML=`<div class="tras tg">${ic('guardar',24)}</div><div class="tras te">${ic('basura',24)}</div><div class="cuerpo"><div class="mini">${d.img&&q.get('foto')!=='0'?`<img src="${d.img}" alt="" draggable="false">`:`<b aria-hidden="true">${palabra(d)}</b>`}</div><div class="dato"><p><b>${NL[d.nl]}</b> ${marca(d)}${d.sec}<em>${d.et}</em></p><h3>${d.t}</h3></div></div>`;
  if(d.dias&&pantalla==='espera'){e.classList.add('esp',d.dias<2?'urge':d.dias<4?'pronto':'calma');$('.cuerpo',e).innerHTML=`<div class="dias"><b>${d.dias}</b><small>${d.dias===1?'día':'días'}</small></div><div class="dato"><p><b>${NL[d.nl]}</b> ${d.sec}</p><h3>${d.t}</h3></div>`}
- const im=$('img',e);if(im)im.onerror=()=>im.outerHTML=`<b aria-hidden="true">${d.sec}</b>`;
+ const im=$('img',e);if(im)im.onerror=()=>im.outerHTML=`<b aria-hidden="true">${palabra(d)}</b>`;
  let t=null,movio=false;const pone=x=>e.style.setProperty('--x',x+'px');
  e.onpointerdown=v=>{t={x:v.clientX,y:v.clientY,m:[[v.timeStamp,0]],eje:false};movio=false;e.classList.remove('suelta')};
  e.onpointermove=v=>{if(!t)return;let x=v.clientX-t.x;if(!t.eje){if(Math.abs(x)<9||Math.abs(x)<Math.abs(v.clientY-t.y))return;t.eje=movio=true;e.setPointerCapture(v.pointerId);e.classList.add('corre')}
@@ -60,17 +60,18 @@ function finDetalle(){detalle=false;boton('');panel.classList.remove('atras');mu
 
 /* ---------- Config ---------- */
 const horaTexto=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
-const ajustes={patrocinios:false,aviso:true,hora:600,error:true};
+const ajustes={patrocinios:verPat,aviso:true,hora:600,error:true};
 const llave=(k,si,txt)=>`<button class="llave" role="switch" aria-checked="${si}" aria-label="${txt}" data-k="${k}"><i></i></button>`;
 function pintaConfig(){
- panel.innerHTML=`<div class="ajustes"><div class="aj"><div><b>Outlook</b><small>Conectado como usuario@example.com</small></div></div>
- <div class="nls">${ordenNl.map((k,i)=>`<div class="aj nl t-${k} ${apagados.has(k)?'off':''}" data-nl="${k}"><b>${NL[k]}</b>${i?`<button class="i" data-sube="${k}" aria-label="Subir ${NL[k]}">${ic('luego',20)}</button>`:''}${llave(k,!apagados.has(k),NL[k])}</div>`).join('')}</div>
+ panel.innerHTML=`<div class="ajustes"><div class="aj"><div><b>Outlook</b><small>${sesion===true?'Conectado como usuario@example.com':'Se desconectó. Lo que ya tienes sigue aquí'}</small></div>${sesion===true?'':`<button class="rec2">${sesion?'Conectando…':'Volver a conectar'}</button>`}</div>
+ <div class="nls ${ordenNl.length>3?'bajos':''}">${ordenNl.map((k,i)=>`<div class="aj nl t-${k} ${apagados.has(k)?'off':''}" data-nl="${k}"><b>${NL[k]}</b>${i?`<button class="i" data-sube="${k}" aria-label="Subir ${NL[k]}">${ic('luego',20)}</button>`:''}${llave(k,!apagados.has(k),NL[k])}</div>`).join('')}</div>
  <div class="aj"><div><b>Patrocinios</b><small>${ajustes.patrocinios?'Se muestran con su marca':'Ocultos'}</small></div>${llave('patrocinios',ajustes.patrocinios,'Mostrar patrocinios')}</div>
  <div class="aj"><div><b>Aviso diario</b><small>${ajustes.aviso?'Toca la hora para cambiarla':'Apagado'}</small></div><button class="vh" aria-label="Cambiar la hora del aviso, ${horaTexto(ajustes.hora)}" ${ajustes.aviso?'':'hidden'}>${horaTexto(ajustes.hora)}</button>${llave('aviso',ajustes.aviso,'Aviso diario')}</div>
  ${ajustes.error?`<div class="aj falla"><div><b>Dev, 22 de diciembre</b><small>No se pudo leer el correo</small></div><button class="ree">Reintentar</button></div>`:''}</div>`;
  panel.querySelectorAll('.llave').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k in ajustes)ajustes[k]=!ajustes[k];else apagados.has(k)?apagados.delete(k):apagados.add(k);
-  const si=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',si);b.closest('.nl')?.classList.toggle('off',!si);if(k==='patrocinios')$('small',b.parentNode).textContent=si?'Se muestran con su marca':'Ocultos';if(k==='aviso'){$('.vh').hidden=!si;$('small',b.parentNode).textContent=si?'Toca la hora para cambiarla':'Apagado'}corre+=si?260:-260});
+  const si=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',si);b.closest('.nl')?.classList.toggle('off',!si);if(k==='patrocinios')verPat=si;if(k==='patrocinios')$('small',b.parentNode).textContent=si?'Se muestran con su marca':'Ocultos';if(k==='aviso'){$('.vh').hidden=!si;$('small',b.parentNode).textContent=si?'Toca la hora para cambiarla':'Apagado'}corre+=si?260:-260});
  panel.querySelectorAll('[data-sube]').forEach(b=>b.onclick=()=>sube(b.dataset.sube));
+ if($('.rec2'))$('.rec2').onclick=()=>{conectaSesion();$('.rec2').textContent='Conectando…'};
  $('.vh').onclick=eligeHora;
  const r=$('.ree');if(r)r.onclick=()=>{r.disabled=true;r.textContent='Leyendo…';corre+=700;setTimeout(()=>{ajustes.error=false;const f=$('.falla');if(f){f.classList.add('ida');setTimeout(()=>f.remove(),quieto?0:260)}},quieto?0:900)}}
 // Elegir la hora: cada diente del engranaje son 15 minutos; a la derecha es más tarde
