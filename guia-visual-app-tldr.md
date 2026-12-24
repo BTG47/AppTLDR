@@ -12,7 +12,7 @@ La app toma el lenguaje visual de Persona 3 Reload, Persona 4 y Persona 5 Royal 
 4. **Los textos largos van derechos.** Solo se inclinan formas, títulos cortos y barras.
 5. **Movimiento con rebote al tocar, lento en el fondo.**
 
-El prototipo aprobable está en `prototipos/index.html`; sus valores mandan si algo aquí difiere.
+**Estado: base sin aprobar.** Esta guía y `prototipos/index.html` son el punto de partida; la identidad gráfica se define en el issue #19 y puede cambiar cualquier valor de aquí.
 
 ## Colores
 

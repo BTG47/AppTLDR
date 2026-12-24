@@ -1,0 +1,26 @@
+// Captura el mazo, arma la versión interactiva de un solo archivo y prueba los gestos.
+import {chromium} from 'playwright-core';
+import {readFileSync as lee,writeFileSync,readdirSync,mkdirSync,existsSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {homedir} from 'node:os';
+process.chdir(import.meta.dirname);mkdirSync('capturas',{recursive:true});
+const cache=homedir()+'/.cache/ms-playwright/';
+const dir=readdirSync(cache).filter(d=>/^chromium_headless_shell-/.test(d)&&existsSync(`${cache}${d}/chrome-headless-shell-linux64`)).sort().at(-1);
+if(!dir)throw Error('Falta Chromium: npx playwright install chromium-headless-shell');
+const b=await chromium.launch({executablePath:`${cache}${dir}/chrome-headless-shell-linux64/chrome-headless-shell`,args:['--allow-file-access-from-files']});
+const url='file://'+process.cwd()+'/',errores=[];
+const abre=async(ruta,escala=2)=>{const p=await b.newPage({viewport:{width:384,height:832},deviceScaleFactor:escala});p.on('pageerror',e=>errores.push(`${ruta}: ${e.message}`));await p.goto(url+ruta);await p.waitForTimeout(400);return p};
+const vistas=['n=ai','n=dev','n=sec','n=ai&g=guardar','n=sec&g=eliminar','n=ai&f=amoled'];
+const hoja=async(nombre,extra)=>{const fs=await Promise.all(vistas.map(async(v,i)=>{const p=await abre(`index.html?${v}&quieto=1${extra}`),f=`capturas/${nombre}-${i+1}.png`;await p.screenshot({path:f});await p.close();return f}));
+ execFileSync('montage',[...fs,'-tile','3x2','-geometry','+20+20','-background','#5a5a5a',`capturas/${nombre}.png`])};
+const b64=f=>lee(f).toString('base64');
+const css=lee('fuentes.css','utf8').replace(/url\("(fuentes\/[^"]+)"\)/g,(_,f)=>`url(data:font/woff2;base64,${b64(f)})`)+lee('mazo.css','utf8');
+const datos=lee('datos.js','utf8').replace(/img\/[\w-]+\.jpg/g,f=>existsSync(f)?'data:image/jpeg;base64,'+b64(f):f);
+writeFileSync('capturas/prototipo-interactivo.html',`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Prototipo TLDR</title><style>${css}</style><body><script>${datos}${lee('mazo.js','utf8')}</script></body></html>`);
+const gestos=async()=>{const p=await abre('capturas/prototipo-interactivo.html',1),actual=()=>p.evaluate(()=>document.body.className.split(' ')[0]);
+ const paso=async(nombre,accion,espera)=>{await accion();await p.waitForTimeout(600);const a=await actual();if(a!==espera)errores.push(`${nombre}: esperaba ${espera} y quedó ${a}`)};
+ const desliza=(x,y)=>async()=>{await p.mouse.move(190,480);await p.mouse.down();await p.mouse.move(190+x,480+y,{steps:6});await p.mouse.up()};
+ await paso('gesto corto',desliza(50,0),'n-ai');await paso('derecha',desliza(170,0),'n-dev');await paso('izquierda',desliza(-170,0),'n-sec');
+ await paso('arriba',desliza(0,-200),'n-ai');await paso('botón Guardar',()=>p.click('.gu'),'n-dev');await paso('chip AI',()=>p.click('[data-c=AI]'),'n-ai')};
+await Promise.all([hoja('mazo',''),hoja('mazo-sin-foto','&foto=0'),gestos()]);await b.close();
+console.log(errores.length?'Errores:\n'+errores.join('\n'):'Gestos correctos. Resultados en prototipos/capturas/');process.exit(errores.length?1:0);

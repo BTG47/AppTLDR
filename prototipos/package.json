@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "revisar": "node revisar.mjs" },
+  "devDependencies": { "playwright-core": "^1.55.0" }
+}
