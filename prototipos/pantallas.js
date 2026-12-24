@@ -1,6 +1,6 @@
 // Lista, Guardado y Config. Usa el estado, el lienzo y la física de mazo.js, que se carga antes.
 const NOMBRE={inicio:'',lista:'Lista',guardado:'Guardado',config:'Config',espera:'En espera'};
-const mundoDe=()=>pantalla==='espera'?'esp':filtro;
+const mundoDe=()=>pantalla==='espera'?'esp':pantalla==='guardado'&&filtro==='neu'?'gua':filtro;
 const panel=document.createElement('section');panel.className='panel';panel.hidden=true;$('.relevo').before(panel);
 
 /* ---------- Navegación ---------- */
@@ -18,7 +18,7 @@ function irA(p,o={}){
 /* ---------- Lista y Guardado ---------- */
 function pintaPanel(){
  panel.innerHTML=`<nav class="filtros" aria-label="Newsletter"><div class="barra"><i class="eco"></i><i class="cuerpo"></i></div>${['neu',...activos()].map(k=>`<button data-f="${k}">${NL[k]}</button>`).join('')}</nav><nav class="secs" aria-label="Sección"></nav><div class="filas"></div>`;
- panel.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(filtro===b.dataset.f)return;filtro=b.dataset.f;seccion='';mundo(filtro,{txt:NOMBRE[pantalla],x:b.offsetLeft+b.offsetWidth/2,y:118});pintaFiltros();pintaFilas()});
+ panel.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(filtro===b.dataset.f)return;filtro=b.dataset.f;seccion='';mundo(mundoDe(),{txt:NOMBRE[pantalla],x:b.offsetLeft+b.offsetWidth/2,y:118});pintaFiltros();pintaFilas()});
  $('.filas').onscroll=curva;pintaFiltros();pintaFilas()}
 function pintaPila(){panel.innerHTML='<div class="filas pila"></div>';pintaFilas()}
 function pintaFiltros(){if(pantalla==='espera')return;panel.querySelectorAll('[data-f]').forEach(b=>{const si=b.dataset.f===filtro;b.classList.toggle('on',si);b.setAttribute('aria-pressed',si);if(si){$('.barra').style.width=b.offsetWidth+'px';$('.barra').style.transform=`translateX(${b.offsetLeft}px)`}});
@@ -40,7 +40,7 @@ function fila(d){const e=document.createElement('div'),solo=pantalla==='guardado
  e.onpointermove=v=>{if(!t)return;let x=v.clientX-t.x;if(!t.eje){if(Math.abs(x)<9||Math.abs(x)<Math.abs(v.clientY-t.y))return;t.eje=movio=true;e.setPointerCapture(v.pointerId);e.classList.add('corre')}
   if(solo&&x>0)x*=.15;t.dx=x;t.m.push([v.timeStamp,x]);if(t.m.length>5)t.m.shift();pone(x);const l=Math.abs(x)>90;if(l!==!!t.paso){t.paso=l;if(l)navigator.vibrate?.(12)}e.classList.toggle('lista',l)};
  const acaba=v=>{if(!t)return;const a=t;t=null;e.classList.remove('corre','lista');if(!a.eje)return;
-  const vx=(a.dx-a.m[0][1])/Math.max(8,v.timeStamp-a.m[0][0])*1000,px=a.dx+vx*.12;e.classList.add('suelta');
+  const vx=(a.dx-a.m[0][1])/Math.max(8,v.timeStamp-a.m[0][0])*1000,px=a.dx+(quieta(a.m,v.timeStamp)?0:vx*.12);e.classList.add('suelta');
   if(v.type==='pointerup'&&Math.abs(px)>90&&px*a.dx>0&&!(solo&&px>0))decideFila(d,e,px>0?'guardar':'eliminar');else pone(0)};
  e.onpointerup=e.onpointercancel=acaba;
  e.onclick=v=>{if(!movio&&!e.classList.contains('va'))detalla(d,e,v)};e.onkeydown=v=>{if(v.key==='Enter'||v.key===' '){v.preventDefault();detalla(d,e,v)}};return e}
@@ -79,7 +79,7 @@ function eligeHora(){base=ajustes.hora;engrane.cero=-TAU/4-(Math.round((-TAU/4-e
  const [a,l,b]=e.querySelectorAll('button');a.onclick=()=>pasa(-1);b.onclick=()=>pasa(1);l.onclick=dejaHora;l.focus({preventScroll:true});
  let t=null;z.onpointerdown=v=>{t={x:v.clientX,a:engrane.a,m:[[v.timeStamp,v.clientX]]};engrane.dedo=true;engrane.va=0;z.setPointerCapture(v.pointerId)};
  z.onpointermove=v=>{if(!t)return;engrane.a=t.a+(v.clientX-t.x)/336;t.m.push([v.timeStamp,v.clientX]);if(t.m.length>5)t.m.shift()};
- z.onpointerup=z.onpointercancel=v=>{if(!t)return;const [o,x]=t.m[0];engrane.va=(v.clientX-x)/Math.max(8,v.timeStamp-o)*1000/336;t=null;engrane.dedo=false};lee()}
+ z.onpointerup=z.onpointercancel=v=>{if(!t)return;const [o,x]=t.m[0];engrane.va=quieta(t.m,v.timeStamp)?0:(v.clientX-x)/Math.max(8,v.timeStamp-o)*1000/336;t=null;engrane.dedo=false};lee()}
 function pasa(d){const m=Math.round((engrane.a-engrane.cero)/DIENTE)+d;if(quieto){engrane.a=engrane.cero+m*DIENTE;return lee()}engrane.va=0;engrane.a=engrane.cero+(m-d*.45)*DIENTE;lee()}
 // Traduce el giro a la hora
 function lee(){const h=$('.hora .num');if(!h)return;const m=((base+Math.round((engrane.a-engrane.cero)/DIENTE)*15)%1440+1440)%1440;if(ajustes.hora!==m||!h.textContent){if(h.textContent)navigator.vibrate?.(6);ajustes.hora=m;h.textContent=reloj12(m)}}
@@ -89,6 +89,10 @@ function dejaHora(){engrane.hora=false;engrane.dedo=false;$('.hora')?.remove();$
 function sube(k){const i=ordenNl.indexOf(k),y={};panel.querySelectorAll('.nl').forEach(e=>y[e.dataset.nl]=e.offsetTop);[ordenNl[i-1],ordenNl[i]]=[k,ordenNl[i-1]];pintaConfig();corre+=300;$('.ajustes').classList.add('ya');
  if(!quieto)panel.querySelectorAll('.nl').forEach(e=>{const dy=y[e.dataset.nl]-e.offsetTop;if(dy)e.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:340,easing:'cubic-bezier(.2,1.3,.35,1)'})});$(`[data-k=${k}]`).focus({preventScroll:true})}
 
+// El adorno del horizonte se toca: en la mesa llama cartas del cielo, en Guardado mece los listones
+const borde0=document.createElement('div');borde0.className='orilla';$('.linea').before(borde0);let ox=0;
+const rueda0=v=>{const x=v.clientX-main.getBoundingClientRect().left;if(pantalla==='guardado')cuelga.forEach((s,i)=>{const d=Math.abs(132+i*21.5-x);if(d<34)s.v+=lim((ox-x)*.09,-1.6,1.6)*(1-d/34)});else if(!ox||Math.abs(ox-x)>38)cae(x,true);else return;ox=x};
+borde0.onpointerdown=v=>{ox=pantalla==='guardado'?v.clientX-main.getBoundingClientRect().left:0;borde0.setPointerCapture(v.pointerId);rueda0(v)};borde0.onpointermove=v=>{if(v.buttons)rueda0(v)};
 $('.ini').onclick=()=>irA('inicio',{x:122,y:776});$('.gdo').onclick=()=>irA('guardado',{x:276,y:776});
 $('.verLista').onclick=()=>irA('lista',{x:310,y:116});$('.verConfig').onclick=()=>irA('config',{x:354,y:116});
 addEventListener('keydown',v=>{if(v.key==='Escape')engrane.hora?dejaHora():detalle?cierra():irA('inicio',{x:122,y:776})});

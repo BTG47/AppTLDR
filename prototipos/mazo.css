@@ -7,7 +7,7 @@
 .t-ai{--ac:#1F35FF;--on:#fff;--tx:#6FCBF7;--tin:#4C6BFF;--ho:#0A1268}
 .t-dev{--ac:#FFD21F;--on:#0A0A0A;--tx:#FFD21F;--tin:#E0B81A;--ho:#0B3A44}
 .t-sec{--ac:#E80626;--on:#fff;--tx:#FF7083;--tin:#E8354B;--ho:#4A0410}
-.t-neu,.t-cfg,.t-esp{--ac:#F1F1F4;--on:#0A0A0A;--tx:#F1F1F4;--tin:#A9ABB5;--ho:#2A2C34}
+.t-neu,.t-cfg,.t-esp,.t-gua{--ac:#F1F1F4;--on:#0A0A0A;--tx:#F1F1F4;--tin:#A9ABB5;--ho:#2A2C34}
 :root{--tarjeta:#15161C;--texto:#F4F4F6;--resumen:#DEDFE5;--gris:#B4B5BF;--titular:"Barlow Condensed"}
 body{font-family:Barlow,sans-serif;color:var(--texto);background:#000;-webkit-font-smoothing:antialiased;user-select:none;-webkit-tap-highlight-color:transparent}
 main{position:relative;width:384px;height:832px;overflow:hidden;background:#000;margin:0 auto;transition:--ac .35s,--on .35s,--tx .35s}
@@ -15,7 +15,7 @@ main>*{position:absolute}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}[hidden]{display:none!important}
 button:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
 .ic{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:square;flex:none}
-main>canvas{inset:0;width:100%;height:100%}
+main>canvas{pointer-events:none;inset:0;width:100%;height:100%}
 
 .oculto{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .i{width:44px;height:48px;display:grid;place-items:center;color:#D5D6DD}
@@ -55,14 +55,14 @@ button:not(.mazo):active>*{transform:scale(.94)}.ic,small{transition:transform .
 .mazos header{display:flex;align-items:center;height:44px;margin:0 -10px 10px 0}.mazos h1{margin-right:auto}
 .mazos{left:20px;top:94px;width:344px}
 .mazos h1{font:italic 900 27px/1 var(--titular);margin-left:4px}
-.mazo{position:relative;display:block;width:344px;height:150px;margin-bottom:19px;transition:transform .3s cubic-bezier(.2,1.3,.35,1),opacity .2s;text-align:left}
+.mazo{position:relative;display:block;width:344px;height:132px;margin-bottom:18px;transition:transform .3s cubic-bezier(.2,1.3,.35,1),opacity .2s;text-align:left}
 .mazo:nth-of-type(odd){rotate:-1.2deg}.mazo:nth-of-type(even){rotate:1.1deg}.mazo:active{transform:scale(.965)}
 .hoja{position:absolute;inset:0;background:var(--ac);clip-path:polygon(0 5%,100% 0,99% 96%,1% 100%);animation:hoja 6s ease-in-out infinite alternate}
 .hoja:first-child{background:#3A3C46;--g:2.6deg;--y:7px;animation-duration:8s}.hoja:nth-child(2){--g:-1.4deg;--y:5px}
 @keyframes hoja{from{transform:translateY(var(--y)) rotate(var(--g))}to{transform:translateY(calc(var(--y) + 2px)) rotate(calc(var(--g)*.35))}}
 .cara{position:absolute;inset:0;overflow:hidden;background:#000;clip-path:polygon(0 5%,100% 0,100% 95%,0 100%)}
 .cara canvas{position:absolute;inset:0;width:344px;height:150px}
-.cara b{position:absolute;left:18px;bottom:20px;font:italic 900 88px/.8 var(--titular);letter-spacing:-.02em}
+.cara b{position:absolute;left:18px;bottom:16px;font:italic 900 84px/.8 var(--titular);letter-spacing:-.02em}
 .cara em{position:absolute;right:20px;bottom:18px;font:italic 900 34px/1 var(--titular)}
 .listo{opacity:.45}
 .mazos:not(.sale) header,.mazos:not(.sale) .mazo{animation:llega .42s cubic-bezier(.2,1,.3,1) backwards}
@@ -148,6 +148,17 @@ button:not(.mazo):active>*{transform:scale(.94)}.ic,small{transition:transform .
 .urge{height:132px;margin-inline:6px}.urge .cuerpo{background:var(--ac);color:var(--on)}.urge .dias{width:104px}.urge .dias b{font-size:118px}.urge :is(.dias small,.dato p,.dato p b){color:var(--on)}.urge h3{font-size:24px;-webkit-line-clamp:3}
 .esp:is(:active,:focus-visible):not(.corre,.va) .cuerpo{background:#F4F4F6}.esp:is(:active,:focus-visible):not(.corre,.va) :is(.dias b,.dias small){color:#0A0A0A}
 
+/* Zona del horizonte que se puede tocar */
+.orilla{left:0;right:0;top:610px;height:92px;touch-action:none;display:none}[data-p=guardado] .orilla,main:not([data-p]) .orilla,[data-p=inicio] .orilla{display:block}main:not(.t-neu,.t-gua) .orilla{display:none}
+/* Acceso a En espera desde la mesa */
+.lu.aEspera{height:56px;margin:-12px -10px 0 0}.ee{position:relative;display:block}.ee>i{position:absolute;inset:3px -5px -5px 5px;background:var(--ac);clip-path:polygon(5% 0,100% 4%,96% 100%,0 96%);animation:borde2 5s ease-in-out infinite alternate}
+@keyframes borde2{to{clip-path:polygon(3% 6%,99% 0,98% 95%,1% 100%)}}
+.ee>span{position:relative;display:grid;grid-template-columns:auto auto;column-gap:9px;align-items:center;min-height:51px;padding:5px 22px 6px 18px;text-align:left;background:#F4F4F6;color:#0A0A0A;clip-path:polygon(5% 0,100% 4%,96% 100%,0 96%)}
+.ee .ic{grid-row:1/3}.ee b{font:italic 900 22px/1 var(--titular)}.ee small{font:700 12.5px/1 Barlow}.ee b:last-child{grid-row:1/3}
+/* Primera vez */
+[data-p=primera] :is(.linea,footer){visibility:hidden}.paso .txt{padding-top:16px}.paso h2{font-size:42px;line-height:.95;margin-top:0}.paso .r{font-size:17px}.paso .ab{white-space:nowrap}
+.ord{margin-top:4px}.paso.t-neu h2{font-size:38px;white-space:nowrap}.paso.t-neu .r{display:none}.ord>div{display:flex;align-items:center;height:62px;gap:14px}.ord em{width:30px;font:italic 900 30px/1 var(--titular);color:var(--tx)}.ord b{flex:1;font:italic 900 42px/1 var(--titular)}
+
 /* La decisión: una cuña que atraviesa la tarjeta. Igual en los tres newsletters */
 .cu{--p:0;top:210px;width:268px;height:330px;pointer-events:none;font:italic 900 29px var(--titular)}
 .cu>i{position:absolute;inset:0;background:var(--ac)}.cu>div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
@@ -177,4 +188,4 @@ footer .late .ic{animation:late .42s cubic-bezier(.2,1.8,.4,1)}@keyframes late{4
 .fin h1{font:italic 900 76px/.86 var(--titular);letter-spacing:-.015em}.fin p{font:500 15.5px/1.5 Barlow;color:var(--resumen);margin:18px 0 26px;max-width:270px}
 .quieto *,.quieto *::after{animation:none!important;transition:none!important}
 .quieto .hoja{transform:translateY(var(--y)) rotate(var(--g))}
-.quieto .barra .eco{clip-path:polygon(0 10%,96% 12%,100% 99%,7% 90%)}.quieto .carta .eco{clip-path:polygon(0 4%,99% 1.4%,100% 97%,2% 100%)}
+.quieto .ee>i{clip-path:polygon(5% 0,100% 4%,96% 100%,0 96%)}.quieto .barra .eco{clip-path:polygon(0 10%,96% 12%,100% 99%,7% 90%)}.quieto .carta .eco{clip-path:polygon(0 4%,99% 1.4%,100% 97%,2% 100%)}

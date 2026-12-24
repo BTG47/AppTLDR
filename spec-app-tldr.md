@@ -111,6 +111,8 @@ Navegación inferior: Inicio y Guardado. Config, arriba a la derecha de la mesa.
 
 ### Primera vez
 
+Cuatro cartas que se deslizan: a la derecha se acepta y a la izquierda se deja para después. El paso 1 no se puede saltar.
+
 1. Conectar Outlook (obligatorio).
 2. Permitir notificaciones.
 3. Quitar la restricción de batería.

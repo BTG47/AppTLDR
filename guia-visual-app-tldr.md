@@ -4,7 +4,7 @@ Dec 23, 2026 · @Brunote
 
 La app toma el lenguaje visual de Persona 3 Reload y Persona 5 Royal y lo traduce a reglas medibles para Jetpack Compose. Es inspiración: no se usan logos, personajes, íconos ni fuentes de Atlus. Las imágenes de referencia están en `InspiraciónPersona/`, una carpeta local que no se sube a git.
 
-**Estado:** aprobados la mesa, el mazo, el relevo y “Terminaste por hoy” (ronda I), Lista, Guardado y Config (ronda J) y En espera (ronda K), el 2026-12-24. `prototipos/index.html` es la referencia de movimiento. Faltan la primera vez y el widget.
+**Estado:** todas las pantallas están aprobadas (2026-12-24, rondas I a L). `prototipos/` es la referencia de movimiento; falta comprobar la fluidez en el teléfono.
 
 ## Principios
 
@@ -41,6 +41,10 @@ Todas las pantallas comparten un **horizonte**: un arco de radio 1200 dp que ocu
 | Dev | Estrellas que flotan hacia arriba y giran, con órbitas finas detrás. Las brillantes van por donde no hay texto |
 | InfoSec | Malla metálica que ondea; un sonar circular la recorre e ilumina los eslabones |
 | Neutro | Arcos concéntricos |
+| Mesa | Lluvia de cartas en blanco y negro que caen como estrellas fugaces. Al chocar con el horizonte sueltan un destello, una onda y chispas. Una de cada tres pasa por delante de los mazos |
+| Guardado | Un listón por noticia guardada cuelga del horizonte, en el acento de su newsletter, hasta 12. Los lugares libres van en contorno |
+
+**El entorno se puede tocar:** en la mesa, tocar el horizonte hace caer una carta ahí; en Guardado, el dedo mece los listones; en Config, gira el engranaje.
 
 La animación se detiene cuando la app no está visible y con las animaciones de Android desactivadas.
 
@@ -49,6 +53,7 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 - **Cinta:** franja de 34 dp en el acento, inclinada unos 3°, que cruza arriba de lado a lado con el nombre del mazo repetido (“AI /// AI ///”). Detrás, otra más oscura cruza en sentido contrario. En la mesa dice “TLDR” y al terminar todo, “Listo”.
 - **Tarjeta:** rectángulo con los bordes superior e inferior ligeramente inclinados, un filo del acento abajo a la derecha y sombra suave. La siguiente asoma detrás, girada unos 2.6°.
 - **Mazo en la mesa:** carta horizontal sobre dos hojas ladeadas, con el nombre en grande, el número por ver y su atmósfera en vivo.
+- **Acceso a En espera en la mesa:** placa blanca con cuántas hay y cuántas caducan en 1 día, con filo en el acento de la más urgente.
 - **Botón principal:** paralelogramo en el acento. Solo uno por pantalla.
 - **Cuñas:** Guardar es blanca con filo del acento y entra por la izquierda; Eliminar es negra con filo blanco y entra por la derecha. Siempre con ícono y texto.
 - **Íconos:** trazo de 2.2, esquinas rectas, pequeños.
@@ -97,14 +102,19 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 - **Noticia sin imagen:** la primera parte del nombre de su sección, a 132 sp en el acento, recortada por el borde y con deriva lenta.
 - **Terminaste por hoy:** título a 76 sp, cuándo llegan las siguientes y una luna. El horizonte sube.
 
-## Pantallas de la app
+## Primera vez
 
-Las aprobadas están descritas arriba. Estas filas son la intención original y deben adaptarse a ese lenguaje antes de aprobarse.
+- **Cuatro cartas** con los gestos del mazo, cada una en un mundo: Outlook (AI), avisos (Dev), batería (InfoSec) y orden (neutro). La cinta dice “Paso 1 de 4” y la imagen es una palabra enorme.
+- **Derecha acepta, izquierda es “Ahora no”.** Cada carta tiene botones equivalentes. Outlook no avanza hasta conectar; ya conectada, la carta enseña a deslizar.
+- **Orden:** los newsletters a 42 sp, numerados, con flecha para subir.
 
-| Pantalla | Referencia | Cómo se ve |
-| --- | --- | --- |
-| Widget | Panel de dinero P5 | Panel negro inclinado con borde, la noticia siguiente y el contador en número grande e itálico. Glance no permite girar ni cortar paneles, así que se dibuja como imagen. |
+## Widget
 
-## Cómo se prototipa
+- **Tamaño 4x2**, dibujado como imagen y sin animación: negro, con la cinta arriba y el horizonte abajo.
+- **Con Nuevas:** cinta del newsletter, título en tres líneas, imagen a dos tintas cortada en diagonal y cuántas faltan en grande.
+- **Solo En espera:** la que caduca antes, con sus días en grande y el color de su newsletter.
+- **Nada por revisar:** “Terminaste por hoy” y la luna. **Sesión caducada:** “Outlook se desconectó” y “Volver a conectar”.
 
-El proceso está en `docs/agents/diseno.md`. Siguen la primera vez y el widget. Con las capturas aprobadas se pasa a Compose, empezando por los tokens. El movimiento final se ajusta en el teléfono.
+## Cómo se construye
+
+El proceso de diseño está en `docs/agents/diseno.md`. En Compose se empieza por los tokens (colores, formas, tipografía y curvas de movimiento). El movimiento final se ajusta en el teléfono.

@@ -23,6 +23,7 @@ Una pantalla se construye en Android cuando su prototipo está aprobado.
 - Los newsletters comparten tarjeta, tipografía, botones y movimiento. Solo cambian el color, el fondo y los adornos secundarios.
 - Algo se mueve siempre, muy poco. Las transiciones son rápidas, suaves e interrumpibles.
 - Se elige newsletter solo en la mesa. Dentro de un mazo, Inicio regresa a ella; al acabarlo sigue directo el siguiente.
+- El entorno se puede manipular cuando ayuda o da vida, como el engranaje que elige la hora.
 - Las transiciones abren en círculo desde donde se tocó.
 - InfoSec no lleva letra propia ni recorte de revista.
 - Dev no necesita referencias de Persona 4: sale de las escenas de estrellas de P5R.
@@ -42,6 +43,8 @@ Una pantalla se construye en Android cuando su prototipo está aprobado.
 **Aprobada: J** (2026-12-24). Lista, Guardado y Config (`prototipos/pantallas.js`), con la hora del aviso que se elige girando el engranaje. Referencias acordadas: buzón (2), items (3) e items con estrellas (36) para las filas. Config lleva un engranaje girando, en blanco y negro, en lugar del horizonte.
 
 **Aprobada: K** (2026-12-24). En espera: cartas apiladas por urgencia sobre la carátula de un reloj, y un acceso desde la mesa.
+
+**Aprobada: L** (2026-12-24). Adornos que se manipulan en la mesa (lluvia de cartas como estrellas fugaces; el abanico de cartas se descartó) y en Guardado (un listón por noticia), acceso a En espera como botón, primera vez con cartas (`prototipos/primera.js`) y widget (`prototipos/widget.html`).
 
 ## Herramienta
 

@@ -1,33 +1,40 @@
 // Captura el mazo, arma la versión interactiva de un solo archivo y prueba los gestos.
 import {chromium} from 'playwright-core';
 import {readFileSync as lee,writeFileSync,readdirSync,mkdirSync,existsSync} from 'node:fs';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawn} from 'node:child_process';
 import {homedir} from 'node:os';
 process.chdir(import.meta.dirname);mkdirSync('capturas',{recursive:true});
 const cache=homedir()+'/.cache/ms-playwright/';
 const dir=readdirSync(cache).filter(d=>/^chromium_headless_shell-/.test(d)&&existsSync(`${cache}${d}/chrome-headless-shell-linux64`)).sort().at(-1);
 if(!dir)throw Error('Falta Chromium: npx playwright install chromium-headless-shell');
-const b=await chromium.launch({executablePath:`${cache}${dir}/chrome-headless-shell-linux64/chrome-headless-shell`,args:['--allow-file-access-from-files']});
+// Sin parámetro se reparte en procesos, cada uno con su navegador: uno solo se satura y las pruebas fallan sin motivo
+const parte=process.argv[2],sinFondo=/^gestos[123]/.test(parte||''); // pintar el fondo es lo caro; gestos4 y las capturas sí lo pintan
+const b=parte&&await chromium.launch({executablePath:`${cache}${dir}/chrome-headless-shell-linux64/chrome-headless-shell`,args:['--allow-file-access-from-files']});
 const url='file://'+process.cwd()+'/',errores=[];
-const abre=async(ruta,escala=2)=>{const p=await b.newPage({viewport:{width:384,height:832},deviceScaleFactor:escala});p.setDefaultTimeout(5000);p.on('pageerror',e=>errores.push(`${ruta}: ${e.message}`));await p.goto(url+ruta);await p.waitForTimeout(400);return p};
-const vistas={mazo:['n=neu','n=ai','n=dev','n=sec'],estados:['n=ai&g=guardar','n=dev&g=eliminar','n=sec&g=despues','n=dev&foto=0','n=sec&foto=0','n=ai&vacio=1'],pantallas:['p=lista','p=lista&f=dev','p=lista&abre=1','p=guardado','p=guardado&f=ai&abre=1','p=config'],espera:['p=espera','p=espera&abre=1','n=neu'],hora:['p=config&hora=1'],
+const abre=async(ruta,escala=2)=>{const p=await b.newPage({viewport:{width:384,height:832},deviceScaleFactor:escala});if(sinFondo)await p.addInitScript(()=>window.SIN_FONDO=true);p.setDefaultTimeout(5000);p.on('pageerror',e=>errores.push(`${ruta}: ${e.message}`));await p.goto(url+ruta);await p.waitForTimeout(400);return p};
+const vistas={mazo:['n=neu','n=ai','n=dev','n=sec'],estados:['n=ai&g=guardar','n=dev&g=eliminar','n=sec&g=despues','n=dev&foto=0','n=sec&foto=0','n=ai&vacio=1'],pantallas:['p=lista','p=lista&f=dev','p=lista&abre=1','p=guardado','p=guardado&f=ai&abre=1','p=config'],espera:['p=espera','p=espera&abre=1','n=neu'],hora:['p=config&hora=1'],primera:['p=primera','p=primera&paso=2','p=primera&paso=3','p=primera&paso=4'],fondos:['n=neu','p=guardado'],
  'mazo-sin-foto':['n=neu','n=ai&foto=0','n=dev&foto=0','n=sec&foto=0']};
 const hoja=async nombre=>{const fs=await Promise.all(vistas[nombre].map(async(v,i)=>{const p=await abre(`index.html?${v}&quieto=1`),f=`capturas/${nombre}-${i+1}.png`;await p.screenshot({path:f,timeout:20000});await p.close();return f}));
- execFileSync('montage',[...fs,'-tile',/^(mazo|espera)/.test(nombre)?'x1':'3x2','-geometry','+20+20','-background','#5a5a5a',`capturas/${nombre}.png`])};
+ execFileSync('montage',[...fs,'-tile',/^(mazo|espera|primera|fondos)/.test(nombre)?'x1':'3x2','-geometry','+20+20','-background','#5a5a5a',`capturas/${nombre}.png`])};
 const b64=f=>lee(f).toString('base64');
 const css=lee('fuentes.css','utf8').replace(/url\("(fuentes\/[^"]+)"\)/g,(_,f)=>`url(data:font/woff2;base64,${b64(f)})`)+lee('mazo.css','utf8');
 const datos=lee('datos.js','utf8').replace(/img\/[\w-]+\.jpg/g,f=>existsSync(f)?'data:image/jpeg;base64,'+b64(f):f);
-writeFileSync('capturas/prototipo-interactivo.html',`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Prototipo TLDR</title><style>${css}</style><body><script>${datos}${lee('mazo.js','utf8')}${lee('pantallas.js','utf8')}</script></body></html>`);
+const pagina=inicio=>`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Prototipo TLDR</title><style>${css}</style><body><script>${inicio?`window.INICIO='${inicio}';`:''}${datos}${lee('mazo.js','utf8')}${lee('pantallas.js','utf8')}${lee('primera.js','utf8')}</script></body></html>`;
+if(!parte){writeFileSync('capturas/prototipo-interactivo.html',pagina());writeFileSync('capturas/primera-vez.html',pagina('p=primera'));
+ const letras=css.slice(0,css.indexOf('@property'));writeFileSync('capturas/widget.html',lee('widget.html','utf8').replace('<link rel="stylesheet" href="fuentes.css">',`<meta name="viewport" content="width=412"><style>${letras}</style>`).replace(/img\/[\w-]+\.jpg/g,f=>existsSync(f)?'data:image/jpeg;base64,'+b64(f):f))}
+const widget=async()=>{const p=await b.newPage({viewport:{width:412,height:960},deviceScaleFactor:2});p.on('pageerror',e=>errores.push('widget: '+e.message));await p.goto(url+'capturas/widget.html');await p.waitForTimeout(400);await p.screenshot({path:'capturas/widget.png',timeout:20000});await p.close()};
 // Cada grupo de pruebas usa su propia página, así corren a la vez
-const grupo=async prueba=>{const p=await abre('capturas/prototipo-interactivo.html',1);
+const grupo=async prueba=>{const p=await abre(prueba.desde||'capturas/prototipo-interactivo.html',1);
+ // Las animaciones tardan distinto según la carga: insiste hasta 3 s antes de dar un fallo
+ const hasta=async(lee,espera)=>{let a;for(let i=0;i<30;i++){a=await lee();if(a===espera)break;await p.waitForTimeout(100)}return a};
  const estado=()=>p.evaluate(()=>[n,total(),frente?.d.t.slice(0,8),cola.length].join('|'));
- const paso=async(nombre,accion,espera,pausa=650)=>{try{await accion()}catch(e){errores.push(`${nombre}: ${e.message.split('\n')[0]}`);return}await p.waitForTimeout(pausa);const a=await estado();if(a!==espera)errores.push(`${nombre}: esperaba ${espera} y quedó ${a}`)};
+ const paso=async(nombre,accion,espera,pausa=650)=>{try{await accion()}catch(e){errores.push(`${nombre}: ${e.message.split('\n')[0]}`);return}await p.waitForTimeout(pausa);const a=await hasta(estado,espera);if(a!==espera)errores.push(`${nombre}: esperaba ${espera} y quedó ${a}`)};
  const desliza=(x,y)=>async()=>{await p.waitForFunction(()=>Math.abs(frente.x)<1&&Math.abs(frente.vx)<5); // la carta puede venir en vuelo
   await p.mouse.move(190,480);await p.mouse.down();await p.mouse.move(190+x,480+y,{steps:6});await p.waitForTimeout(80);await p.mouse.up()};
  const tarjetas=(k=2)=>p.waitForFunction(k=>document.querySelectorAll('.carta').length===k,k).catch(async()=>errores.push(`Quedaron ${await p.evaluate(()=>document.querySelectorAll('.carta').length)} tarjetas en pantalla, no ${k}`));
- const igual=async(nombre,f,espera)=>{const a=JSON.stringify(await p.evaluate(f));if(a!==JSON.stringify(espera))errores.push(`${nombre}: esperaba ${JSON.stringify(espera)} y quedó ${a}`)};
+ const igual=async(nombre,f,espera)=>{const a=await hasta(async()=>JSON.stringify(await p.evaluate(f)),JSON.stringify(espera));if(a!==JSON.stringify(espera))errores.push(`${nombre}: esperaba ${JSON.stringify(espera)} y quedó ${a}`)};
  const fila=(i,x)=>async()=>{const z=await p.locator('.fila').nth(i).boundingBox();await p.mouse.move(200,z.y+40);await p.mouse.down();await p.mouse.move(200+x,z.y+42,{steps:6});await p.waitForTimeout(80);await p.mouse.up()};
- await paso('empieza en la mesa, sin tarjeta',async()=>{},'neu|9||9');
+ if(!prueba.desde)await paso('empieza en la mesa, sin tarjeta',async()=>{},'neu|9||9');
  await prueba({p,paso,desliza,tarjetas,igual,fila})};
 const abreAI=({paso,p})=>paso('abrir el mazo AI',()=>p.click('[data-m=ai]'),'ai|3|A Langua|9');
 const pruebas=[
@@ -37,13 +44,14 @@ const pruebas=[
   await paso('deshacer',()=>p.click('.des'),'ai|3|A Langua|9');await igual('sale de Guardado',()=>guardadas.length,4);
   await paso('izquierda elimina',desliza(-170,0),'ai|2|Laptop-s|8');
   await paso('arriba es Después y no descuenta',desliza(0,-200),'ai|2|Hardenin|8')},
- async h=>{const {paso,p,tarjetas}=h;await abreAI(h);
+ async h=>{const {paso,p,tarjetas,igual}=h;await abreAI(h);
   await paso('decisiones seguidas sin esperar',()=>p.evaluate(()=>{for(let i=0;i<2;i++)frente.e.querySelector('.gu').click()}),'ai|1|Hardenin|7');await tarjetas(1);
   await paso('Después con una sola noticia la repite',()=>p.evaluate(()=>decide(frente,'despues')),'ai|1|Hardenin|7');await tarjetas(1);
   await paso('cambio interrumpido',()=>p.evaluate(()=>['dev','neu','sec'].forEach(k=>cambia(k))),'sec|3|Dirty Wr|7');await tarjetas();
   await paso('Leer más',()=>p.click('.carta:last-child .mas'),'sec|3|Dirty Wr|7');
   if(!await p.evaluate(()=>frente.e.classList.contains('abierta')))errores.push('Leer más no expandió la tarjeta');
   await paso('Inicio regresa a la mesa y suma los tres',()=>p.click('.ini'),'neu|7||7');await tarjetas(0);
+  await p.mouse.click(120,690);await igual('tocar el globo llama una carta',()=>lluvia.some(m=>Math.abs(m.x-120)<1),true);
   await paso('abrir InfoSec desde la mesa',()=>p.click('[data-m=sec]'),'sec|3|Dirty Wr|7');await tarjetas()},
  async h=>{const {paso,p,tarjetas,fila}=h;await abreAI(h);
   await p.evaluate(()=>{for(let i=0;i<2;i++)decide(frente,'eliminar')});
@@ -74,9 +82,9 @@ const pruebas=[
   await paso('abrir y guardar desde la tarjeta',async()=>{await p.click('.fila');await p.waitForTimeout(500);await p.click('.gu')},'dev|0||7');await tarjetas(0);
   await paso('Inicio regresa a la mesa',()=>p.click('.ini'),'neu|7||7')},
  async({paso,p,igual,fila})=>{
-  await paso('abrir Guardado',()=>p.click('.gdo'),'neu|4||9');
-  await paso('en Guardado la derecha no hace nada',fila(0,170),'neu|4||9');
-  await paso('la izquierda elimina',fila(0,-170),'neu|3||9');await paso('deshacer en Guardado',()=>p.click('.des'),'neu|4||9');
+  await paso('abrir Guardado',()=>p.click('.gdo'),'gua|4||9');
+  await paso('en Guardado la derecha no hace nada',fila(0,170),'gua|4||9');
+  await paso('la izquierda elimina',fila(0,-170),'gua|3||9');await paso('deshacer en Guardado',()=>p.click('.des'),'gua|4||9');
   await paso('una guardada no ofrece Guardar',()=>p.click('.fila'),'dev|4|I Audite|9');await igual('sin botón',()=>!!document.querySelector('.carta .gu'),false);
   await p.click('.ini');await p.waitForTimeout(500);await p.click('.verConfig');await p.waitForTimeout(500);
   await p.click('[data-sube=dev]');await p.waitForTimeout(450);await p.click('[data-k=sec]');await p.waitForTimeout(200);
@@ -88,6 +96,22 @@ const pruebas=[
   await igual('girar cuatro dientes a la izquierda',()=>document.querySelector('.num').textContent,'9:30');
   await p.click('.mm .ab');await p.waitForTimeout(200);await igual('se guarda la hora',()=>[ajustes.hora,document.querySelector('.vh').textContent,engrane.hora],[570,'9:30',false]);
   await p.click('.vh');await paso('Inicio cierra el selector',()=>p.click('.ini'),'neu|9||9');await igual('sin restos',()=>document.querySelectorAll('.dial,.hora').length,0)}];
-// Por etapas: con todo a la vez el navegador no alcanza a responder y las pruebas fallan sin motivo
-await Promise.all([hoja('mazo'),hoja('estados'),hoja('pantallas'),hoja('hora'),hoja('espera'),hoja('mazo-sin-foto')]);await Promise.all(pruebas.slice(0,3).map(grupo));await Promise.all(pruebas.slice(3).map(grupo));await b.close();
-console.log(errores.length?'Errores:\n'+errores.join('\n'):'Gestos correctos. Resultados en prototipos/capturas/');process.exit(errores.length?1:0);
+const primera=async({p,igual,paso,desliza})=>{const dice=()=>[frente?.paso||0,frente?.e.querySelector('h2').textContent||''];
+  await desliza(180,0)();await p.waitForTimeout(500);await igual('sin conectar no avanza',dice,[1,'Conecta tu Outlook']);
+  await p.click('.mano .carta:last-child .ab');await p.waitForTimeout(1500);await igual('conecta',dice,[1,'Outlook conectado']);
+  await desliza(-180,0)();await p.waitForTimeout(500);await igual('la izquierda no salta Outlook',dice,[1,'Outlook conectado']);
+  await desliza(180,0)();await p.waitForTimeout(600);await igual('derecha sigue',dice,[2,'Un aviso al día']);
+  await desliza(-180,0)();await p.waitForTimeout(600);await igual('izquierda es Ahora no',dice,[3,'Que no se duerma']);
+  await p.click('.mano .carta:last-child .gu');await p.waitForTimeout(600);await p.click('[data-o=sec] button');await p.waitForTimeout(450);
+  await p.click('.mano .carta:last-child .ab');await p.waitForTimeout(700);await igual('termina en la mesa con mi orden',()=>[pantalla,[...document.querySelectorAll('.mazo')].map(b=>b.dataset.m).join(),document.querySelector('.cu.guardar b').textContent],['inicio','ai,sec,dev','Guardar']);
+  await paso('entra a En espera desde su botón',()=>p.click('.aEspera'),'esp|5||9')};
+primera.desde='capturas/primera-vez.html';pruebas.push(primera);
+const partes={
+ mazo:()=>Promise.all([hoja('mazo'),hoja('mazo-sin-foto'),hoja('estados')]),
+ pantallas:()=>Promise.all([hoja('pantallas'),hoja('hora'),hoja('espera'),hoja('primera'),hoja('fondos'),widget()]),
+ gestos1:()=>Promise.all(pruebas.slice(0,2).map(grupo)),gestos2:()=>Promise.all(pruebas.slice(2,4).map(grupo)),gestos3:()=>Promise.all(pruebas.slice(4,6).map(grupo)),gestos4:()=>grupo(pruebas[6])};
+if(parte){try{await partes[parte]()}catch(e){errores.push(`${parte}: ${e.message.split('\n')[0]}`)}await b.close();errores.forEach(e=>console.log(e));process.exit(errores.length?1:0)}
+// Máximo tres a la vez: con más, los cuadros se atrasan y caducan cosas con tiempo, como Deshacer
+const cola=Object.keys(partes),malas=[];
+await Promise.all([1,2,3].map(async()=>{while(cola.length){const k=cola.shift();if(await new Promise(ok=>spawn(process.execPath,['revisar.mjs',k],{stdio:'inherit'}).on('exit',ok)))malas.push(k)}}));
+console.log(malas.length?'Con errores: '+malas.join(', '):'Gestos correctos. Resultados en prototipos/capturas/');process.exit(malas.length?1:0);
