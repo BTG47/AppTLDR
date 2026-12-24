@@ -1,0 +1,186 @@
+# Spec v1: app de noticias TLDR
+
+Dec 23, 2026 · @Brunote
+
+El vocabulario está en `GLOSSARY.md` y la identidad visual en `guia-visual-app-tldr.md`.
+
+## Objetivo
+
+App personal de Android que lee los newsletters de TLDR que llegan a mi Hotmail, convierte cada noticia en una tarjeta dentro de la app y deja la bandeja limpia sin que yo tenga que abrir ni borrar los correos.
+
+## Alcance
+
+**Entra en v1:** lectura del correo, extracción de noticias, mazo de tarjetas con gestos, vista de lista, En espera, Guardado, widget, filtros, notificación diaria y Config.
+
+**Fuera de v1:** guardar el artículo completo para leer sin internet, newsletters que no sean de TLDR, iPhone o web, búsqueda de imágenes en la web, buscador en Guardado, traducción de noticias, unir noticias repetidas y sonidos.
+
+**Idea para después:** un calendario para revisar las En espera.
+
+## Plataforma
+
+- Mi teléfono es un Samsung Galaxy S24+. Versión mínima: Android 13.
+- Se instala directo, sin Play Store. Identificador: `com.btg47.tldr`. Nombre visible: “TLDR”, con ícono propio (una carta inclinada blanca y negra).
+- Interfaz en español. Las noticias se quedan en inglés.
+
+## Fuente de datos
+
+- Cuenta personal de Outlook.com (Hotmail). Outlook.com ya no acepta IMAP con contraseña de aplicación, así que se usa Microsoft Graph con OAuth.
+- Registro de la app en Microsoft Entra solo para cuentas personales, inicio de sesión con MSAL para Android, permiso delegado `Mail.ReadWrite` más `offline_access`. Sin secreto de cliente. Registrar la app requiere tener un directorio (tenant).
+- Correos a leer: los de la bandeja de entrada con remitente `dan@tldrnewsletter.com`. El **nombre del remitente** da el newsletter: “TLDR AI”, “TLDR Dev” o “TLDR InfoSec”. No se usa la línea de edición para esto, porque ahí InfoSec aparece como “TLDR Information Security”.
+- Cualquier otro nombre de TLDR se acepta como newsletter nuevo: encendido, con el tema neutro y visible en Config para apagarlo.
+- Llegan una vez al día cada uno, aproximadamente entre 6:30 y 9:00 AM hora de Ciudad de México.
+- Volumen real del 2026-12-23: 47 noticias (AI 16, Dev 16, InfoSec 15) y 6 patrocinios (2, 3 y 1).
+
+## Sincronización
+
+- WorkManager: cada 30 minutos de 6:00 a 10:00 AM, cada pocas horas el resto del día.
+- Siempre al abrir la app y al jalar hacia abajo para actualizar.
+- Cada correo procesado se registra por su `internetMessageId` para no extraerlo dos veces.
+- **Primera sincronización:** solo se procesan las ediciones de ese día en adelante. Las anteriores no se leen ni se borran.
+- **Newsletter apagado:** sus correos no se leen ni se mueven.
+- **Batería:** Samsung puede dormir la app, así que se pide quitarle la restricción de batería. Aun así, Android decide el momento exacto de cada sincronización.
+
+## Extracción de noticias
+
+- Leer el cuerpo HTML del correo y sacar cada noticia: título, etiqueta (por ejemplo “5 minute read”), resumen y link.
+- Sección: el apartado con emoji bajo el que aparece la noticia.
+- Patrocinios: las noticias marcadas como “(Sponsor)” se extraen siempre y se guardan con esa marca.
+- Imagen: abrir la URL final y tomar su imagen de vista previa (`og:image`, luego `twitter:image`). Si no hay, la tarjeta usa el respaldo visual de su newsletter y sección. Se descargan con cualquier conexión, reducidas al tamaño de pantalla, y se borran junto con su noticia.
+- El parser se prueba con correos reales. Los originales viven en `correos-reales/`, que git ignora; al repo solo van copias sin datos personales ni links de rastreo.
+
+### Links
+
+- Los links llegan como `https://tracking.tldrnewsletter.com/CL0/<URL codificada>/…`. La URL de destino viene dentro del propio link, así que se decodifica sin abrirlo.
+- A veces el destino es otro acortador, como `links.tldrnewsletter.com`. En ese caso sí hay que seguir el redirect.
+- Se quitan los parámetros `utm_*`. Los demás se conservan, porque algunos dan acceso al artículo.
+- Si el redirect falla, se guarda el link que haya y se reintenta después.
+
+### Estructura de un correo TLDR
+
+Confirmada con un correo real de cada newsletter del 2026-12-23. Falta comprobarla con otros días.
+
+1. Encabezado: texto de vista previa oculto, links Sign Up, Advertise y View Online, logo TLDR, “Together With” y el logo del patrocinador del día. Se ignora.
+2. Línea de edición: “TLDR AI 2026-12-23”. Da la fecha de la edición.
+3. Patrocinio principal: una noticia con “(Sponsor)” antes de cualquier sección. Su resumen puede tener varios párrafos, listas y links internos. Va sin sección.
+4. Secciones: un emoji grande y un título debajo. Cambian entre newsletters, así que se leen del correo, no se fijan en el código.
+   - AI: 🚀 Headlines & Launches, 🧠 Deep Dives & Analysis, 🧑‍💻 Engineering & Research, 🎁 Miscellaneous, ⚡ Quick Links.
+   - Dev: 🧑‍💻 Articles & Tutorials, 🧠 Opinions & Advice, 🚀 Launches & Tools, 🎁 Miscellaneous, ⚡ Quick Links.
+   - InfoSec: 🔓 Attacks & Vulnerabilities, 🧠 Strategies & Tactics, 🧑‍💻 Launches & Tools, 🎁 Miscellaneous, ⚡ Quick Links.
+5. Noticia: un título en negrita que es el link al artículo, terminado en una etiqueta entre paréntesis, seguido de uno o más párrafos de resumen. Los links dentro del resumen no son la noticia.
+6. Etiquetas vistas: “(N minute read)”, “(N hour read)”, “(GitHub Repo)”, “(Website)” y “(Sponsor)”. Una etiqueta desconocida se acepta y se muestra tal cual.
+7. Pie: desde “Love TLDR? Tell your friends” en adelante. Se ignora.
+
+Una sección puede traer patrocinios mezclados con noticias normales.
+
+## Correos: borrado y errores
+
+- Cuando todas las noticias de un correo se extrajeron bien, el correo se mueve a Elementos eliminados (`move` a `deleteditems` en Graph). No se borra de forma permanente.
+- **Es error:** no reconocer la estructura del correo o no poder extraer el título, el resumen o el link de alguna noticia.
+- **No es error:** que falle la imagen o el redirect.
+- Si hay error, no se muestra ninguna noticia de esa edición y el correo se queda en la bandeja. Se reintenta en cada sincronización durante 3 días y después se deja de intentar.
+- Config muestra un aviso con el newsletter, la fecha y un botón de Reintentar.
+
+## Modelo de datos
+
+**Noticia:** id, título, resumen, URL final, URL de imagen y archivo en caché, etiqueta, newsletter, sección (texto y emoji), es patrocinio, fecha de la edición, estado, fecha de cambio de estado, id del correo de origen, posición en el mazo.
+
+**Correo procesado:** `internetMessageId`, id de Graph, newsletter, fecha, número de noticias extraídas, estado (extraído, movido a eliminados, con error), primer intento y último error.
+
+**Newsletter:** nombre, encendido o apagado, posición en mi orden.
+
+Base local con Room. Nada sale del teléfono salvo las llamadas a Microsoft y a los sitios de los artículos.
+
+## Estados de una noticia
+
+- **Nueva:** su edición es de hoy y no he decidido.
+- **En espera:** su edición es de un día anterior y no he decidido. Se borra sola a los 7 días.
+- **Guardada:** la guardé. Se queda hasta que yo la borre.
+- **Eliminada:** la eliminé. No hay papelera en la app.
+
+Reglas:
+
+- El día termina a medianoche, hora del teléfono, y los 7 días cuentan desde esa medianoche.
+- Manda la fecha de la edición: una edición del lunes procesada el martes entra directo a En espera.
+- **Después** no cambia el estado: manda la Nueva al final de las de su newsletter.
+- Al apagar un newsletter, sus Nuevas y En espera se ocultan, pero siguen caducando. Sus Guardadas siguen visibles.
+- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente. Si cierro la app antes, la acción queda firme.
+
+## Pantallas
+
+Navegación inferior: Inicio y Guardado. Config arriba a la derecha. El wireframe es `Wireframes0.png`.
+
+### Primera vez
+
+1. Conectar Outlook (obligatorio).
+2. Permitir notificaciones.
+3. Quitar la restricción de batería.
+4. Ordenar los newsletters.
+
+### Inicio
+
+- Abre en el mazo. Un botón cambia a la vista de lista y la app recuerda la última vista usada.
+- **Orden:** agrupado por newsletter según mi orden en Config; dentro de cada uno, el orden del correo.
+- **Chips:** la primera fila tiene Todo y un chip por newsletter. Al elegir uno aparece una segunda fila con sus secciones de hoy. Los filtros se quitan al cerrar la app.
+- **Cambiar de newsletter:** su chip muestra solo ese newsletter. Al regresar a otro, sigo donde me quedé. Al terminar uno, el mazo continúa con lo que falte de los demás.
+- Si solo quedan noticias mandadas a Después, vuelven a salir hasta que decida o termine el día.
+- **En espera:** al acabarse las Nuevas aparece una pila compactada, con las que caducan antes hasta arriba y los días que le quedan a cada una. Al tocar una se abre como tarjeta normal, sin “Después”.
+- Sin nada por revisar: “Terminaste por hoy”, con un ícono al final.
+
+### Tarjeta
+
+- De arriba a abajo, según el wireframe: imagen, título, resumen, botón ancho al artículo, y abajo Eliminar a la izquierda y Guardar a la derecha. Además, un botón pequeño de Después.
+- Detrás asoman los bordes de las tarjetas siguientes, con el color de su newsletter.
+- **Gestos:** derecha guarda, izquierda elimina, arriba es Después. Vibra una vez al pasar el punto en que la acción se confirma.
+- **Resumen largo:** la tarjeta cerrada corta el texto y muestra “Leer más”. Al tocarla se expande: arriba y abajo hacen scroll, y los gestos laterales y los botones siguen funcionando.
+- **Artículo:** se abre en una pestaña del navegador dentro de la app (Custom Tab). No cambia el estado de la noticia.
+- Los patrocinios llevan una marca visible.
+
+### Lista
+
+Las mismas noticias, orden y chips que el mazo. Deslizar a los lados guarda o elimina, y tocar una fila la abre como tarjeta expandida. Sin “Después”.
+
+### Guardado
+
+La más reciente primero, con los mismos filtros. Al tocar una se expande con el resumen, el botón al artículo y Eliminar, con Deshacer.
+
+### Config
+
+- Cuenta de Outlook conectada.
+- Orden de los newsletters, y encender o apagar cada uno.
+- Mostrar patrocinios: apagado por defecto. Ocultos no cuentan en los contadores ni en la notificación.
+- Notificación diaria encendida o apagada.
+- Correos con error, con Reintentar.
+
+### Sesión caducada
+
+Una sola notificación y una banda en Inicio con “Volver a conectar”. Lo que ya estaba en la app sigue disponible.
+
+## Widget
+
+- Con Glance: la siguiente noticia del mazo (imagen, título, newsletter) y un contador de las que faltan hoy. Al tocarlo abre la app en esa tarjeta. Sin botones.
+- Sin Nuevas muestra el conteo de En espera; sin nada, “Terminaste por hoy”; con la sesión caducada, “Volver a conectar”.
+- Se actualiza con cada sincronización y cada decisión.
+
+## Notificación
+
+Una al día, cuando ya se extrajeron todos los newsletters activos o, a más tardar, cerca de las 10:00 AM con lo que haya. Ejemplo: “47 noticias nuevas: 16 AI, 16 Dev, 15 InfoSec”. Si no hay noticias, no sale. Lo que llegue después no genera otra.
+
+## Stack
+
+Kotlin, Jetpack Compose, Room, WorkManager, Glance, MSAL para Android, cliente HTTP para Graph y para resolver links e imágenes, y un parser de HTML como Jsoup.
+
+## Plan
+
+1. Prototipos visuales en HTML con capturas, hasta aprobar el diseño. No se escribe Android antes.
+2. Parser con correos reales y tarjeta con datos de prueba.
+3. Registro en Microsoft Entra y conexión con el correo.
+
+## Criterios de aceptación
+
+- Al llegar los TLDR del día, sus noticias aparecen como tarjetas con el newsletter, la sección y el link correctos. Objetivo: en menos de una hora, sin garantía si Android retrasa la sincronización; al abrir la app se actualiza en el momento.
+- Cada correo extraído sin errores termina en Elementos eliminados, y uno con errores se queda en la bandeja.
+- Ningún correo se extrae dos veces y ningún reintento duplica noticias.
+- La primera sincronización no toca correos de días anteriores.
+- Las noticias que no toco pasan a En espera al día siguiente y desaparecen a los 7 días.
+- Guardar y Eliminar se pueden deshacer durante 5 segundos.
+- El parser tiene pruebas con correos reales anonimizados de los tres newsletters.

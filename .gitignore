@@ -1,0 +1,6 @@
+# Imágenes de inspiración temporales: no deben subirse a git
+/Inspiraci*nPersona/
+
+# Correos reales con datos personales: solo se suben copias anonimizadas
+/correos-reales/
+*.eml
