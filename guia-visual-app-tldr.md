@@ -2,85 +2,122 @@
 
 Dec 23, 2026 · @Brunote
 
-La app toma el lenguaje visual de Persona 3 Reload, Persona 4 y Persona 5 Royal y lo traduce a reglas medibles para Jetpack Compose. Es inspiración: no se usan logos, personajes, íconos ni fuentes de Atlus. Las imágenes de referencia están en `InspiraciónPersona/`, una carpeta local que no se sube a git. Los colores de AI e InfoSec se midieron en esas capturas; los de Dev son provisionales hasta tener referencias de Persona 4.
+La app toma el lenguaje visual de Persona 3 Reload y Persona 5 Royal y lo traduce a reglas medibles para Jetpack Compose. Es inspiración: no se usan logos, personajes, íconos ni fuentes de Atlus. Las imágenes de referencia están en `InspiraciónPersona/`, una carpeta local que no se sube a git.
+
+**Estado:** todas las pantallas están aprobadas (2026-12-24, rondas I a M). `prototipos/` es la referencia de movimiento; la fluidez se comprueba en el teléfono con la app en Kotlin (#4).
 
 ## Principios
 
-1. **Un color dueño por pantalla:** cada newsletter tiene su color y toda la interfaz cambia a él. En el mazo manda el newsletter de la tarjeta que está al frente: al pasar a una de otro newsletter, toda la pantalla cambia de color. Negro y blanco son la base; el color es el acento.
-2. **Nada está derecho:** paneles girados, cortes en diagonal y barras inclinadas. Los textos largos sí van derechos para leerse bien.
-3. **Sombras duras:** sombra desplazada, sin difuminar, en negro o en un segundo color de acento.
-4. **Contornos gruesos:** paneles negros con borde blanco y paneles blancos con borde negro.
-5. **Movimiento con rebote:** todo entra rápido y se pasa un poco antes de asentarse.
+1. **Persona 3 al leer, Persona 5 al actuar.** En reposo, la pantalla es limpia y con aire. La expresividad aparece al deslizar, decidir o cambiar de mazo.
+2. **Una sola base.** Todos los newsletters comparten tarjeta, tipografía, botones, espacios y movimiento. Solo cambian el color, la atmósfera del fondo y los adornos.
+3. **Siempre oscuro.** Negro puro arriba, color hondo abajo. No hay tema claro.
+4. **Siempre algo en movimiento, muy poco.** El fondo, la cinta y los bordes se mueven despacio; el texto de lectura nunca.
+5. **Las transiciones son círculos** que se abren desde donde se tocó, rápidos e interrumpibles.
+6. **Los textos largos van derechos.** Solo se inclinan formas, títulos cortos y cintas.
 
-## Colores por newsletter
+## Colores
 
-| Newsletter | Inspiración | Acento | Acento secundario | Fondo |
-| --- | --- | --- | --- | --- |
-| TLDR AI | Persona 3 Reload | Azul #1626FB | Cian #39C1F7 | Azul noche #020966 |
-| TLDR Dev | Persona 4 | Amarillo #FFD400 | Naranja #FF9A1F | Negro azulado #10131C |
-| TLDR InfoSec | Persona 5 Royal | Rojo #E80626 | Cian #17E4E7 | Negro #0A0A0A |
-| Neutro | Ninguna | Blanco #FFFFFF | Gris #8A8A8A | Negro #0A0A0A |
+| Token | AI | Dev | InfoSec | Neutro | Uso |
+| --- | --- | --- | --- | --- | --- |
+| Acento | #1F35FF | #FFD21F | #E80626 | #F1F1F4 | Botón principal, cinta, borde de la tarjeta |
+| Sobre acento | #FFFFFF | #0A0A0A | #FFFFFF | #0A0A0A | Texto e íconos sobre el acento |
+| Texto de acento | #6FCBF7 | #FFD21F | #FF7083 | #F1F1F4 | “Leer más”, línea de Deshacer |
+| Tinte de imagen | #4C6BFF | #E0B81A | #E8354B | #A9ABB5 | Imagen a dos tintas |
+| Hondo | #0A1268 | #0B3A44 | #4A0410 | #2A2C34 | Fondo de la tarjeta sin imagen |
+| Horizonte, arriba y abajo | #1322A6, #060A38 | #0E4652, #03141A | #6E0314, #1A0207 | #363842, #0B0C0F | Degradado del horizonte |
+| Luz | #59C8FF | #CFF5C4 | #FF4A5E | #F1F1F4 | Borde del horizonte, ondas y círculos |
 
-Neutros comunes: negro #0A0A0A, blanco #FFFFFF, gris panel #3C3C3C, gris texto apagado #8A8A8A.
+- **Comunes:** fondo #000000, tarjeta #15161C, texto #F4F4F6, resumen #DEDFE5, secundario #B4B5BF.
+- **Neutro:** la mesa, Lista y Guardado sin filtro, y los newsletters nuevos. Su cinta es #E9E9ED.
+- **Config:** blanco #FFFFFF sobre negro, sin horizonte.
 
-**Neutro** se usa en Config, en los newsletters nuevos y en Guardado con el chip “Todo”. En Guardado con otro chip, manda el color de ese newsletter; cada fila lleva siempre el color del suyo.
+## Fondo
 
-**Eliminar** es rojo #E80626 y **Guardar** es verde (provisional: #00C853) en toda la app, siempre con ícono y texto. En InfoSec, donde el rojo ya es el color de la pantalla, Eliminar va en negro con borde blanco y letras rojas.
+Todas las pantallas comparten un **horizonte**: un arco de radio 1200 dp que ocupa la parte baja, con un borde de luz de 1.6 dp y otro arco más tenue detrás. Encima va la atmósfera:
+
+| | Atmósfera |
+| --- | --- |
+| AI | El borde ondula como agua; suben burbujas y hexágonos |
+| Dev | Estrellas que flotan hacia arriba y giran, con órbitas finas detrás. Las brillantes van por donde no hay texto |
+| InfoSec | Malla metálica que ondea; un sonar circular la recorre e ilumina los eslabones |
+| Neutro | Arcos concéntricos |
+| Mesa | Lluvia de cartas en blanco y negro que caen como estrellas fugaces. Al chocar con el horizonte sueltan un destello, una onda y chispas. Una de cada tres pasa por delante de los mazos |
+| Guardado | Un listón por noticia guardada cuelga del horizonte, en el acento de su newsletter, hasta 12. Los lugares libres van en contorno |
+
+**El entorno se puede tocar:** en la mesa, tocar el horizonte hace caer una carta ahí; en Guardado, el dedo mece los listones; en Config, gira el engranaje.
+
+La animación se detiene cuando la app no está visible y con las animaciones de Android desactivadas.
 
 ## Formas
 
-- **Panel inclinado:** rectángulo girado entre -3° y -8°, con esquinas cortadas en diagonal (clip con polígono, no esquinas redondas).
-- **Barra de selección:** franja más ancha que el texto, inclinada unos -6°, que sobresale por los lados. Es la forma de marcar lo elegido en listas, chips y menús.
-- **Sombra dura:** copia de la forma desplazada 6 dp a la derecha y 6 dp abajo, sin blur. En negro sobre fondos claros y en acento secundario sobre la barra de selección.
-- **Borde:** 3 dp, blanco sobre negro o negro sobre blanco.
-- **Pila de paneles:** varios paneles uno sobre otro, cada uno girado un poco distinto, como las ranuras de guardado de P5.
+- **Cinta:** franja de 34 dp en el acento, inclinada unos 3°, que cruza arriba de lado a lado con el nombre del mazo repetido (“AI /// AI ///”). Detrás, otra más oscura cruza en sentido contrario. En la mesa dice “TLDR” y al terminar todo, “Listo”.
+- **Tarjeta:** rectángulo con los bordes superior e inferior ligeramente inclinados, un filo del acento abajo a la derecha y sombra suave. La siguiente asoma detrás, girada unos 2.6°.
+- **Mazo en la mesa:** carta horizontal sobre dos hojas ladeadas, con el nombre en grande, el número por ver y su atmósfera en vivo.
+- **Acceso a En espera en la mesa:** placa blanca con cuántas hay y cuántas caducan en 1 día, con filo en el acento de la más urgente.
+- **Botón principal:** paralelogramo en el acento. Solo uno por pantalla.
+- **Cuñas:** Guardar es blanca con filo del acento y entra por la izquierda; Eliminar es negra con filo blanco y entra por la derecha. Siempre con ícono y texto.
+- **Íconos:** trazo de 2.2, esquinas rectas, pequeños.
 
 ## Tipografía
 
-- **Títulos de pantalla:** siguen la personalidad del newsletter. AI, Dev y neutro usan itálica gruesa y limpia. InfoSec usa recorte de revista: cada letra con tamaño, giro (entre -8° y 8°) y fondo invertido distinto, como “SAVE” o “SELECT THE DIFFICULTY”. Hacerlo como un componente propio que arma el título letra por letra.
-- **Títulos de noticia:** condensada y gruesa, por ejemplo Anton o Bebas Neue (libres en Google Fonts).
-- **Cuerpo:** sans legible y algo condensada, por ejemplo Barlow o Barlow Condensed, en blanco sobre negro.
-- **Números grandes:** contadores en itálica gruesa y enorme, por ejemplo Barlow Condensed Black Italic (Anton y Bebas Neue no tienen itálica), como el dinero o los puntos en los menús.
+- **Titulares, nombres y números:** Barlow Condensed Black Italic en todos los newsletters. Título de noticia de 33 sp, o 28 sp si pasa de 58 caracteres.
+- **Cuerpo:** Barlow, 15.5 sp con interlineado de 1.5.
 
 ## Movimiento
 
-- **Entrada de panel:** desde un lado en 180 a 220 ms, con resorte (dampingRatio cerca de 0.6, rigidez media-alta) para que se pase un poco y regrese.
-- **Cambio de selección:** la barra salta a la nueva fila con el mismo resorte; la fila anterior vuelve a blanco sin animación larga.
-- **Pila:** al abrir una lista, cada panel entra con 30 a 50 ms de diferencia, en abanico.
-- **Diálogo:** el fondo se oscurece a 30% y el diálogo entra girado desde abajo a la derecha, como el “¿Guardar?” y el “Yes/No” de P5.
-- **Cambio de newsletter:** un corte diagonal de color cruza la pantalla y deja el nuevo color de fondo. Pasa al llegar a una tarjeta de otro newsletter en el mazo y al elegir un chip.
-- **Barra viva:** la barra de selección se deforma de forma muy sutil y continua, como en el diálogo de guardado de P5. Solo en el elemento activo.
-- **Vibración:** un toque corto al pasar el punto en que un gesto se confirma. Sin sonidos.
+- **Tarjeta:** sigue al dedo 1 a 1 y se puede atrapar a medio camino. Cuenta la inercia: se decide al proyectar más de 110 dp. Si no, regresa con resorte (rigidez 330, amortiguación 26).
+- **Al decidir:** la tarjeta sale con su velocidad, la siguiente ya es utilizable y una onda circular nace del lado por donde salió (0.6 s). La cinta acelera y los adornos se mecen en la misma dirección.
+- **Abrir un mazo:** su mundo se abre en círculo desde el toque (0.55 s), los otros dos mazos salen por los lados y el contenido entra escalonado cada 40 ms.
+- **Relevo al acabar un mazo:** el mundo siguiente se abre en círculo, su nombre cruza en grande con lo que falta por ver y las cartas se reparten desde abajo. Dura 1.35 s y un toque lo salta.
+- **Regresar a la mesa:** las cartas caen y el círculo sale del botón Inicio.
+- **Vibración:** un toque corto al pasar el punto de confirmación. Sin sonidos.
 - **Animaciones desactivadas en Android:** todo cambia sin movimiento.
 
-## Pantallas de la app
+## Lista y Guardado
 
-| Pantalla | Referencia | Cómo se ve |
-| --- | --- | --- |
-| Mazo de noticias | Panel de confidente P5 y Social Link P3R | Tarjeta como panel inclinado: imagen recortada en diagonal arriba, título condensado, resumen en panel negro con borde blanco. Detrás asoman los bordes de las siguientes, giradas y con el color de su newsletter, como una baraja. Al deslizar, se ladea más y deja ver el color de Guardar o Eliminar. Si el resumen no cabe, una señal clara de “Leer más”. |
-| Lista de noticias | Buzón “Today’s New Message” P3R | Filas grises con miniatura cortada en diagonal a la izquierda, fuente arriba y título abajo; la elegida en blanco con borde del color del newsletter. Un “!” marca las Nuevas. |
-| En espera | Ranuras de guardado P5 | Pila de paneles grises inclinados con número y título corto y los días que le quedan; la que tocas se pone en el color del newsletter y se agranda. |
-| Guardado | Tiendas de P5 y lista de items P3R | Filas con ícono de sección, título y tiempo de lectura; la elegida lleva la barra de selección con sombra en acento secundario. |
-| Pestañas Inicio y Guardado | Pestañas de tutoriales P5 | Bloques negros con borde blanco, la activa en el color del newsletter y cortada en diagonal. |
-| Chips de filtro | Selector de dificultad P5 | Palabras sueltas (en recorte solo en InfoSec), la activa en barra de color con sombra cian. |
-| Deshacer | Aviso “!” con OK de P5 y “UP!” de P3R | Banda inclinada abajo con borde del color, un “!” grande a la izquierda y Deshacer como botón. |
-| Config | Menú System de P5 y P3R | Opciones en letras grandes que se acomodan en diagonal, la activa resaltada; interruptores como barras inclinadas. |
-| Contador del día | Calendario P3R y dinero P5 | Número enorme en itálica con el día, como el “8” del calendario. |
-| Widget | Panel de dinero P5 | Panel negro inclinado con borde, la noticia siguiente y el contador en número grande e itálico. Glance no permite girar ni cortar paneles, así que se dibuja como imagen. |
-| Terminaste por hoy | “UP!” de P3R | Mensaje grande con un ícono al final. |
+- **Cinta:** dice “Lista” o “Guardado”. El color y el fondo cambian al del newsletter filtrado.
+- **Filtros:** palabras sueltas bajo la cinta; una sola barra del acento viaja con resorte entre ellas y su eco se deforma despacio. Al elegir un newsletter aparecen sus secciones debajo.
+- **Fila:** 86 dp, sin caja. Miniatura a dos tintas pegada a la orilla y cortada en diagonal; newsletter en su color, sección y tiempo; título de 19.5 sp en dos líneas. Sin imagen, la miniatura es el nombre de la sección recortado.
+- **Curva:** las filas se corren hasta unos 16 dp siguiendo el horizonte y se desvanecen al llegar a él.
+- **Fila tocada:** franja blanca con texto negro y eco del acento.
+- **Deslizar:** las cuñas del mazo en pequeño. En Guardado solo hacia la izquierda.
+- **Abrir:** la fila se vuelve tarjeta y el mundo de su newsletter se abre en círculo desde el toque. Se cierra con “Cerrar” o deslizando hacia abajo.
 
-## Diferencias entre los tres estilos
+## En espera
 
-- **Persona 5 (InfoSec):** recortes de revista, contornos dentados, rojo y negro, mucho ruido gráfico. Es el más agresivo.
-- **Persona 3 Reload (AI):** más limpio. Bandas diagonales de azul sobre azul, tipografía itálica sin recortes, filas rectas con un solo corte diagonal, números grandes y delgados. Es el más elegante.
-- **Persona 4 (Dev):** sin referencias todavía en la carpeta. Mientras tanto, usa la estructura de P3R con amarillo y negro.
+- **Pila:** cartas inclinadas, unas sobre otras, con los días que les quedan en grande. La que caduca antes va arriba y al frente.
+- **Urgencia:** con 1 día, carta más grande y rellena con el acento de su newsletter, número de 118 sp; con 2 o 3, gris con el número en el texto de acento; con más, gris oscuro.
+- **Fondo:** el horizonte es la carátula de un reloj. Una manecilla lo recorre y enciende las marcas a su paso.
+- **Uso:** igual que las filas de la Lista. La tarjeta abierta dice “Caduca en N días” en lugar del tiempo de lectura.
 
-Cada newsletter toma la personalidad de su juego, no solo su color: InfoSec más ruidoso, AI más limpio.
+## Config
 
-## Cómo se prototipa
+- **Fondo:** un engranaje de 48 dientes, oscuro y con filo blanco, en el lugar del horizonte. Mueve a otro de 8 dientes, blanco sólido. Giran despacio y se aceleran al cambiar un ajuste.
+- **Newsletters:** nombres a 46 sp en escalera, con flecha para subir y un interruptor inclinado en su acento.
+- **Hora del aviso:** al tocarla, los ajustes salen y la hora queda a 142 sp. Se gira el engranaje con el dedo: un diente son 15 minutos, hacia la derecha es más tarde y siempre descansa en un diente, con una vibración corta. Los botones − y + hacen lo mismo.
+- **Correo con error:** franja blanca con Reintentar en negro.
 
-1. Prototipos en HTML con las medidas del Galaxy S24+ y datos de prueba, revisados con capturas. Se descartan al terminar.
-2. Primero la tarjeta del mazo en AI, Dev e InfoSec, con tres propuestas distintas para elegir.
-3. Con la ganadora: lista, En espera, Guardado, Config y widget.
-4. Solo con las capturas aprobadas se pasa a Compose, empezando por los tokens (colores, formas, sombras, tipografía y curvas de movimiento). El movimiento y los gestos finales se ajustan en el teléfono.
-5. Las referencias en video (guardado y selección de dificultad de P5) muestran el ritmo de las transiciones; se pueden sacar fotogramas con ffmpeg.
+## Casos especiales
+
+- **Patrocinio:** etiqueta blanca inclinada con texto negro, antes de la sección, en tarjetas y filas. Sin imagen, su bloque va en gris (#2A2C34 con #5E616E) y no en el acento.
+- **Outlook desconectado:** la cinta de la mesa, En espera y “Terminaste por hoy” crece a 46 dp y dice “Outlook se desconectó /// Volver a conectar”. Al tocarla reconecta. Config ofrece lo mismo; dentro de un mazo la cinta no cambia.
+- **Más de tres newsletters:** con cuatro, los mazos de la mesa bajan de 132 a 98 dp; desde el quinto miden 88 dp, la mesa se desplaza y el siguiente asoma. Los newsletters nuevos usan el tema neutro.
+- **Noticia sin imagen:** la primera parte del nombre de su sección, a 132 sp en el acento, recortada por el borde y con deriva lenta.
+- **Terminaste por hoy:** título a 76 sp, cuándo llegan las siguientes y una luna. El horizonte sube.
+
+## Primera vez
+
+- **Cuatro cartas** con los gestos del mazo, cada una en un mundo: Outlook (AI), avisos (Dev), batería (InfoSec) y orden (neutro). La cinta dice “Paso 1 de 4” y la imagen es una palabra enorme.
+- **Derecha acepta, izquierda es “Ahora no”.** Cada carta tiene botones equivalentes. Outlook no avanza hasta conectar; ya conectada, la carta enseña a deslizar.
+- **Orden:** los newsletters a 42 sp, numerados, con flecha para subir.
+
+## Widget
+
+- **Tamaño 4x2**, dibujado como imagen y sin animación: negro, con la cinta arriba y el horizonte abajo.
+- **Con Nuevas:** cinta del newsletter, título en tres líneas, imagen a dos tintas cortada en diagonal y cuántas faltan en grande.
+- **Solo En espera:** la que caduca antes, con sus días en grande y el color de su newsletter.
+- **Nada por revisar:** “Terminaste por hoy” y la luna. **Sesión caducada:** “Outlook se desconectó” y “Volver a conectar”.
+
+## Cómo se construye
+
+El proceso de diseño está en `docs/agents/diseno.md`. En Compose se empieza por los tokens (colores, formas, tipografía y curvas de movimiento). El movimiento final se ajusta en el teléfono.

@@ -24,7 +24,7 @@ No resume ni recomienda: presenta cada noticia que TLDR ya eligió y pide una de
 
 ## Operating Context
 
-- Los correos llegan entre 6:30 y 9:00 AM, hora de Ciudad de México. Una notificación avisa cuando están listos, a más tardar cerca de las 10:00.
+- Los correos llegan entre 6:30 y 9:00 AM, hora de Ciudad de México. Una notificación avisa a la hora que elige el usuario, 10:00 por defecto.
 - El 2026-12-23 fueron 47 noticias y 6 patrocinios entre los tres newsletters.
 - El widget muestra la siguiente noticia y cuántas faltan.
 - Los artículos se abren en una pestaña del navegador dentro de la app.
@@ -41,14 +41,13 @@ No resume ni recomienda: presenta cada noticia que TLDR ya eligió y pide una de
 ## Brand Commitments
 
 - Nombre visible: “TLDR”. Ícono propio, una carta inclinada blanca y negra.
-- La identidad visual fijada por el usuario está en `guia-visual-app-tldr.md`: inspirada en Persona 3 Reload, Persona 4 y Persona 5 Royal, con una personalidad por newsletter.
+- La identidad visual fijada por el usuario está en `guia-visual-app-tldr.md`: inspirada en Persona 3 Reload y Persona 5 Royal, con una base común y una atmósfera por newsletter.
 - Sin logos, personajes, íconos ni fuentes de Atlus, y sin el logo de TLDR.
 
 ## Evidence on Hand
 
 - `Wireframes0.png`: tarjeta y vista de lista.
 - `InspiraciónPersona/` y `correos-reales/`: referencias y tres correos reales. Solo existen en local.
-- No hay referencias de Persona 4.
 
 ## Product Principles
 

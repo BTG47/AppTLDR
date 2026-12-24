@@ -103,13 +103,15 @@ Reglas:
 - Manda la fecha de la edición: una edición del lunes procesada el martes entra directo a En espera.
 - **Después** no cambia el estado: manda la Nueva al final de las de su newsletter.
 - Al apagar un newsletter, sus Nuevas y En espera se ocultan, pero siguen caducando. Sus Guardadas siguen visibles.
-- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente. Si cierro la app antes, la acción queda firme.
+- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente, aunque ya se haya pasado al mazo siguiente. Si cierro la app antes, la acción queda firme.
 
 ## Pantallas
 
-Navegación inferior: Inicio y Guardado. Config arriba a la derecha. El wireframe es `Wireframes0.png`.
+Navegación inferior: Inicio y Guardado. Config, arriba a la derecha de la mesa. El wireframe es `Wireframes0.png`.
 
 ### Primera vez
+
+Cuatro cartas que se deslizan: a la derecha se acepta y a la izquierda se deja para después. El paso 1 no se puede saltar.
 
 1. Conectar Outlook (obligatorio).
 2. Permitir notificaciones.
@@ -118,26 +120,28 @@ Navegación inferior: Inicio y Guardado. Config arriba a la derecha. El wirefram
 
 ### Inicio
 
-- Abre en el mazo. Un botón cambia a la vista de lista y la app recuerda la última vista usada.
-- **Orden:** agrupado por newsletter según mi orden en Config; dentro de cada uno, el orden del correo.
-- **Chips:** la primera fila tiene Todo y un chip por newsletter. Al elegir uno aparece una segunda fila con sus secciones de hoy. Los filtros se quitan al cerrar la app.
-- **Cambiar de newsletter:** su chip muestra solo ese newsletter. Al regresar a otro, sigo donde me quedé. Al terminar uno, el mazo continúa con lo que falte de los demás.
-- Si solo quedan noticias mandadas a Después, vuelven a salir hasta que decida o termine el día.
-- **En espera:** al acabarse las Nuevas aparece una pila compactada, con las que caducan antes hasta arriba y los días que le quedan a cada una. Al tocar una se abre como tarjeta normal, sin “Después”.
+- **Mesa:** Inicio abre con un mazo por newsletter encendido, según mi orden en Config, con cuántas noticias le faltan. Al tocar uno se abre. Si no caben todos, la mesa se desplaza. Aquí están también los botones de Lista y Config, y el de En espera con cuántas hay.
+- **Lista:** su botón cambia de vista y la app recuerda la última usada.
+- **Mazo:** contiene un solo newsletter, en el orden del correo. Su nombre va en la cinta de arriba.
+- **Cambiar de newsletter:** el botón Inicio regresa a la mesa. Al volver a un mazo, sigo donde me quedé.
+- **Al acabar un mazo** sigue directo el siguiente que tenga noticias, con una transición de relevo que se salta con un toque.
+- Si en un mazo solo quedan noticias mandadas a Después, vuelven a salir hasta que decida, regrese a la mesa o termine el día.
+- **En espera:** se abre desde la mesa y también sola al acabarse las Nuevas. Es una pila con las que caducan antes hasta arriba y los días que le quedan a cada una. Deslizar a los lados guarda o elimina; al tocar una se abre como tarjeta normal, sin “Después”.
 - Sin nada por revisar: “Terminaste por hoy”, con un ícono al final.
 
 ### Tarjeta
 
-- De arriba a abajo, según el wireframe: imagen, título, resumen, botón ancho al artículo, y abajo Eliminar a la izquierda y Guardar a la derecha. Además, un botón pequeño de Después.
-- Detrás asoman los bordes de las tarjetas siguientes, con el color de su newsletter.
+- De arriba a abajo: imagen, sección y etiqueta, título y resumen. Al pie, en una sola fila: ícono de Eliminar a la izquierda, botón “Abrir artículo” al centro e ícono de Guardar a la derecha, cada ícono con leyenda y la flecha de su gesto.
+- Bajo la tarjeta: cuántas noticias faltan y un botón discreto de Después.
+- Detrás asoma la tarjeta siguiente, con el color de su newsletter.
 - **Gestos:** derecha guarda, izquierda elimina, arriba es Después. Vibra una vez al pasar el punto en que la acción se confirma.
-- **Resumen largo:** la tarjeta cerrada corta el texto y muestra “Leer más”. Al tocarla se expande: arriba y abajo hacen scroll, y los gestos laterales y los botones siguen funcionando.
+- **Resumen largo:** la tarjeta cerrada corta el texto y muestra “Leer más” solo si el texto no cabe. Al tocarla se expande: arriba y abajo hacen scroll, y los gestos laterales y los botones siguen funcionando.
 - **Artículo:** se abre en una pestaña del navegador dentro de la app (Custom Tab). No cambia el estado de la noticia.
-- Los patrocinios llevan una marca visible.
+- Los patrocinios llevan la etiqueta “Patrocinio”, también en las filas de las listas.
 
 ### Lista
 
-Las mismas noticias, orden y chips que el mazo. Deslizar a los lados guarda o elimina, y tocar una fila la abre como tarjeta expandida. Sin “Después”.
+Las noticias de todos los newsletters, en el orden de la mesa. Una fila de chips filtra por newsletter y, al elegir uno, otra por sus secciones de hoy. Los filtros se quitan al cerrar la app. Deslizar a los lados guarda o elimina, y tocar una fila la abre como tarjeta expandida. Sin “Después”.
 
 ### Guardado
 
@@ -148,12 +152,12 @@ La más reciente primero, con los mismos filtros. Al tocar una se expande con el
 - Cuenta de Outlook conectada.
 - Orden de los newsletters, y encender o apagar cada uno.
 - Mostrar patrocinios: apagado por defecto. Ocultos no cuentan en los contadores ni en la notificación.
-- Notificación diaria encendida o apagada.
+- Notificación diaria encendida o apagada, y su hora en pasos de 15 minutos. Por defecto, 10:00.
 - Correos con error, con Reintentar.
 
 ### Sesión caducada
 
-Una sola notificación y una banda en Inicio con “Volver a conectar”. Lo que ya estaba en la app sigue disponible.
+Una sola notificación, y la cinta de Inicio cambia a “Volver a conectar” y se puede tocar. También se reconecta desde Config. Lo que ya estaba en la app sigue disponible.
 
 ## Widget
 
@@ -163,7 +167,7 @@ Una sola notificación y una banda en Inicio con “Volver a conectar”. Lo que
 
 ## Notificación
 
-Una al día, cuando ya se extrajeron todos los newsletters activos o, a más tardar, cerca de las 10:00 AM con lo que haya. Ejemplo: “47 noticias nuevas: 16 AI, 16 Dev, 15 InfoSec”. Si no hay noticias, no sale. Lo que llegue después no genera otra.
+Una al día, a la hora elegida en Config (10:00 si no se cambia), con las noticias extraídas hasta ese momento. Si todavía no hay ninguna, sale en cuanto lleguen las primeras; si ese día no llegan, no sale. Lo que llegue después no genera otra. Ejemplo: “47 noticias nuevas: 16 AI, 16 Dev, 15 InfoSec”. Android puede retrasarla unos minutos.
 
 ## Stack
 
@@ -171,9 +175,7 @@ Kotlin, Jetpack Compose, Room, WorkManager, Glance, MSAL para Android, cliente H
 
 ## Plan
 
-1. Prototipos visuales en HTML con capturas, hasta aprobar el diseño. No se escribe Android antes.
-2. Parser con correos reales y tarjeta con datos de prueba.
-3. Registro en Microsoft Entra y conexión con el correo.
+El trabajo se divide en issues de GitHub, con sus dependencias. Una pantalla no se construye en Android hasta que su prototipo esté aprobado.
 
 ## Criterios de aceptación
 
