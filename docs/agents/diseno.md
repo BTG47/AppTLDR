@@ -39,6 +39,8 @@ Una pantalla se construye en Android cuando su prototipo está aprobado.
 
 **Aprobada: I** (`prototipos/index.html`, 2026-12-24). Mesa, mazo, relevo y “Terminaste por hoy”. Los valores están en `guia-visual-app-tldr.md`; las pantallas que faltan parten de ahí.
 
+**Aprobada: J** (2026-12-24). Lista, Guardado y Config (`prototipos/pantallas.js`), con la hora del aviso que se elige girando el engranaje. Referencias acordadas: buzón (2), items (3) e items con estrellas (36) para las filas. Config lleva un engranaje girando, en blanco y negro, en lugar del horizonte.
+
 ## Herramienta
 
 ```bash

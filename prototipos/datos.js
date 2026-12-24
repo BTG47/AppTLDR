@@ -18,3 +18,13 @@ const NOTICIAS=[
   r:"Apple released security updates to fix a high-severity SQL injection vulnerability discovered by researchers from OpenAI and The Citizen Lab. The vulnerability in Apple's MobileBack system framework for creating, managing, and restoring system backups can be exploited by attackers to read and modify application data, bypass protection mechanisms, escalate privileges, and execute system commands."},
  {nl:'sec',sec:'Launches & Tools',et:'1 min',img:'img/m0-percival.jpg',t:'Percival: Free Security Scanner for Vibe-Coded and AI-Built Apps',
   r:"Percival is a free, local security scanner that tests a private copy of an AI-built app for vulnerabilities. It can retest after a coding agent applies fixes. Scans don't need an account or API key, do not upload code, and use only GET, HEAD, and OPTIONS requests."}];
+// Guardadas de otros días, la más reciente primero
+const GUARDADAS=[
+ {nl:'dev',sec:'Opinions & Advice',et:'17 min',t:'I Audited 36 Apps Across 6 AI Coding Platforms. Which Held Up?',
+  r:"An audit of 36 full-stack apps across Claude Code, Codex CLI, Cursor CLI, Lovable, Replit, and Base44 found zero one-shot apps safe to host. Even after each platform's built-in security check and a fix prompt, only 1 of 36 passed."},
+ {nl:'ai',sec:'Deep Dives & Analysis',et:'12 min',t:'INTELLECT-5-mini: Automating Pretraining Research',
+  r:'INTELLECT-5-mini is an 87-billion-parameter language model that Prime Intellect trained from scratch in five and a half days. AI agents ran many of the experiments, and one kept the training cluster running without human help.'},
+ {nl:'sec',sec:'Attacks & Vulnerabilities',et:'2 min',t:'ClickDimensions Takes Platform Offline as Hackers Abuse App Secrets Across 18 Tenants',
+  r:'Click, formerly ClickDimensions, has taken its platform offline. Huntress saw customer application secrets abused in 18 Microsoft 365 or Google Workspace tenants. Attackers used the secrets to get tokens for Dataverse, Azure Resource Manager, and Microsoft Graph.'},
+ {nl:'ai',sec:'Quick Links',et:'7 min',t:'Mistral Discovery',
+  r:'Mistral Discovery is a research team that uses open models to tackle hard problems in physics, math, and materials science.'}];

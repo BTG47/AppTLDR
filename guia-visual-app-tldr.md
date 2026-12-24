@@ -4,7 +4,7 @@ Dec 23, 2026 · @Brunote
 
 La app toma el lenguaje visual de Persona 3 Reload y Persona 5 Royal y lo traduce a reglas medibles para Jetpack Compose. Es inspiración: no se usan logos, personajes, íconos ni fuentes de Atlus. Las imágenes de referencia están en `InspiraciónPersona/`, una carpeta local que no se sube a git.
 
-**Estado:** la mesa, el mazo, el relevo y “Terminaste por hoy” están aprobados (2026-12-24, ronda I). `prototipos/index.html` es la referencia de movimiento. Las demás pantallas siguen pendientes.
+**Estado:** aprobados la mesa, el mazo, el relevo y “Terminaste por hoy” (ronda I), y Lista, Guardado y Config (ronda J), el 2026-12-24. `prototipos/index.html` es la referencia de movimiento. Faltan En espera, primera vez y widget.
 
 ## Principios
 
@@ -28,7 +28,8 @@ La app toma el lenguaje visual de Persona 3 Reload y Persona 5 Royal y lo traduc
 | Luz | #59C8FF | #CFF5C4 | #FF4A5E | #F1F1F4 | Borde del horizonte, ondas y círculos |
 
 - **Comunes:** fondo #000000, tarjeta #15161C, texto #F4F4F6, resumen #DEDFE5, secundario #B4B5BF.
-- **Neutro:** la mesa, Config y los newsletters nuevos. Su cinta es #E9E9ED.
+- **Neutro:** la mesa, Lista y Guardado sin filtro, y los newsletters nuevos. Su cinta es #E9E9ED.
+- **Config:** blanco #FFFFFF sobre negro, sin horizonte.
 
 ## Fondo
 
@@ -67,6 +68,23 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 - **Vibración:** un toque corto al pasar el punto de confirmación. Sin sonidos.
 - **Animaciones desactivadas en Android:** todo cambia sin movimiento.
 
+## Lista y Guardado
+
+- **Cinta:** dice “Lista” o “Guardado”. El color y el fondo cambian al del newsletter filtrado.
+- **Filtros:** palabras sueltas bajo la cinta; una sola barra del acento viaja con resorte entre ellas y su eco se deforma despacio. Al elegir un newsletter aparecen sus secciones debajo.
+- **Fila:** 86 dp, sin caja. Miniatura a dos tintas pegada a la orilla y cortada en diagonal; newsletter en su color, sección y tiempo; título de 19.5 sp en dos líneas. Sin imagen, la miniatura es el nombre de la sección recortado.
+- **Curva:** las filas se corren hasta unos 16 dp siguiendo el horizonte y se desvanecen al llegar a él.
+- **Fila tocada:** franja blanca con texto negro y eco del acento.
+- **Deslizar:** las cuñas del mazo en pequeño. En Guardado solo hacia la izquierda.
+- **Abrir:** la fila se vuelve tarjeta y el mundo de su newsletter se abre en círculo desde el toque. Se cierra con “Cerrar” o deslizando hacia abajo.
+
+## Config
+
+- **Fondo:** un engranaje de 48 dientes, oscuro y con filo blanco, en el lugar del horizonte. Mueve a otro de 8 dientes, blanco sólido. Giran despacio y se aceleran al cambiar un ajuste.
+- **Newsletters:** nombres a 46 sp en escalera, con flecha para subir y un interruptor inclinado en su acento.
+- **Hora del aviso:** al tocarla, los ajustes salen y la hora queda a 142 sp. Se gira el engranaje con el dedo: un diente son 15 minutos, hacia la derecha es más tarde y siempre descansa en un diente, con una vibración corta. Los botones − y + hacen lo mismo.
+- **Correo con error:** franja blanca con Reintentar en negro.
+
 ## Casos especiales
 
 - **Noticia sin imagen:** la primera parte del nombre de su sección, a 132 sp en el acento, recortada por el borde y con deriva lenta.
@@ -78,15 +96,9 @@ Las aprobadas están descritas arriba. Estas filas son la intención original y 
 
 | Pantalla | Referencia | Cómo se ve |
 | --- | --- | --- |
-| Lista de noticias | Buzón “Today’s New Message” P3R | Filas grises con miniatura cortada en diagonal a la izquierda, fuente arriba y título abajo; la elegida en blanco con borde del color del newsletter. Un “!” marca las Nuevas. |
-| En espera | Ranuras de guardado P5 | Pila de paneles grises inclinados con número y título corto y los días que le quedan; la que tocas se pone en el color del newsletter y se agranda. |
-| Guardado | Tiendas de P5 y lista de items P3R | Filas con ícono de sección, título y tiempo de lectura; la elegida lleva la barra de selección con sombra en acento secundario. |
-| Pestañas Inicio y Guardado | Pestañas de tutoriales P5 | Bloques negros con borde blanco, la activa en el color del newsletter y cortada en diagonal. |
-| Filtros de Lista y Guardado | Selector de dificultad P5 | Palabras sueltas, la activa sobre una barra del acento. |
-| Config | Menú System de P5 y P3R | Opciones en letras grandes que se acomodan en diagonal, la activa resaltada; interruptores como barras inclinadas. |
-| Contador del día | Calendario P3R y dinero P5 | Número enorme en itálica con el día, como el “8” del calendario. |
+| En espera | Ranuras de guardado P5 | Cartas apiladas en gris con los días que les quedan en grande. Las que caducan antes van al frente y con más color. |
 | Widget | Panel de dinero P5 | Panel negro inclinado con borde, la noticia siguiente y el contador en número grande e itálico. Glance no permite girar ni cortar paneles, así que se dibuja como imagen. |
 
 ## Cómo se prototipa
 
-El proceso está en `docs/agents/diseno.md`. Siguen lista, En espera, Guardado, Config y widget. Con las capturas aprobadas se pasa a Compose, empezando por los tokens. El movimiento final se ajusta en el teléfono.
+El proceso está en `docs/agents/diseno.md`. Siguen En espera, la primera vez y el widget. Con las capturas aprobadas se pasa a Compose, empezando por los tokens. El movimiento final se ajusta en el teléfono.

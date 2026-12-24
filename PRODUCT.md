@@ -24,7 +24,7 @@ No resume ni recomienda: presenta cada noticia que TLDR ya eligió y pide una de
 
 ## Operating Context
 
-- Los correos llegan entre 6:30 y 9:00 AM, hora de Ciudad de México. Una notificación avisa cuando están listos, a más tardar cerca de las 10:00.
+- Los correos llegan entre 6:30 y 9:00 AM, hora de Ciudad de México. Una notificación avisa a la hora que elige el usuario, 10:00 por defecto.
 - El 2026-12-23 fueron 47 noticias y 6 patrocinios entre los tres newsletters.
 - El widget muestra la siguiente noticia y cuántas faltan.
 - Los artículos se abren en una pestaña del navegador dentro de la app.

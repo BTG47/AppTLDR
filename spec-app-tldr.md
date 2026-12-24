@@ -150,7 +150,7 @@ La más reciente primero, con los mismos filtros. Al tocar una se expande con el
 - Cuenta de Outlook conectada.
 - Orden de los newsletters, y encender o apagar cada uno.
 - Mostrar patrocinios: apagado por defecto. Ocultos no cuentan en los contadores ni en la notificación.
-- Notificación diaria encendida o apagada.
+- Notificación diaria encendida o apagada, y su hora en pasos de 15 minutos. Por defecto, 10:00.
 - Correos con error, con Reintentar.
 
 ### Sesión caducada
@@ -165,7 +165,7 @@ Una sola notificación y una banda en Inicio con “Volver a conectar”. Lo que
 
 ## Notificación
 
-Una al día, cuando ya se extrajeron todos los newsletters activos o, a más tardar, cerca de las 10:00 AM con lo que haya. Ejemplo: “47 noticias nuevas: 16 AI, 16 Dev, 15 InfoSec”. Si no hay noticias, no sale. Lo que llegue después no genera otra.
+Una al día, a la hora elegida en Config (10:00 si no se cambia), con las noticias extraídas hasta ese momento. Si todavía no hay ninguna, sale en cuanto lleguen las primeras; si ese día no llegan, no sale. Lo que llegue después no genera otra. Ejemplo: “47 noticias nuevas: 16 AI, 16 Dev, 15 InfoSec”. Android puede retrasarla unos minutos.
 
 ## Stack
 
