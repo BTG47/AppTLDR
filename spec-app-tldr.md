@@ -118,13 +118,13 @@ Navegación inferior: Inicio y Guardado. Config, arriba a la derecha de la mesa.
 
 ### Inicio
 
-- **Mesa:** Inicio abre con un mazo por newsletter encendido, según mi orden en Config, con cuántas noticias le faltan. Al tocar uno se abre. Aquí están también los botones de Lista y Config.
+- **Mesa:** Inicio abre con un mazo por newsletter encendido, según mi orden en Config, con cuántas noticias le faltan. Al tocar uno se abre. Aquí están también los botones de Lista y Config, y el de En espera con cuántas hay.
 - **Lista:** su botón cambia de vista y la app recuerda la última usada.
 - **Mazo:** contiene un solo newsletter, en el orden del correo. Su nombre va en la cinta de arriba.
 - **Cambiar de newsletter:** el botón Inicio regresa a la mesa. Al volver a un mazo, sigo donde me quedé.
 - **Al acabar un mazo** sigue directo el siguiente que tenga noticias, con una transición de relevo que se salta con un toque.
 - Si en un mazo solo quedan noticias mandadas a Después, vuelven a salir hasta que decida, regrese a la mesa o termine el día.
-- **En espera:** al acabarse las Nuevas aparece una pila compactada, con las que caducan antes hasta arriba y los días que le quedan a cada una. Al tocar una se abre como tarjeta normal, sin “Después”.
+- **En espera:** se abre desde la mesa y también sola al acabarse las Nuevas. Es una pila con las que caducan antes hasta arriba y los días que le quedan a cada una. Deslizar a los lados guarda o elimina; al tocar una se abre como tarjeta normal, sin “Después”.
 - Sin nada por revisar: “Terminaste por hoy”, con un ícono al final.
 
 ### Tarjeta

@@ -4,7 +4,7 @@ Dec 23, 2026 · @Brunote
 
 La app toma el lenguaje visual de Persona 3 Reload y Persona 5 Royal y lo traduce a reglas medibles para Jetpack Compose. Es inspiración: no se usan logos, personajes, íconos ni fuentes de Atlus. Las imágenes de referencia están en `InspiraciónPersona/`, una carpeta local que no se sube a git.
 
-**Estado:** aprobados la mesa, el mazo, el relevo y “Terminaste por hoy” (ronda I), y Lista, Guardado y Config (ronda J), el 2026-12-24. `prototipos/index.html` es la referencia de movimiento. Faltan En espera, primera vez y widget.
+**Estado:** aprobados la mesa, el mazo, el relevo y “Terminaste por hoy” (ronda I), Lista, Guardado y Config (ronda J) y En espera (ronda K), el 2026-12-24. `prototipos/index.html` es la referencia de movimiento. Faltan la primera vez y el widget.
 
 ## Principios
 
@@ -78,6 +78,13 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 - **Deslizar:** las cuñas del mazo en pequeño. En Guardado solo hacia la izquierda.
 - **Abrir:** la fila se vuelve tarjeta y el mundo de su newsletter se abre en círculo desde el toque. Se cierra con “Cerrar” o deslizando hacia abajo.
 
+## En espera
+
+- **Pila:** cartas inclinadas, unas sobre otras, con los días que les quedan en grande. La que caduca antes va arriba y al frente.
+- **Urgencia:** con 1 día, carta más grande y rellena con el acento de su newsletter, número de 118 sp; con 2 o 3, gris con el número en el texto de acento; con más, gris oscuro.
+- **Fondo:** el horizonte es la carátula de un reloj. Una manecilla lo recorre y enciende las marcas a su paso.
+- **Uso:** igual que las filas de la Lista. La tarjeta abierta dice “Caduca en N días” en lugar del tiempo de lectura.
+
 ## Config
 
 - **Fondo:** un engranaje de 48 dientes, oscuro y con filo blanco, en el lugar del horizonte. Mueve a otro de 8 dientes, blanco sólido. Giran despacio y se aceleran al cambiar un ajuste.
@@ -96,9 +103,8 @@ Las aprobadas están descritas arriba. Estas filas son la intención original y 
 
 | Pantalla | Referencia | Cómo se ve |
 | --- | --- | --- |
-| En espera | Ranuras de guardado P5 | Cartas apiladas en gris con los días que les quedan en grande. Las que caducan antes van al frente y con más color. |
 | Widget | Panel de dinero P5 | Panel negro inclinado con borde, la noticia siguiente y el contador en número grande e itálico. Glance no permite girar ni cortar paneles, así que se dibuja como imagen. |
 
 ## Cómo se prototipa
 
-El proceso está en `docs/agents/diseno.md`. Siguen En espera, la primera vez y el widget. Con las capturas aprobadas se pasa a Compose, empezando por los tokens. El movimiento final se ajusta en el teléfono.
+El proceso está en `docs/agents/diseno.md`. Siguen la primera vez y el widget. Con las capturas aprobadas se pasa a Compose, empezando por los tokens. El movimiento final se ajusta en el teléfono.

@@ -28,3 +28,15 @@ const GUARDADAS=[
   r:'Click, formerly ClickDimensions, has taken its platform offline. Huntress saw customer application secrets abused in 18 Microsoft 365 or Google Workspace tenants. Attackers used the secrets to get tokens for Dataverse, Azure Resource Manager, and Microsoft Graph.'},
  {nl:'ai',sec:'Quick Links',et:'7 min',t:'Mistral Discovery',
   r:'Mistral Discovery is a research team that uses open models to tackle hard problems in physics, math, and materials science.'}];
+// Sin decidir, de ediciones anteriores. dias: los que faltan para que caduque, de menos a más
+const EN_ESPERA=[
+ {nl:'sec',dias:1,sec:'Launches & Tools',et:'2 min',t:'GPT-6.2 Cyber Is Really Good at Make-Me-Root Exploit Chains',
+  r:"OpenAI released GPT-6.2 Cyber to select Daybreak Red customers. It chained six vulnerabilities across kernel and userspace in an unnamed vendor's appliance firmware with the chain giving a remote attacker root without credentials."},
+ {nl:'ai',dias:2,sec:'Headlines & Launches',et:'9 min',t:"China's Scrappy AI Industry Rewires for a World Without Nvidia Chips",
+  r:"US export controls are forcing Chinese companies to adapt by doing more with less. The country's edge is in making technology run leaner and work harder. Chinese developers are redesigning models and training systems to run on domestic alternatives."},
+ {nl:'dev',dias:4,sec:'Launches & Tools',et:'Website',t:'Aurora Silicon',
+  r:'Aurora Silicon released its beta, bringing open-source Linux support to Apple Silicon Macs from M1 through M6 and the A18 Pro MacBook Neo. The installer supports Omarchy alongside Fedora, Arch Linux ARM, Debian, NixOS, and Ubuntu.'},
+ {nl:'dev',dias:5,sec:'Opinions & Advice',et:'12 min',t:'An agent-run software company',
+  r:'Jaana Dogan simulated a nine-agent software company where technical lead agents could propose, build, and review projects alongside assigned product work. Across 44 releases, the agents shipped 29 developer tools but only 15 products.'},
+ {nl:'ai',dias:6,sec:'Engineering & Research',et:'5 min',t:'OSS Scanner: early results and updates',
+  r:"Anthropic's free, opt-in OSS Scanner has enrolled 594 open-source projects since October, and maintainers have patched 21,337 issues it reported."}];

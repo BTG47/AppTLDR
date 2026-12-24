@@ -1,34 +1,39 @@
 // Lista, Guardado y Config. Usa el estado, el lienzo y la física de mazo.js, que se carga antes.
-const NOMBRE={inicio:'',lista:'Lista',guardado:'Guardado',config:'Config'};
+const NOMBRE={inicio:'',lista:'Lista',guardado:'Guardado',config:'Config',espera:'En espera'};
+const mundoDe=()=>pantalla==='espera'?'esp':filtro;
 const panel=document.createElement('section');panel.className='panel';panel.hidden=true;$('.relevo').before(panel);
 
 /* ---------- Navegación ---------- */
 function irA(p,o={}){
+ if(p==='inicio'&&pantalla==='espera'&&!todas()&&esperan())p='espera'; // sin Nuevas, En espera es el inicio
  if(p===pantalla){if(detalle)return cierra();if(p==='inicio'&&n!=='neu')cambia('neu',o);return}
  if(engrane.hora){pantalla='';dejaHora()}
  salta();suelta();detalle=false;fin=false;$('.fin').hidden=true;$('.linea').classList.remove('solo');
  pantalla=p;filtro='neu';seccion='';main.dataset.p=p;panel.classList.remove('atras');
- $('.ini').classList.toggle('on',p==='inicio');$('.gdo').classList.toggle('on',p==='guardado');
- mundo(p==='config'?'cfg':'neu',{...o,txt:NOMBRE[p]});boton('');
- if(p==='inicio'){panel.hidden=true;return total()?monta():termina()}
- mesa(false);panel.hidden=false;p==='config'?pintaConfig():pintaPanel()}
+ $('.ini').classList.toggle('on',p==='inicio'||p==='espera');$('.gdo').classList.toggle('on',p==='guardado');
+ mundo(p==='config'?'cfg':mundoDe(),{...o,txt:NOMBRE[p]});boton('');
+ if(p==='inicio'){panel.hidden=true;return todas()||!esperan()?(todas()?monta():termina()):irA('espera',o)}
+ mesa(false);panel.hidden=false;p==='config'?pintaConfig():p==='espera'?pintaPila():pintaPanel()}
 
 /* ---------- Lista y Guardado ---------- */
 function pintaPanel(){
  panel.innerHTML=`<nav class="filtros" aria-label="Newsletter"><div class="barra"><i class="eco"></i><i class="cuerpo"></i></div>${['neu',...activos()].map(k=>`<button data-f="${k}">${NL[k]}</button>`).join('')}</nav><nav class="secs" aria-label="Sección"></nav><div class="filas"></div>`;
  panel.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(filtro===b.dataset.f)return;filtro=b.dataset.f;seccion='';mundo(filtro,{txt:NOMBRE[pantalla],x:b.offsetLeft+b.offsetWidth/2,y:118});pintaFiltros();pintaFilas()});
  $('.filas').onscroll=curva;pintaFiltros();pintaFilas()}
-function pintaFiltros(){panel.querySelectorAll('[data-f]').forEach(b=>{const si=b.dataset.f===filtro;b.classList.toggle('on',si);b.setAttribute('aria-pressed',si);if(si){$('.barra').style.width=b.offsetWidth+'px';$('.barra').style.transform=`translateX(${b.offsetLeft}px)`}});
+function pintaPila(){panel.innerHTML='<div class="filas pila"></div>';pintaFilas()}
+function pintaFiltros(){if(pantalla==='espera')return;panel.querySelectorAll('[data-f]').forEach(b=>{const si=b.dataset.f===filtro;b.classList.toggle('on',si);b.setAttribute('aria-pressed',si);if(si){$('.barra').style.width=b.offsetWidth+'px';$('.barra').style.transform=`translateX(${b.offsetLeft}px)`}});
  const base=pantalla==='guardado'?guardadas:cola,s=filtro==='neu'?[]:[...new Set(base.filter(d=>d.nl===filtro).map(d=>d.sec))],h=$('.secs');h.hidden=s.length<2;
  h.innerHTML=s.map(x=>`<button aria-pressed="${x===seccion}">${x}</button>`).join('');[...h.children].forEach((b,i)=>b.onclick=()=>{seccion=seccion===s[i]?'':s[i];pintaFiltros();pintaFilas()})}
 function pintaFilas(vuelve){const f=$('.filas'),v=visibles(),y=f.scrollTop;f.innerHTML='';
+ if(!v.length&&pantalla==='espera')return todas()?irA('inicio'):(pantalla='inicio',n='esp',panel.hidden=true,termina());
  if(!v.length){const g=pantalla==='guardado';f.innerHTML=`<div class="nada"><h1>${g?'Nada guardado':todas()?`Terminaste ${NL[filtro]}`:'Terminaste por hoy'}</h1><p>${g?'Desliza una noticia a la derecha y se queda aquí hasta que la borres.':todas()?`Te quedan ${todas()} noticias en los otros newsletters.`:'Las noticias de mañana llegan entre las 6:30 y las 9:00.'}</p>${ic(g?'guardar':'luna',54)}</div>`}
- v.forEach((d,i)=>{const e=fila(d);e.style.setProperty('--i',Math.min(i,8));if(vuelve)e.classList.add(d===vuelve.d?(vuelve.que==='guardar'?'deDer':'deIzq'):'quieta');f.append(e)});
+ v.forEach((d,i)=>{const e=fila(d);if(d.dias)e.style.setProperty('--z',20-i);e.style.setProperty('--i',Math.min(i,8));if(vuelve)e.classList.add(d===vuelve.d?(vuelve.que==='guardar'?'deDer':'deIzq'):'quieta');f.append(e)});
  if(vuelve)f.scrollTop=y;curva();cuenta()}
 // Las filas siguen la curva del horizonte
-function curva(){const f=$('.filas');if(!f)return;for(const e of f.children){if(!e.classList.contains('fila'))continue;const u=(e.offsetTop-f.scrollTop+43-f.clientHeight*.4)/f.clientHeight;e.style.translate=`${(46*u*u).toFixed(1)}px 0`}}
+function curva(){const f=$('.filas');if(!f||pantalla==='espera')return;for(const e of f.children){if(!e.classList.contains('fila'))continue;const u=(e.offsetTop-f.scrollTop+43-f.clientHeight*.4)/f.clientHeight;e.style.translate=`${(46*u*u).toFixed(1)}px 0`}}
 function fila(d){const e=document.createElement('div'),solo=pantalla==='guardado';e.className=`fila t-${d.nl}`;e.tabIndex=0;e.role='button';
  e.innerHTML=`<div class="tras tg">${ic('guardar',24)}</div><div class="tras te">${ic('basura',24)}</div><div class="cuerpo"><div class="mini">${d.img&&q.get('foto')!=='0'?`<img src="${d.img}" alt="" draggable="false">`:`<b aria-hidden="true">${d.sec}</b>`}</div><div class="dato"><p><b>${NL[d.nl]}</b> ${d.sec}<em>${d.et}</em></p><h3>${d.t}</h3></div></div>`;
+ if(d.dias&&pantalla==='espera'){e.classList.add('esp',d.dias<2?'urge':d.dias<4?'pronto':'calma');$('.cuerpo',e).innerHTML=`<div class="dias"><b>${d.dias}</b><small>${d.dias===1?'día':'días'}</small></div><div class="dato"><p><b>${NL[d.nl]}</b> ${d.sec}</p><h3>${d.t}</h3></div>`}
  const im=$('img',e);if(im)im.onerror=()=>im.outerHTML=`<b aria-hidden="true">${d.sec}</b>`;
  let t=null,movio=false;const pone=x=>e.style.setProperty('--x',x+'px');
  e.onpointerdown=v=>{t={x:v.clientX,y:v.clientY,m:[[v.timeStamp,0]],eje:false};movio=false;e.classList.remove('suelta')};
@@ -41,14 +46,14 @@ function fila(d){const e=document.createElement('div'),solo=pantalla==='guardado
  e.onclick=v=>{if(!movio&&!e.classList.contains('va'))detalla(d,e,v)};e.onkeydown=v=>{if(v.key==='Enter'||v.key===' '){v.preventDefault();detalla(d,e,v)}};return e}
 function decideFila(d,e,que){e.classList.add('va');e.style.setProperty('--x',(que==='guardar'?1:-1)*440+'px');resuelve(d,que);cuenta();
  const fin=()=>{e.remove();if(!visibles().length)pintaFilas();curva();if(filtro!=='neu')pintaFiltros()};
- if(quieto)return fin();const a=e.animate([{height:'86px'},{height:'0px'}],{duration:240,delay:150,easing:'cubic-bezier(.2,1,.3,1)',fill:'forwards'});a.onfinish=fin}
+ if(quieto)return fin();const a=e.animate([{height:e.offsetHeight+'px'},{height:'0px',marginBottom:0}],{duration:240,delay:150,easing:'cubic-bezier(.2,1,.3,1)',fill:'forwards'});a.onfinish=fin}
 
 /* ---------- Una noticia de la lista se abre como tarjeta, en su propio mundo ---------- */
 function detalla(d,e,v){if(detalle)return;const z=e.getBoundingClientRect(),m=main.getBoundingClientRect();detalle=true;
  mundo(d.nl,{txt:NOMBRE[pantalla],x:(v.clientX||z.x+z.width/2)-m.x,y:(v.clientY||z.y+43)-m.y});panel.classList.add('atras');
  frente=pon(crea(d,pantalla==='guardado'));if(!$('.mas',frente.e).hidden)abre(frente);if(!quieto){frente.y=z.y+43-m.y-374;frente.g=0;frente.e.classList.add('entra')}boton('cerrar')}
 function cierra(){suelta();finDetalle()}
-function finDetalle(){detalle=false;boton('');panel.classList.remove('atras');mundo(filtro,{txt:NOMBRE[pantalla],x:W/2,y:690});pintaFiltros();pintaFilas()}
+function finDetalle(){detalle=false;boton('');panel.classList.remove('atras');mundo(mundoDe(),{txt:NOMBRE[pantalla],x:W/2,y:690});pintaFiltros();pintaFilas()}
 
 /* ---------- Config ---------- */
 const reloj12=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;

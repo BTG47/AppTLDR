@@ -2,6 +2,6 @@
 
 Abre `index.html` en un navegador. Se puede deslizar la tarjeta, usar sus botones y cambiar de newsletter. Es material desechable: sirve para decidir el diseño, no para copiar código.
 
-Parámetros: `?n=neu|ai|dev|sec`, `&g=guardar|eliminar|despues` (gesto congelado), `&foto=0` (respaldo visual), `&vacio=1` (“Terminaste por hoy”), `&quieto=1` (sin animación). Otras pantallas: `?p=lista|guardado|config`, con `&f=ai|dev|sec` (filtro) y `&abre=1` (primera noticia abierta).
+Parámetros: `?n=neu|ai|dev|sec`, `&g=guardar|eliminar|despues` (gesto congelado), `&foto=0` (respaldo visual), `&vacio=1` (“Terminaste por hoy”), `&quieto=1` (sin animación). Otras pantallas: `?p=lista|guardado|espera|config`, con `&f=ai|dev|sec` (filtro) y `&abre=1` (primera noticia abierta).
 
 Sin la carpeta local `img/`, se muestra el respaldo visual. Fuentes: Anton, Barlow y Barlow Condensed, con licencia SIL OFL, de Google Fonts.

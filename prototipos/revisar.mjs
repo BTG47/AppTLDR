@@ -10,10 +10,10 @@ if(!dir)throw Error('Falta Chromium: npx playwright install chromium-headless-sh
 const b=await chromium.launch({executablePath:`${cache}${dir}/chrome-headless-shell-linux64/chrome-headless-shell`,args:['--allow-file-access-from-files']});
 const url='file://'+process.cwd()+'/',errores=[];
 const abre=async(ruta,escala=2)=>{const p=await b.newPage({viewport:{width:384,height:832},deviceScaleFactor:escala});p.setDefaultTimeout(5000);p.on('pageerror',e=>errores.push(`${ruta}: ${e.message}`));await p.goto(url+ruta);await p.waitForTimeout(400);return p};
-const vistas={mazo:['n=neu','n=ai','n=dev','n=sec'],estados:['n=ai&g=guardar','n=dev&g=eliminar','n=sec&g=despues','n=dev&foto=0','n=sec&foto=0','n=ai&vacio=1'],pantallas:['p=lista','p=lista&f=dev','p=lista&abre=1','p=guardado','p=guardado&f=ai&abre=1','p=config'],hora:['p=config&hora=1'],
+const vistas={mazo:['n=neu','n=ai','n=dev','n=sec'],estados:['n=ai&g=guardar','n=dev&g=eliminar','n=sec&g=despues','n=dev&foto=0','n=sec&foto=0','n=ai&vacio=1'],pantallas:['p=lista','p=lista&f=dev','p=lista&abre=1','p=guardado','p=guardado&f=ai&abre=1','p=config'],espera:['p=espera','p=espera&abre=1','n=neu'],hora:['p=config&hora=1'],
  'mazo-sin-foto':['n=neu','n=ai&foto=0','n=dev&foto=0','n=sec&foto=0']};
 const hoja=async nombre=>{const fs=await Promise.all(vistas[nombre].map(async(v,i)=>{const p=await abre(`index.html?${v}&quieto=1`),f=`capturas/${nombre}-${i+1}.png`;await p.screenshot({path:f,timeout:20000});await p.close();return f}));
- execFileSync('montage',[...fs,'-tile',nombre.startsWith('mazo')?'4x1':'3x2','-geometry','+20+20','-background','#5a5a5a',`capturas/${nombre}.png`])};
+ execFileSync('montage',[...fs,'-tile',/^(mazo|espera)/.test(nombre)?'x1':'3x2','-geometry','+20+20','-background','#5a5a5a',`capturas/${nombre}.png`])};
 const b64=f=>lee(f).toString('base64');
 const css=lee('fuentes.css','utf8').replace(/url\("(fuentes\/[^"]+)"\)/g,(_,f)=>`url(data:font/woff2;base64,${b64(f)})`)+lee('mazo.css','utf8');
 const datos=lee('datos.js','utf8').replace(/img\/[\w-]+\.jpg/g,f=>existsSync(f)?'data:image/jpeg;base64,'+b64(f):f);
@@ -45,16 +45,23 @@ const pruebas=[
   if(!await p.evaluate(()=>frente.e.classList.contains('abierta')))errores.push('Leer más no expandió la tarjeta');
   await paso('Inicio regresa a la mesa y suma los tres',()=>p.click('.ini'),'neu|7||7');await tarjetas(0);
   await paso('abrir InfoSec desde la mesa',()=>p.click('[data-m=sec]'),'sec|3|Dirty Wr|7');await tarjetas()},
- async h=>{const {paso,p,tarjetas}=h;await abreAI(h);
+ async h=>{const {paso,p,tarjetas,fila}=h;await abreAI(h);
   await p.evaluate(()=>{for(let i=0;i<2;i++)decide(frente,'eliminar')});
   await paso('al acabar un mazo sigue el siguiente',()=>p.evaluate(()=>decide(frente,'eliminar')),'dev|3|Ruby 4.1|6');await tarjetas();
   await paso('deshacer regresa al mazo anterior',()=>p.click('.des'),'ai|1|Hardenin|7');await tarjetas(1);
   const animado=await p.evaluate(()=>{decide(frente,'eliminar');return getComputedStyle(document.querySelector('.mano')).transform!=='none'});if(!animado)errores.push('El relevo no se animó');
   await paso('un toque salta el relevo',()=>p.mouse.click(190,330),'dev|3|Ruby 4.1|6',100);
   if(await p.evaluate(()=>main.classList.contains('relevando')))errores.push('El toque no saltó el relevo');
-  await paso('al acabar todo',()=>p.evaluate(()=>{for(let i=0;i<6;i++)decide(frente,'guardar')}),'sec|0||0');
+  await paso('sin Nuevas aparece En espera',()=>p.evaluate(()=>{for(let i=0;i<6;i++)decide(frente,'guardar')}),'esp|5||0');await tarjetas(0);
+  await paso('deshacer regresa de la pila al mazo',()=>p.click('.des'),'sec|1|Percival|1');await tarjetas(1);
+  await paso('y vuelve a la pila',()=>p.evaluate(()=>decide(frente,'eliminar')),'esp|5||0');
+  await paso('Inicio se queda en la pila si no hay Nuevas',()=>p.click('.ini'),'esp|5||0');
+  await p.waitForTimeout(400);await paso('eliminar de la pila',fila(0,-170),'esp|4||0');
+  await paso('abrir una en espera',()=>p.click('.fila'),'ai|4|China\'s |0');await tarjetas(1);
+  await paso('guardarla',()=>p.click('.gu'),'esp|3||0');
+  await paso('al acabar todo',()=>p.evaluate(()=>{enEspera.splice(1);pintaFilas();document.querySelector('.fila').click();decide(frente,'guardar')}),'esp|0||0');
   if(await p.textContent('.fin h1')!=='Terminaste por hoy')errores.push('Falta el mensaje final');
-  await paso('deshacer desde el final',()=>p.click('.des'),'sec|1|Percival|1');await tarjetas(1)},
+  await paso('deshacer desde el final',()=>p.click('.des'),'esp|1||0')},
  async({paso,p,igual,fila,tarjetas})=>{
   await paso('abrir la lista',()=>p.click('.verLista'),'neu|9||9');await igual('nueve filas',()=>document.querySelectorAll('.fila').length,9);
   await paso('fila a la derecha guarda',fila(0,160),'neu|8||8');await igual('fila guardada',()=>[guardadas[0].t.slice(0,8),document.querySelectorAll('.fila').length],['A Langua',8]);
@@ -82,5 +89,5 @@ const pruebas=[
   await p.click('.mm .ab');await p.waitForTimeout(200);await igual('se guarda la hora',()=>[ajustes.hora,document.querySelector('.vh').textContent,engrane.hora],[570,'9:30',false]);
   await p.click('.vh');await paso('Inicio cierra el selector',()=>p.click('.ini'),'neu|9||9');await igual('sin restos',()=>document.querySelectorAll('.dial,.hora').length,0)}];
 // Por etapas: con todo a la vez el navegador no alcanza a responder y las pruebas fallan sin motivo
-await Promise.all([hoja('mazo'),hoja('estados'),hoja('pantallas'),hoja('hora'),hoja('mazo-sin-foto')]);await Promise.all(pruebas.slice(0,3).map(grupo));await Promise.all(pruebas.slice(3).map(grupo));await b.close();
+await Promise.all([hoja('mazo'),hoja('estados'),hoja('pantallas'),hoja('hora'),hoja('espera'),hoja('mazo-sin-foto')]);await Promise.all(pruebas.slice(0,3).map(grupo));await Promise.all(pruebas.slice(3).map(grupo));await b.close();
 console.log(errores.length?'Errores:\n'+errores.join('\n'):'Gestos correctos. Resultados en prototipos/capturas/');process.exit(errores.length?1:0);

@@ -41,6 +41,8 @@ Una pantalla se construye en Android cuando su prototipo está aprobado.
 
 **Aprobada: J** (2026-12-24). Lista, Guardado y Config (`prototipos/pantallas.js`), con la hora del aviso que se elige girando el engranaje. Referencias acordadas: buzón (2), items (3) e items con estrellas (36) para las filas. Config lleva un engranaje girando, en blanco y negro, en lugar del horizonte.
 
+**Aprobada: K** (2026-12-24). En espera: cartas apiladas por urgencia sobre la carátula de un reloj, y un acceso desde la mesa.
+
 ## Herramienta
 
 ```bash
