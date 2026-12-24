@@ -41,14 +41,13 @@ No resume ni recomienda: presenta cada noticia que TLDR ya eligió y pide una de
 ## Brand Commitments
 
 - Nombre visible: “TLDR”. Ícono propio, una carta inclinada blanca y negra.
-- La identidad visual fijada por el usuario está en `guia-visual-app-tldr.md`: inspirada en Persona 3 Reload, Persona 4 y Persona 5 Royal, con una personalidad por newsletter.
+- La identidad visual fijada por el usuario está en `guia-visual-app-tldr.md`: inspirada en Persona 3 Reload y Persona 5 Royal, con una base común y una atmósfera por newsletter.
 - Sin logos, personajes, íconos ni fuentes de Atlus, y sin el logo de TLDR.
 
 ## Evidence on Hand
 
 - `Wireframes0.png`: tarjeta y vista de lista.
 - `InspiraciónPersona/` y `correos-reales/`: referencias y tres correos reales. Solo existen en local.
-- No hay referencias de Persona 4.
 
 ## Product Principles
 

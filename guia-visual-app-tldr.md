@@ -2,96 +2,91 @@
 
 Dec 23, 2026 · @Brunote
 
-La app toma el lenguaje visual de Persona 3 Reload, Persona 4 y Persona 5 Royal y lo traduce a reglas medibles para Jetpack Compose. Es inspiración: no se usan logos, personajes, íconos ni fuentes de Atlus. Las imágenes de referencia están en `InspiraciónPersona/`, una carpeta local que no se sube a git. Los colores de AI e InfoSec se midieron en esas capturas; los de Dev son provisionales hasta tener referencias de Persona 4.
+La app toma el lenguaje visual de Persona 3 Reload y Persona 5 Royal y lo traduce a reglas medibles para Jetpack Compose. Es inspiración: no se usan logos, personajes, íconos ni fuentes de Atlus. Las imágenes de referencia están en `InspiraciónPersona/`, una carpeta local que no se sube a git.
+
+**Estado:** la mesa, el mazo, el relevo y “Terminaste por hoy” están aprobados (2026-12-24, ronda I). `prototipos/index.html` es la referencia de movimiento. Las demás pantallas siguen pendientes.
 
 ## Principios
 
-1. **La noticia manda.** Un solo gesto gráfico domina cada pantalla y lo demás descansa. De Persona se toman los colores, los cortes diagonales y la tipografía, no el ruido.
-2. **Siempre oscuro.** El fondo es casi negro y de tonos opacos. No hay tema claro ni superficies blancas grandes.
-3. **El color es del newsletter y se usa poco:** en el nombre activo, el borde de la tarjeta que asoma, la imagen y el botón principal.
-4. **Los textos largos van derechos.** Solo se inclinan formas, títulos cortos y barras.
-5. **Movimiento con rebote al tocar, lento en el fondo.**
-
-**Estado: base sin aprobar.** Esta guía y `prototipos/index.html` son el punto de partida; la identidad gráfica se define en el issue #19 y puede cambiar cualquier valor de aquí.
+1. **Persona 3 al leer, Persona 5 al actuar.** En reposo, la pantalla es limpia y con aire. La expresividad aparece al deslizar, decidir o cambiar de mazo.
+2. **Una sola base.** Todos los newsletters comparten tarjeta, tipografía, botones, espacios y movimiento. Solo cambian el color, la atmósfera del fondo y los adornos.
+3. **Siempre oscuro.** Negro puro arriba, color hondo abajo. No hay tema claro.
+4. **Siempre algo en movimiento, muy poco.** El fondo, la cinta y los bordes se mueven despacio; el texto de lectura nunca.
+5. **Las transiciones son círculos** que se abren desde donde se tocó, rápidos e interrumpibles.
+6. **Los textos largos van derechos.** Solo se inclinan formas, títulos cortos y cintas.
 
 ## Colores
 
-| Token | AI (P3R) | Dev (P4) | InfoSec (P5R) | Uso |
-| --- | --- | --- | --- | --- |
-| Acento | #1626FB | #FFD400 | #E80626 | Nombre activo, tarjeta que asoma, botón principal |
-| Sobre acento | #FFFFFF | #0A0A0A | #FFFFFF | Texto e íconos sobre el acento |
-| Texto de acento | #6FCBF7 | #FFD400 | #FF7083 | “Leer más” |
-| Tinte de imagen | #5A7BFF | #E3BE12 | #EE3A50 | Imagen a dos tintas |
-| Fondo mate | #090B14 | #0C0B08 | #0D0909 | Fondo |
-| Banda 1 y 2 | #0E1226, #121938 | #16140C, #211D0D | #1A0D0F, #280E13 | Decoración del fondo |
-| Puntos | #26357A | #51460F | #651622 | Decoración del fondo |
-| Tarjeta | #191C2A | #1F1D17 | #211819 | Superficie de la tarjeta |
+| Token | AI | Dev | InfoSec | Neutro | Uso |
+| --- | --- | --- | --- | --- | --- |
+| Acento | #1F35FF | #FFD21F | #E80626 | #F1F1F4 | Botón principal, cinta, borde de la tarjeta |
+| Sobre acento | #FFFFFF | #0A0A0A | #FFFFFF | #0A0A0A | Texto e íconos sobre el acento |
+| Texto de acento | #6FCBF7 | #FFD21F | #FF7083 | #F1F1F4 | “Leer más”, línea de Deshacer |
+| Tinte de imagen | #4C6BFF | #E0B81A | #E8354B | #A9ABB5 | Imagen a dos tintas |
+| Hondo | #0A1268 | #0B3A44 | #4A0410 | #2A2C34 | Fondo de la tarjeta sin imagen |
+| Horizonte, arriba y abajo | #1322A6, #060A38 | #0E4652, #03141A | #6E0314, #1A0207 | #363842, #0B0C0F | Degradado del horizonte |
+| Luz | #59C8FF | #CFF5C4 | #FF4A5E | #F1F1F4 | Borde del horizonte, ondas y círculos |
 
-- **Fondo AMOLED:** alternativa con #000000 en lugar del fondo mate.
-- **Textos:** principal #F4F4F6, resumen #E3E3E8, secundario #B4B5BF.
-- **Neutro** (Config, newsletters nuevos y Guardado con “Todo”): la misma estructura en grises, con blanco solo en acentos pequeños. Falta definirlo en prototipo.
-- **Guardar** #00B84C y **Eliminar** #E80626 aparecen únicamente mientras se desliza, siempre con ícono y texto. En InfoSec, Eliminar va en negro con un filo blanco y letras #FF4A5E.
-- Los colores de Dev son provisionales hasta tener referencias de Persona 4.
+- **Comunes:** fondo #000000, tarjeta #15161C, texto #F4F4F6, resumen #DEDFE5, secundario #B4B5BF.
+- **Neutro:** la mesa, Config y los newsletters nuevos. Su cinta es #E9E9ED.
 
 ## Fondo
 
-- Dos bandas diagonales grandes y una zona de puntos en la parte baja, en tonos apenas más claros que el fondo.
-- Las bandas suben y bajan muy lento (19 y 26 s) y los puntos se desplazan de forma continua. No deben notarse mientras se lee.
-- La animación se detiene cuando la app no está visible y con las animaciones de Android desactivadas.
+Todas las pantallas comparten un **horizonte**: un arco de radio 1200 dp que ocupa la parte baja, con un borde de luz de 1.6 dp y otro arco más tenue detrás. Encima va la atmósfera:
+
+| | Atmósfera |
+| --- | --- |
+| AI | El borde ondula como agua; suben burbujas y hexágonos |
+| Dev | Estrellas que flotan hacia arriba y giran, con órbitas finas detrás. Las brillantes van por donde no hay texto |
+| InfoSec | Malla metálica que ondea; un sonar circular la recorre e ilumina los eslabones |
+| Neutro | Arcos concéntricos |
+
+La animación se detiene cuando la app no está visible y con las animaciones de Android desactivadas.
 
 ## Formas
 
-- **Tarjeta:** rectángulo con los bordes superior e inferior ligeramente inclinados, sin contorno ni esquinas redondas.
-- **Tarjeta siguiente:** asoma detrás, girada unos 2°, en el acento de su newsletter. Hace de sombra dura.
-- **Barra de selección:** franja inclinada en el acento, detrás del nombre activo.
+- **Cinta:** franja de 34 dp en el acento, inclinada unos 3°, que cruza arriba de lado a lado con el nombre del mazo repetido (“AI /// AI ///”). Detrás, otra más oscura cruza en sentido contrario. En la mesa dice “TLDR” y al terminar todo, “Listo”.
+- **Tarjeta:** rectángulo con los bordes superior e inferior ligeramente inclinados, un filo del acento abajo a la derecha y sombra suave. La siguiente asoma detrás, girada unos 2.6°.
+- **Mazo en la mesa:** carta horizontal sobre dos hojas ladeadas, con el nombre en grande, el número por ver y su atmósfera en vivo.
 - **Botón principal:** paralelogramo en el acento. Solo uno por pantalla.
+- **Cuñas:** Guardar es blanca con filo del acento y entra por la izquierda; Eliminar es negra con filo blanco y entra por la derecha. Siempre con ícono y texto.
+- **Íconos:** trazo de 2.2, esquinas rectas, pequeños.
 
 ## Tipografía
 
-- **Títulos de noticia:** Barlow Condensed Black Italic en AI, Dev y neutro; Anton en InfoSec.
-- **Recorte de revista:** solo en InfoSec y solo en palabras cortas, como el nombre del newsletter.
+- **Titulares, nombres y números:** Barlow Condensed Black Italic en todos los newsletters. Título de noticia de 33 sp, o 28 sp si pasa de 58 caracteres.
 - **Cuerpo:** Barlow, 15.5 sp con interlineado de 1.5.
-- **Números:** Barlow Condensed Black Italic, sin tamaños gigantes en el mazo.
 
 ## Movimiento
 
-- **Tarjeta:** sigue al dedo y se ladea; si no pasa el punto de confirmación, regresa con rebote. Al salir, la siguiente entra con un rebote corto (unos 260 ms).
-- **Deslizar:** el color de la decisión entra por el lado contrario al movimiento con su ícono y texto.
-- **Cambio de selección:** la barra salta con resorte (dampingRatio cerca de 0.6, rigidez media-alta).
-- **Listas:** cada fila entra con 30 a 50 ms de diferencia.
-- **Cambio de newsletter:** un corte diagonal cruza la pantalla y deja los tonos nuevos.
-- **Barra viva:** la barra de selección se deforma de forma muy sutil y continua. Solo en el elemento activo.
+- **Tarjeta:** sigue al dedo 1 a 1 y se puede atrapar a medio camino. Cuenta la inercia: se decide al proyectar más de 110 dp. Si no, regresa con resorte (rigidez 330, amortiguación 26).
+- **Al decidir:** la tarjeta sale con su velocidad, la siguiente ya es utilizable y una onda circular nace del lado por donde salió (0.6 s). La cinta acelera y los adornos se mecen en la misma dirección.
+- **Abrir un mazo:** su mundo se abre en círculo desde el toque (0.55 s), los otros dos mazos salen por los lados y el contenido entra escalonado cada 40 ms.
+- **Relevo al acabar un mazo:** el mundo siguiente se abre en círculo, su nombre cruza en grande con lo que falta por ver y las cartas se reparten desde abajo. Dura 1.35 s y un toque lo salta.
+- **Regresar a la mesa:** las cartas caen y el círculo sale del botón Inicio.
 - **Vibración:** un toque corto al pasar el punto de confirmación. Sin sonidos.
 - **Animaciones desactivadas en Android:** todo cambia sin movimiento.
 
+## Casos especiales
+
+- **Noticia sin imagen:** la primera parte del nombre de su sección, a 132 sp en el acento, recortada por el borde y con deriva lenta.
+- **Terminaste por hoy:** título a 76 sp, cuándo llegan las siguientes y una luna. El horizonte sube.
+
 ## Pantallas de la app
 
-Solo el mazo está prototipado. Las demás filas son la intención original y deben adaptarse a los principios de arriba: oscuras, con un solo gesto gráfico y sin contornos en cada elemento.
+Las aprobadas están descritas arriba. Estas filas son la intención original y deben adaptarse a ese lenguaje antes de aprobarse.
 
 | Pantalla | Referencia | Cómo se ve |
 | --- | --- | --- |
-| Mazo de noticias | Panel de confidente P5 y Social Link P3R | Tarjeta oscura con imagen a dos tintas y corte diagonal, sección y tiempo en gris, título y resumen. Al pie, en una sola fila: ícono de Eliminar, “Abrir artículo” e ícono de Guardar, con leyenda y flecha del gesto. Bajo la tarjeta, el contador y “Después”. Sin imagen, franjas diagonales en el acento. |
 | Lista de noticias | Buzón “Today’s New Message” P3R | Filas grises con miniatura cortada en diagonal a la izquierda, fuente arriba y título abajo; la elegida en blanco con borde del color del newsletter. Un “!” marca las Nuevas. |
 | En espera | Ranuras de guardado P5 | Pila de paneles grises inclinados con número y título corto y los días que le quedan; la que tocas se pone en el color del newsletter y se agranda. |
 | Guardado | Tiendas de P5 y lista de items P3R | Filas con ícono de sección, título y tiempo de lectura; la elegida lleva la barra de selección con sombra en acento secundario. |
 | Pestañas Inicio y Guardado | Pestañas de tutoriales P5 | Bloques negros con borde blanco, la activa en el color del newsletter y cortada en diagonal. |
-| Chips de filtro | Selector de dificultad P5 | Palabras sueltas (en recorte solo en InfoSec), la activa en barra de color con sombra cian. |
-| Deshacer | Aviso “!” con OK de P5 y “UP!” de P3R | Banda inclinada abajo con borde del color, un “!” grande a la izquierda y Deshacer como botón. |
+| Filtros de Lista y Guardado | Selector de dificultad P5 | Palabras sueltas, la activa sobre una barra del acento. |
 | Config | Menú System de P5 y P3R | Opciones en letras grandes que se acomodan en diagonal, la activa resaltada; interruptores como barras inclinadas. |
 | Contador del día | Calendario P3R y dinero P5 | Número enorme en itálica con el día, como el “8” del calendario. |
 | Widget | Panel de dinero P5 | Panel negro inclinado con borde, la noticia siguiente y el contador en número grande e itálico. Glance no permite girar ni cortar paneles, así que se dibuja como imagen. |
-| Terminaste por hoy | “UP!” de P3R | Mensaje grande con un ícono al final. |
-
-## Diferencias entre los tres estilos
-
-- **InfoSec (Persona 5):** Anton y recorte en palabras cortas. Es el más agresivo.
-- **AI (Persona 3 Reload):** itálica limpia, sin recortes. Es el más elegante.
-- **Dev (Persona 4):** la estructura de AI en amarillo, sin referencias todavía.
 
 ## Cómo se prototipa
 
-1. Prototipos en HTML con las medidas del Galaxy S24+ y datos de prueba, revisados con capturas. Se descartan al terminar.
-2. La tarjeta del mazo ya pasó por tres rondas. Las primeras se descartaron por cargadas y por el fondo de color sólido.
-3. Siguen lista, En espera, Guardado, Config y widget, con el mismo lenguaje.
-4. Solo con las capturas aprobadas se pasa a Compose, empezando por los tokens (colores, formas, sombras, tipografía y curvas de movimiento). El movimiento y los gestos finales se ajustan en el teléfono.
-5. Las referencias en video (guardado y selección de dificultad de P5) muestran el ritmo de las transiciones; se pueden sacar fotogramas con ffmpeg.
+El proceso está en `docs/agents/diseno.md`. Siguen lista, En espera, Guardado, Config y widget. Con las capturas aprobadas se pasa a Compose, empezando por los tokens. El movimiento final se ajusta en el teléfono.

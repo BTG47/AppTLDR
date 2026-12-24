@@ -19,11 +19,25 @@ Una pantalla se construye en Android cuando su prototipo está aprobado.
 - Eliminar y Guardar como íconos pequeños e integrados, con leyenda y dirección del gesto. "Abrir artículo" es el botón principal.
 - Izquierda elimina, derecha guarda, arriba es Después.
 
-## Rondas descartadas
+- La calma de Persona 3 es la base; la expresividad de Persona 5 aparece al actuar.
+- Los newsletters comparten tarjeta, tipografía, botones y movimiento. Solo cambian el color, el fondo y los adornos secundarios.
+- Algo se mueve siempre, muy poco. Las transiciones son rápidas, suaves e interrumpibles.
+- Se elige newsletter solo en la mesa. Dentro de un mazo, Inicio regresa a ella; al acabarlo sigue directo el siguiente.
+- Las transiciones abren en círculo desde donde se tocó.
+- InfoSec no lleva letra propia ni recorte de revista.
+- Dev no necesita referencias de Persona 4: sale de las escenas de estrellas de P5R.
+
+## Rondas
 
 - **A, B y C:** cargadas; la decoración competía con la noticia.
 - **D y E:** más limpias, pero con fondo de color sólido y brillante.
-- **F** (`prototipos/index.html`): buena base, sin aprobar. Le faltan referencias en algunas secciones.
+- **F:** buena base, pero estática y con los newsletters demasiado distintos entre sí.
+
+- **G:** gustó mucho: el horizonte curvo común, la atmósfera de cada newsletter, "Terminaste por hoy" y sobre todo las transiciones en círculo.
+
+- **H:** gustaron la mesa con tres mazos, la onda al mover una noticia, el sonar y las estrellas. Sobraban los botones de arriba, porque la mesa ya sirve para elegir.
+
+**Aprobada: I** (`prototipos/index.html`, 2026-12-24). Mesa, mazo, relevo y “Terminaste por hoy”. Los valores están en `guia-visual-app-tldr.md`; las pantallas que faltan parten de ahí.
 
 ## Herramienta
 

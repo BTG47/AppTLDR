@@ -103,11 +103,11 @@ Reglas:
 - Manda la fecha de la edición: una edición del lunes procesada el martes entra directo a En espera.
 - **Después** no cambia el estado: manda la Nueva al final de las de su newsletter.
 - Al apagar un newsletter, sus Nuevas y En espera se ocultan, pero siguen caducando. Sus Guardadas siguen visibles.
-- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente. Si cierro la app antes, la acción queda firme.
+- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente, aunque ya se haya pasado al mazo siguiente. Si cierro la app antes, la acción queda firme.
 
 ## Pantallas
 
-Navegación inferior: Inicio y Guardado. Config arriba a la derecha. El wireframe es `Wireframes0.png`.
+Navegación inferior: Inicio y Guardado. Config, arriba a la derecha de la mesa. El wireframe es `Wireframes0.png`.
 
 ### Primera vez
 
@@ -118,11 +118,12 @@ Navegación inferior: Inicio y Guardado. Config arriba a la derecha. El wirefram
 
 ### Inicio
 
-- Abre en el mazo. Un botón cambia a la vista de lista y la app recuerda la última vista usada.
-- **Orden:** agrupado por newsletter según mi orden en Config; dentro de cada uno, el orden del correo.
-- **Chips:** la primera fila tiene Todo y un chip por newsletter. Al elegir uno aparece una segunda fila con sus secciones de hoy. Los filtros se quitan al cerrar la app.
-- **Cambiar de newsletter:** su chip muestra solo ese newsletter. Al regresar a otro, sigo donde me quedé. Al terminar uno, el mazo continúa con lo que falte de los demás.
-- Si solo quedan noticias mandadas a Después, vuelven a salir hasta que decida o termine el día.
+- **Mesa:** Inicio abre con un mazo por newsletter encendido, según mi orden en Config, con cuántas noticias le faltan. Al tocar uno se abre. Aquí están también los botones de Lista y Config.
+- **Lista:** su botón cambia de vista y la app recuerda la última usada.
+- **Mazo:** contiene un solo newsletter, en el orden del correo. Su nombre va en la cinta de arriba.
+- **Cambiar de newsletter:** el botón Inicio regresa a la mesa. Al volver a un mazo, sigo donde me quedé.
+- **Al acabar un mazo** sigue directo el siguiente que tenga noticias, con una transición de relevo que se salta con un toque.
+- Si en un mazo solo quedan noticias mandadas a Después, vuelven a salir hasta que decida, regrese a la mesa o termine el día.
 - **En espera:** al acabarse las Nuevas aparece una pila compactada, con las que caducan antes hasta arriba y los días que le quedan a cada una. Al tocar una se abre como tarjeta normal, sin “Después”.
 - Sin nada por revisar: “Terminaste por hoy”, con un ícono al final.
 
@@ -138,7 +139,7 @@ Navegación inferior: Inicio y Guardado. Config arriba a la derecha. El wirefram
 
 ### Lista
 
-Las mismas noticias, orden y chips que el mazo. Deslizar a los lados guarda o elimina, y tocar una fila la abre como tarjeta expandida. Sin “Después”.
+Las noticias de todos los newsletters, en el orden de la mesa. Una fila de chips filtra por newsletter y, al elegir uno, otra por sus secciones de hoy. Los filtros se quitan al cerrar la app. Deslizar a los lados guarda o elimina, y tocar una fila la abre como tarjeta expandida. Sin “Después”.
 
 ### Guardado
 

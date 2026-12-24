@@ -32,9 +32,17 @@ _Avoid_: Anuncio, publicidad
 
 ### Revisión
 
+**Mesa**:
+La vista inicial, con un mazo por newsletter para elegir por cuál empezar.
+_Avoid_: Todo, menú, portada
+
 **Mazo**:
-El conjunto ordenado de noticias por revisar, presentadas de una en una.
+Las noticias por revisar de un newsletter, en orden y presentadas de una en una.
 _Avoid_: Feed, bandeja, lista
+
+**Relevo**:
+El paso automático de un mazo terminado al siguiente que tiene noticias.
+_Avoid_: Cambio de sección, salto
 
 **Tarjeta**:
 La forma visual de una noticia dentro del mazo.
