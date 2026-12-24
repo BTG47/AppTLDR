@@ -21,6 +21,7 @@ let n=TEMAS[q.get('n')]?q.get('n'):'neu',cola=[...NOTICIAS],ultima=null,reloj,fi
 // Estado compartido por las pantallas
 let guardadas=[...GUARDADAS],enEspera=[...EN_ESPERA],pantalla='inicio',filtro='neu',seccion='',detalle=false,ordenNl=['ai','dev','sec'];const apagados=new Set();
 const activos=()=>ordenNl.filter(k=>!apagados.has(k)),quedan=k=>cola.filter(d=>d.nl===k).length,esperan=()=>enEspera.filter(d=>!apagados.has(d.nl)).length,todas=()=>activos().reduce((s,k)=>s+quedan(k),0);
+const fuente=()=>({guardado:guardadas,espera:enEspera})[pantalla]||cola;
 const visibles=()=>{const f=pantalla==='inicio'?n:filtro,l=pantalla==='guardado'?guardadas:pantalla==='espera'?enEspera.filter(d=>!apagados.has(d.nl)):activos().flatMap(k=>cola.filter(d=>d.nl===k));return l.filter(d=>(f==='neu'||d.nl===f)&&(!seccion||d.sec===seccion))},total=()=>visibles().length;
 
 document.body.innerHTML=`<main class="${quieto?'quieto':''}"><canvas aria-hidden="true"></canvas>
@@ -58,7 +59,7 @@ function promueve(){frente=detras||siguiente(0);frente.vg=2;detras=siguiente(1)}
 const lejos={guardar:[1,0],eliminar:[-1,0],despues:[0,-1],baja:[0,1]};
 function lanza(k,dir){k.dir=lejos[dir];k.e.style.pointerEvents='none';k.vx=k.dir[0]?k.dir[0]*Math.max(900,Math.abs(k.vx)):0;k.vy=k.dir[1]?k.dir[1]*Math.max(1300,Math.abs(k.vy)):k.vy*.3;salientes.push(k)}
 // Mueve la noticia de lugar y deja lista la opción de Deshacer. Lo usan el mazo y las listas
-function resuelve(d,que){const de=pantalla==='guardado'?guardadas:pantalla==='espera'?enEspera:cola,pos=de.indexOf(d);de.splice(pos,1);if(que==='despues')cola.push(d);if(que==='guardar')guardadas.unshift(d);
+function resuelve(d,que){const de=fuente(),pos=de.indexOf(d);de.splice(pos,1);if(que==='despues')cola.push(d);if(que==='guardar')guardadas.unshift(d);
  ultima=que==='despues'?null:{d,que,de,pos};avisa();empuja(que);navigator.vibrate?.(12);
  if(que==='guardar'){const g=$('.gdo');g.classList.remove('late');void g.offsetWidth;g.classList.add('late')}}
 function decide(k,que){if(k.paso)return decidePaso(k,que);if(k!==frente||fin||(detalle&&que==='despues'))return;
@@ -91,7 +92,7 @@ function botonEspera(){const v=enEspera.filter(d=>!apagados.has(d.nl)),u=v.filte
 function boton(cual){const b=$('.lu');b.hidden=!cual;b.classList.toggle('cierra',cual==='cerrar');b.classList.toggle('aEspera',cual==='espera');b.innerHTML=cual==='cerrar'?ic('luego',15)+'Cerrar':cual==='espera'?botonEspera():ic('luego',15)+'Después'}
 
 /* ---------- Newsletter activo ---------- */
-function tema(){main.classList.remove(...orden.map(k=>'t-'+k));main.classList.add('t-'+n);$('.oculto').textContent=n==='neu'?'Todo':NL[n]}
+function tema(){main.classList.remove(...orden.map(k=>'t-'+k));main.classList.add('t-'+n);$('.oculto').textContent=n==='neu'?(pantalla==='inicio'?'Mesa':NOMBRE[pantalla]):NL[n]}
 // Abre otro mundo en círculo. txt: lo que dice la cinta, si no es el nombre del newsletter
 function mundo(a,o={}){n=a;tema();capas.push({t:a,txt:o.txt,p:quieto?1:0,x:o.x??W/2,y:o.y??690})}
 function suelta(){const v=[detras,frente].filter(Boolean);$('.vuelo').append(...v.map(k=>k.e));v.forEach(k=>{k.vx=0;lanza(k,'baja')});frente=detras=null;toca=null}

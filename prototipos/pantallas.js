@@ -4,12 +4,15 @@ const mundoDe=()=>pantalla==='espera'?'esp':pantalla==='guardado'&&filtro==='neu
 const panel=document.createElement('section');panel.className='panel';panel.hidden=true;$('.relevo').before(panel);
 
 /* ---------- Navegación ---------- */
+// Los filtros de cada pantalla duran hasta cerrar la app
+const memoria={lista:['neu',''],guardado:['neu','']};
+const filtrables=()=>pantalla==='guardado'?ordenNl.filter(k=>!apagados.has(k)||guardadas.some(d=>d.nl===k)):activos();
 function irA(p,o={}){
  if(p==='inicio'&&pantalla==='espera'&&!todas()&&esperan())p='espera'; // sin Nuevas, En espera es el inicio
  if(p===pantalla){if(detalle)return cierra();if(p==='inicio'&&n!=='neu')cambia('neu',o);return}
  if(engrane.hora){pantalla='';dejaHora()}
  salta();suelta();detalle=false;fin=false;$('.fin').hidden=true;$('.linea').classList.remove('solo');
- pantalla=p;filtro='neu';seccion='';main.dataset.p=p;panel.classList.remove('atras');
+ pantalla=p;[filtro,seccion]=memoria[p]||['neu',''];if(filtro!=='neu'&&!filtrables().includes(filtro))filtro='neu',seccion='';main.dataset.p=p;panel.classList.remove('atras');
  $('.ini').classList.toggle('on',p==='inicio'||p==='espera');$('.gdo').classList.toggle('on',p==='guardado');
  mundo(p==='config'?'cfg':mundoDe(),{...o,txt:NOMBRE[p]});boton('');
  if(p==='inicio'){panel.hidden=true;return todas()||!esperan()?(todas()?monta():termina()):irA('espera',o)}
@@ -17,12 +20,12 @@ function irA(p,o={}){
 
 /* ---------- Lista y Guardado ---------- */
 function pintaPanel(){
- panel.innerHTML=`<nav class="filtros" aria-label="Newsletter"><div class="barra"><i class="eco"></i><i class="cuerpo"></i></div>${['neu',...activos()].map(k=>`<button data-f="${k}">${NL[k]}</button>`).join('')}</nav><nav class="secs" aria-label="Sección"></nav><div class="filas"></div>`;
+ panel.innerHTML=`<nav class="filtros" aria-label="Newsletter"><div class="barra"><i class="eco"></i><i class="cuerpo"></i></div>${['neu',...filtrables()].map(k=>`<button data-f="${k}">${NL[k]}</button>`).join('')}</nav><nav class="secs" aria-label="Sección"></nav><div class="filas"></div>`;
  panel.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(filtro===b.dataset.f)return;filtro=b.dataset.f;seccion='';mundo(mundoDe(),{txt:NOMBRE[pantalla],x:b.offsetLeft+b.offsetWidth/2,y:118});pintaFiltros();pintaFilas()});
  $('.filas').onscroll=curva;pintaFiltros();pintaFilas()}
 function pintaPila(){panel.innerHTML='<div class="filas pila"></div>';pintaFilas()}
-function pintaFiltros(){if(pantalla==='espera')return;panel.querySelectorAll('[data-f]').forEach(b=>{const si=b.dataset.f===filtro;b.classList.toggle('on',si);b.setAttribute('aria-pressed',si);if(si){$('.barra').style.width=b.offsetWidth+'px';$('.barra').style.transform=`translateX(${b.offsetLeft}px)`}});
- const base=pantalla==='guardado'?guardadas:cola,s=filtro==='neu'?[]:[...new Set(base.filter(d=>d.nl===filtro).map(d=>d.sec))],h=$('.secs');h.hidden=s.length<2;
+function pintaFiltros(){if(pantalla==='espera')return;memoria[pantalla]=[filtro,seccion];panel.querySelectorAll('[data-f]').forEach(b=>{const si=b.dataset.f===filtro;b.classList.toggle('on',si);b.setAttribute('aria-pressed',si);if(si){$('.barra').style.width=b.offsetWidth+'px';$('.barra').style.transform=`translateX(${b.offsetLeft}px)`}});
+ const base=fuente(),s=filtro==='neu'?[]:[...new Set(base.filter(d=>d.nl===filtro).map(d=>d.sec))],h=$('.secs');h.hidden=s.length<2;
  h.innerHTML=s.map(x=>`<button aria-pressed="${x===seccion}">${x}</button>`).join('');[...h.children].forEach((b,i)=>b.onclick=()=>{seccion=seccion===s[i]?'':s[i];pintaFiltros();pintaFilas()})}
 function pintaFilas(vuelve){const f=$('.filas'),v=visibles(),y=f.scrollTop;f.innerHTML='';
  if(!v.length&&pantalla==='espera')return todas()?irA('inicio'):(pantalla='inicio',n='esp',panel.hidden=true,termina());
@@ -56,14 +59,14 @@ function cierra(){suelta();finDetalle()}
 function finDetalle(){detalle=false;boton('');panel.classList.remove('atras');mundo(mundoDe(),{txt:NOMBRE[pantalla],x:W/2,y:690});pintaFiltros();pintaFilas()}
 
 /* ---------- Config ---------- */
-const reloj12=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+const horaTexto=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
 const ajustes={patrocinios:false,aviso:true,hora:600,error:true};
 const llave=(k,si,txt)=>`<button class="llave" role="switch" aria-checked="${si}" aria-label="${txt}" data-k="${k}"><i></i></button>`;
 function pintaConfig(){
  panel.innerHTML=`<div class="ajustes"><div class="aj"><div><b>Outlook</b><small>Conectado como usuario@example.com</small></div></div>
  <div class="nls">${ordenNl.map((k,i)=>`<div class="aj nl t-${k} ${apagados.has(k)?'off':''}" data-nl="${k}"><b>${NL[k]}</b>${i?`<button class="i" data-sube="${k}" aria-label="Subir ${NL[k]}">${ic('luego',20)}</button>`:''}${llave(k,!apagados.has(k),NL[k])}</div>`).join('')}</div>
  <div class="aj"><div><b>Patrocinios</b><small>${ajustes.patrocinios?'Se muestran con su marca':'Ocultos'}</small></div>${llave('patrocinios',ajustes.patrocinios,'Mostrar patrocinios')}</div>
- <div class="aj"><div><b>Aviso diario</b><small>${ajustes.aviso?'Toca la hora para cambiarla':'Apagado'}</small></div><button class="vh" aria-label="Cambiar la hora del aviso, ${reloj12(ajustes.hora)}" ${ajustes.aviso?'':'hidden'}>${reloj12(ajustes.hora)}</button>${llave('aviso',ajustes.aviso,'Aviso diario')}</div>
+ <div class="aj"><div><b>Aviso diario</b><small>${ajustes.aviso?'Toca la hora para cambiarla':'Apagado'}</small></div><button class="vh" aria-label="Cambiar la hora del aviso, ${horaTexto(ajustes.hora)}" ${ajustes.aviso?'':'hidden'}>${horaTexto(ajustes.hora)}</button>${llave('aviso',ajustes.aviso,'Aviso diario')}</div>
  ${ajustes.error?`<div class="aj falla"><div><b>Dev, 22 de diciembre</b><small>No se pudo leer el correo</small></div><button class="ree">Reintentar</button></div>`:''}</div>`;
  panel.querySelectorAll('.llave').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k in ajustes)ajustes[k]=!ajustes[k];else apagados.has(k)?apagados.delete(k):apagados.add(k);
   const si=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',si);b.closest('.nl')?.classList.toggle('off',!si);if(k==='patrocinios')$('small',b.parentNode).textContent=si?'Se muestran con su marca':'Ocultos';if(k==='aviso'){$('.vh').hidden=!si;$('small',b.parentNode).textContent=si?'Toca la hora para cambiarla':'Apagado'}corre+=si?260:-260});
@@ -82,7 +85,7 @@ function eligeHora(){base=ajustes.hora;engrane.cero=-TAU/4-(Math.round((-TAU/4-e
  z.onpointerup=z.onpointercancel=v=>{if(!t)return;const [o,x]=t.m[0];engrane.va=quieta(t.m,v.timeStamp)?0:(v.clientX-x)/Math.max(8,v.timeStamp-o)*1000/336;t=null;engrane.dedo=false};lee()}
 function pasa(d){const m=Math.round((engrane.a-engrane.cero)/DIENTE)+d;if(quieto){engrane.a=engrane.cero+m*DIENTE;return lee()}engrane.va=0;engrane.a=engrane.cero+(m-d*.45)*DIENTE;lee()}
 // Traduce el giro a la hora
-function lee(){const h=$('.hora .num');if(!h)return;const m=((base+Math.round((engrane.a-engrane.cero)/DIENTE)*15)%1440+1440)%1440;if(ajustes.hora!==m||!h.textContent){if(h.textContent)navigator.vibrate?.(6);ajustes.hora=m;h.textContent=reloj12(m)}}
+function lee(){const h=$('.hora .num');if(!h)return;const m=((base+Math.round((engrane.a-engrane.cero)/DIENTE)*15)%1440+1440)%1440;if(ajustes.hora!==m||!h.textContent){if(h.textContent)navigator.vibrate?.(6);ajustes.hora=m;h.textContent=horaTexto(m)}}
 function dejaHora(){engrane.hora=false;engrane.dedo=false;$('.hora')?.remove();$('.dial')?.remove();if(pantalla==='config'){pintaConfig();$('.vh').focus({preventScroll:true})}}
 
 // Al subir uno, los dos cambian de lugar a la vista

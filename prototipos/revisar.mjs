@@ -80,7 +80,8 @@ const pruebas=[
   await paso('abrir una fila',()=>p.click('.fila'),'dev|1|Introduc|8');await tarjetas(1);
   await paso('cerrar regresa a la lista con su filtro',()=>p.click('.lu'),'dev|1||8');await tarjetas(0);
   await paso('abrir y guardar desde la tarjeta',async()=>{await p.click('.fila');await p.waitForTimeout(500);await p.click('.gu')},'dev|0||7');await tarjetas(0);
-  await paso('Inicio regresa a la mesa',()=>p.click('.ini'),'neu|7||7')},
+  await paso('Inicio regresa a la mesa',()=>p.click('.ini'),'neu|7||7');
+  await paso('la lista recuerda su filtro',()=>p.click('.verLista'),'dev|0||7')},
  async({paso,p,igual,fila})=>{
   await paso('abrir Guardado',()=>p.click('.gdo'),'gua|4||9');
   await paso('en Guardado la derecha no hace nada',fila(0,170),'gua|4||9');
@@ -88,7 +89,8 @@ const pruebas=[
   await paso('una guardada no ofrece Guardar',()=>p.click('.fila'),'dev|4|I Audite|9');await igual('sin botón',()=>!!document.querySelector('.carta .gu'),false);
   await p.click('.ini');await p.waitForTimeout(500);await p.click('.verConfig');await p.waitForTimeout(500);
   await p.click('[data-sube=dev]');await p.waitForTimeout(450);await p.click('[data-k=sec]');await p.waitForTimeout(200);
-  await paso('Config cambia la mesa',()=>p.click('.ini'),'neu|6||9');await igual('orden y apagados',()=>[...document.querySelectorAll('.mazo:not([hidden])')].map(b=>b.dataset.m),['dev','ai'])},
+  await paso('Config cambia la mesa',()=>p.click('.ini'),'neu|6||9');await igual('orden y apagados',()=>[...document.querySelectorAll('.mazo:not([hidden])')].map(b=>b.dataset.m),['dev','ai']);
+  await p.click('.gdo');await igual('una guardada de un newsletter apagado se puede filtrar',()=>[...document.querySelectorAll('[data-f]')].map(b=>b.dataset.f),['neu','dev','ai','sec'])},
  async({paso,p,igual})=>{const hora=(t,h)=>igual(t,()=>document.querySelector('.num,.vh').textContent,h);
   await p.click('.verConfig');await p.waitForTimeout(500);await hora('hora inicial','10:00');await p.click('.vh');await p.waitForTimeout(300);
   for(let i=0;i<2;i++){await p.click('.mm button:last-child');await p.waitForTimeout(500)}await igual('dos dientes más',()=>document.querySelector('.num').textContent,'10:30');
