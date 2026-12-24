@@ -4,7 +4,9 @@ App personal de Android (Kotlin, Compose) que convierte los newsletters de TLDR 
 
 - `spec-app-tldr.md`: comportamiento de la app.
 - `GLOSSARY.md`: vocabulario; úsalo en código, issues y textos.
-- `docs/agents/diseno.md`: léelo antes de prototipar o construir cualquier cosa visual.
+- `guia-visual-app-tldr.md`: diseño aprobado, con medidas; léela antes de construir cualquier cosa visual.
+- `prototipos/`: referencia de movimiento de ese diseño, no código para copiar.
+- `docs/agents/diseno.md`: léelo antes de diseñar una pantalla o un estado nuevo.
 - `docs/agents/privacidad.md`: léelo antes de usar correos reales, crear datos de prueba o trabajar en un worktree. El repositorio es público.
 - `adb` está en `~/Android/Sdk/platform-tools/`, fuera del PATH.
 
@@ -12,7 +14,7 @@ App personal de Android (Kotlin, Compose) que convierte los newsletters de TLDR 
 
 ### Issue tracker
 
-GitHub Issues en `BTG47/AppTLDR`, con `gh`. See `docs/agents/issue-tracker.md`.
+GitHub Issues en `BTG47/AppTLDR`, con `gh`. Lee `docs/agents/issue-tracker.md` antes de leer, crear o editar issues.
 
 ### Triage labels
 
