@@ -36,6 +36,7 @@ import com.btg47.tldr.ui.MundoMesa
 import com.btg47.tldr.ui.Poligono
 import com.btg47.tldr.ui.fijo
 import com.btg47.tldr.ui.mundo
+import com.btg47.tldr.ui.sinAire
 import com.btg47.tldr.ui.titular
 import kotlin.math.tan
 
@@ -143,12 +144,13 @@ private const val DURA_CRUCE = 1.15f
 internal fun BoxScope.NombreQueCruza(mundo: Mundo, porVer: Int, estado: EstadoInicio, medidas: Medidas) {
     val densidad = LocalDensity.current
     Column(Modifier.align(Alignment.TopStart).offset(y = medidas.tarjetaArriba + 196.dp)) {
+        val nombre = titular(densidad.fijo(128f), .82f).copy(letterSpacing = (-.02).em)
         BasicText(
             mundo.nombre,
             Modifier.graphicsLayer { estado.cuadro; translationX = cruce(estado.tiempoRelevo / DURA_CRUCE) * density }
                 .inclinaAlCruzar(estado, 0f)
-                .padding(start = 22.dp),
-            titular(densidad.fijo(128f), .82f).copy(letterSpacing = (-.02).em), softWrap = false, maxLines = 1,
+                .padding(start = 22.dp).sinAire(nombre),
+            nombre, softWrap = false, maxLines = 1,
         )
         BasicText(
             "$porVer por ver",

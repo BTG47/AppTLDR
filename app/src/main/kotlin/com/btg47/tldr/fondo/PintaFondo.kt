@@ -276,7 +276,7 @@ class PintaFondo(private val letras: TextMeasurer) {
             val alfa = .25f + .3f * sin(t * 1.1f + i * 2)
             if (alfa <= 0) continue
             val z = if (i % 7 != 0) 1.2f else 2f
-            drawRect(Color(0xFFBFE9EE), Offset((i * 83.7f + t * 1.2f) % ANCHO, i * 137.3f % 700), Size(z, z), alfa)
+            drawRect(ESTRELLA_LEJANA, Offset((i * 83.7f + t * 1.2f) % ANCHO, i * 137.3f % 700), Size(z, z), alfa)
         }
         for (i in 0 until 3) {
             val rx = 430f + i * 58
@@ -444,6 +444,7 @@ class PintaFondo(private val letras: TextMeasurer) {
         val ARCO = Stroke(1.2f)
         val NAIPE = Color(0xFF0B0C0F)
         val ESLABON = Color(0xFFFFD5DA)
+        val ESTRELLA_LEJANA = Color(0xFFBFE9EE)
         val ESTRELLA_APAGADA = Color(0xFF7A5C10)
         val BURBUJA_R = floatArrayOf(13f, 6f, 21f, 8f, 16f, 5f, 10f, 26f, 7f)
         val BURBUJA_X = floatArrayOf(36f, 96f, 176f, 226f, 262f, 140f, 330f, 372f, 204f)

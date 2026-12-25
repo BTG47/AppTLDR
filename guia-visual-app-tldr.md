@@ -4,7 +4,7 @@ Dec 23, 2026 · @Brunote
 
 La app toma el lenguaje visual de Persona 3 Reload y Persona 5 Royal y lo traduce a reglas medibles para Jetpack Compose. Es inspiración: no se usan logos, personajes, íconos ni fuentes de Atlus. Las imágenes de referencia están en `InspiraciónPersona/`, una carpeta local que no se sube a git.
 
-**Estado:** todas las pantallas están aprobadas (2026-12-24, rondas I a M). `prototipos/` es la referencia de movimiento; la fluidez se comprueba en el teléfono con la app en Kotlin (#4).
+**Estado:** todas las pantallas están aprobadas (2026-12-24, rondas I a M). `prototipos/` es la referencia de movimiento; lo ajustado en el teléfono con la app en Kotlin está anotado aquí y manda sobre el prototipo.
 
 ## Principios
 
@@ -38,7 +38,7 @@ Todas las pantallas comparten un **horizonte**: un arco de radio 1200 dp que ocu
 | | Atmósfera |
 | --- | --- |
 | AI | El borde ondula como agua; suben burbujas y hexágonos |
-| Dev | Estrellas que flotan hacia arriba y giran, con órbitas finas detrás. Las brillantes van por donde no hay texto |
+| Dev | Estrellas que flotan hacia arriba y giran, al 60 % de la velocidad del prototipo, con órbitas finas detrás. Las brillantes van por donde no hay texto |
 | InfoSec | Malla metálica que ondea; un sonar circular la recorre e ilumina los eslabones |
 | Neutro | Arcos concéntricos |
 | Mesa | Lluvia de cartas en blanco y negro que caen como estrellas fugaces. Al chocar con el horizonte sueltan un destello, una onda y chispas. Una de cada tres pasa por delante de los mazos |
@@ -51,7 +51,7 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 ## Formas
 
 - **Cinta:** franja de 34 dp en el acento, inclinada unos 3°, que cruza arriba de lado a lado con el nombre del mazo repetido (“AI /// AI ///”). Detrás, otra más oscura cruza en sentido contrario. En la mesa dice “TLDR” y al terminar todo, “Listo”.
-- **Tarjeta:** rectángulo con los bordes superior e inferior ligeramente inclinados, un filo del acento abajo a la derecha y sombra suave. La siguiente asoma detrás, girada unos 2.6°.
+- **Tarjeta:** rectángulo con los bordes superior e inferior ligeramente inclinados, un filo del acento abajo a la derecha y sombra suave. Mide 540 dp de alto en el S24+ con gestos y 516 dp con los tres botones de navegación. La siguiente asoma detrás, girada unos 2.6°.
 - **Mazo en la mesa:** carta horizontal sobre dos hojas ladeadas, con el nombre en grande, el número por ver y su atmósfera en vivo.
 - **Acceso a En espera en la mesa:** placa blanca con cuántas hay y cuántas caducan en 1 día, con filo en el acento de la más urgente.
 - **Botón principal:** paralelogramo en el acento. Solo uno por pantalla.
@@ -61,7 +61,8 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 ## Tipografía
 
 - **Titulares, nombres y números:** Barlow Condensed Black Italic en todos los newsletters. Título de noticia de 33 sp, o 28 sp si pasa de 58 caracteres.
-- **Cuerpo:** Barlow, 15.5 sp con interlineado de 1.5.
+- **Cuerpo:** Barlow, 15.5 sp con interlineado de 1.5. Entre el resumen y los botones quedan al menos 8 dp.
+- **Letra grande de Android:** título y resumen crecen sin límite y la imagen de la tarjeta cede altura; botones y rótulos crecen hasta 1.2 veces. Las palabras que son dibujo (cinta, mazos, relevo, cuñas, sección sin imagen) no crecen.
 
 ## Movimiento
 

@@ -55,6 +55,7 @@ import com.btg47.tldr.ui.cuerpo
 import com.btg47.tldr.ui.fijo
 import com.btg47.tldr.ui.mundo
 import com.btg47.tldr.ui.poligono
+import com.btg47.tldr.ui.sinAire
 import com.btg47.tldr.ui.titular
 
 /** Lo que dice el acceso a En espera: cuántas hay y cuántas caducan en 1 día, con el newsletter de la más urgente. */
@@ -146,9 +147,11 @@ private fun MazoEnMesa(estado: EstadoInicio, newsletter: Newsletter, indice: Int
         ) {
             Ventana(estado, newsletter, indice)
             val densidad = LocalDensity.current
+            val nombre = titular(densidad.fijo(84f), .8f).copy(letterSpacing = (-.02).em)
             BasicText(
-                newsletter.nombre, Modifier.align(Alignment.BottomStart).padding(start = 18.dp).offset(y = 1.dp),
-                titular(densidad.fijo(84f), .8f).copy(letterSpacing = (-.02).em), maxLines = 1, softWrap = false,
+                newsletter.nombre,
+                Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 16.dp).sinAire(nombre),
+                nombre, maxLines = 1, softWrap = false,
             )
             BasicText(
                 if (quedan > 0) "$quedan" else "Listo",

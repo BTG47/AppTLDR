@@ -65,6 +65,7 @@ import com.btg47.tldr.ui.cuerpo
 import com.btg47.tldr.ui.fijo
 import com.btg47.tldr.ui.mundo
 import com.btg47.tldr.ui.poligono
+import com.btg47.tldr.ui.sinAire
 import com.btg47.tldr.ui.titular
 import com.btg47.tldr.ui.tituloDeNoticia
 import kotlin.math.sin
@@ -168,13 +169,15 @@ private fun ImagenDeNoticia(tarjeta: TarjetaViva, estado: EstadoInicio, mundo: M
             )
         } else {
             val densidad = LocalDensity.current
+            val palabra = titular(densidad.fijo(132f), .8f).copy(color = mundo.acento, letterSpacing = (-.03).em)
             BasicText(
                 tarjeta.noticia.seccion.substringBefore(" & "),
                 Modifier.clearAndSetSemantics {}
                     .offset((-8).dp, 22.dp)
                     .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .graphicsLayer { estado.cuadro; translationX = -46 * density * vaiven(estado.fondo.tiempo, 24f) },
-                style = titular(densidad.fijo(132f), .8f).copy(color = mundo.acento, letterSpacing = (-.03).em),
+                    .graphicsLayer { estado.cuadro; translationX = -46 * density * vaiven(estado.fondo.tiempo, 24f) }
+                    .sinAire(palabra),
+                style = palabra,
                 softWrap = false, maxLines = 1,
             )
         }
@@ -195,15 +198,17 @@ private fun Texto(tarjeta: TarjetaViva, estado: EstadoInicio, mundo: Mundo, modi
             BasicText(noticia.seccion, Modifier.weight(1f), dato, maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicText(noticia.etiqueta, Modifier.padding(start = 8.dp), dato, maxLines = 1)
         }
+        val titulo = remember(noticia.titulo) { tituloDeNoticia(noticia.titulo) }
         BasicText(
-            noticia.titulo, Modifier.padding(top = 9.dp, bottom = 11.dp).llega(tarjeta, estado, 2),
-            style = remember(noticia.titulo) { tituloDeNoticia(noticia.titulo) },
+            noticia.titulo,
+            Modifier.padding(top = 9.dp, bottom = 11.dp).llega(tarjeta, estado, 2).sinAire(titulo),
+            style = titulo,
         )
         if (tarjeta.abierta) {
             BasicText(noticia.resumen, style = Resumen)
             LeerMas("Leer menos", mundo) { tarjeta.abierta = false }
         } else {
-            ResumenCortado(tarjeta, mundo, Modifier.weight(1f).fillMaxWidth().llega(tarjeta, estado, 3))
+            ResumenCortado(tarjeta, mundo, Modifier.weight(1f).fillMaxWidth().padding(bottom = 8.dp).llega(tarjeta, estado, 3))
         }
     }
 }

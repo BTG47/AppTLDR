@@ -1,0 +1,6 @@
+root = true
+
+[*.{kt,kts}]
+# Solo lo que ni el compilador ni Android lint detectan; el estilo se decide en la revisión
+ktlint_standard = disabled
+ktlint_standard_no-unused-imports = enabled
