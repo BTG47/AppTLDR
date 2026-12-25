@@ -1,0 +1,72 @@
+package com.btg47.tldr.prueba
+
+import com.btg47.tldr.inicio.ResumenEnEspera
+import com.btg47.tldr.revision.Newsletter
+import com.btg47.tldr.revision.Noticia
+import com.btg47.tldr.revision.Revision
+
+private val AI = Newsletter("ai", "AI")
+private val Dev = Newsletter("dev", "Dev")
+private val InfoSec = Newsletter("infosec", "InfoSec")
+
+/** Las mismas noticias del prototipo, para ajustar el movimiento. Las reales llegan con #8. */
+val NoticiasDePrueba = Revision(
+    listOf(AI, Dev, InfoSec),
+    listOf(
+        Noticia(
+            1, AI, "Deep Dives & Analysis", "14 min",
+            "A Language Model Built by Hand",
+            "A team of 200 AI agents running OpenAI's GPT-Ada wrote a 100-million-parameter language model by hand in 73 hours, with no training. The model predicts Wikipedia text better than common compression programs and aced its arithmetic tests.",
+            imagen = "m2-alanguagemodel.jpg",
+        ),
+        Noticia(
+            2, AI, "Deep Dives & Analysis", "2 min",
+            "Laptop-sized open models match frontier 11 months later",
+            "Open models that fit on a 48GB MacBook Pro catch up with leading AI systems in about 11 months on average. They come closest in coding and science reasoning and lag furthest on recalling facts.",
+            imagen = "m2-laptopsized.jpg",
+        ),
+        Noticia(
+            3, AI, "Quick Links", "5 min",
+            "Hardening neural networks for space",
+            "Two Berkeley astronomers describe what happens to models where the hardware is hard to protect: a high-energy particle flips bits in memory and silently changes a model's weights and behavior.",
+        ),
+        Noticia(
+            4, Dev, "Articles & Tutorials", "8 min",
+            "Ruby 4.1 Is the Most Memory Efficient Version of Ruby",
+            "Shopify's Ruby team reports that Ruby 4.1.0-preview2 uses 96MB on railsbench, saving 18.4MB over Ruby 4.0 and setting a memory record back to Ruby 1.8. The gains come from 12 finer GC slot sizes, smaller instruction sequences, and dynamic array-table hash sizing. Fixing forever-incrementing JIT counters also lets 96% of instruction sequences share copy-on-write memory across workers.",
+            imagen = "m1-ruby41.jpg",
+        ),
+        Noticia(
+            5, Dev, "Articles & Tutorials", "9 min",
+            "Every Lovable preview now runs on OJ",
+            "Lovable finished migrating every app preview from Vite to OJ, its open-source Rust-native dev server, which now builds Lovable itself. OJ embeds V8 and the Deno runtime in one binary, cutting a running app from six processes to two. During rollout, the team tracked how often its coding agent's vent tool flagged dev-server friction.",
+            imagen = "m1-everylovable.jpg",
+        ),
+        Noticia(
+            6, Dev, "Launches & Tools", "9 min",
+            "Introducing @platformatic/fast-s3",
+            "Platformatic released @platformatic/fast-s3, an undici-based S3 client for Node.js 22.19+ supporting all 115 operations from @aws-sdk/client-s3 with matching parameters and results. For small objects, it runs 6 to 8 times faster than the official AWS SDK and uses 5 to 8 times less CPU. At 1,000 requests per second, client CPU drops from 13% of a core to under 2.5%.",
+            imagen = "m1-introducingplat.jpg",
+        ),
+        Noticia(
+            7, InfoSec, "Attacks & Vulnerabilities", "4 min",
+            "Dirty Wrap is the latest in a string of Linux kernel vulnerabilities",
+            "Dirty Wrap (CVE-2026-145930, CVSS 7.8) lets local unprivileged users gain root. The kTLS page cache flaw dates to kernel 4.20 and allows escaping a default Docker container on Ubuntu 22.04 and 24.04. Debian and AlmaLinux have patches while Ubuntu remains affected. TuxCare reports exploit files on hosting servers since December 17.",
+            imagen = "m0-dirtywrap.jpg",
+        ),
+        Noticia(
+            8, InfoSec, "Attacks & Vulnerabilities", "2 min",
+            "Apple Patches MobileBackup Zero-Day Flaw Exploited In Attacks",
+            "Apple released security updates to fix a high-severity SQL injection vulnerability discovered by researchers from OpenAI and The Citizen Lab. The vulnerability in Apple's MobileBack system framework for creating, managing, and restoring system backups can be exploited by attackers to read and modify application data, bypass protection mechanisms, escalate privileges, and execute system commands.",
+            imagen = "m0-applepatches.jpg",
+        ),
+        Noticia(
+            9, InfoSec, "Launches & Tools", "1 min",
+            "Percival: Free Security Scanner for Vibe-Coded and AI-Built Apps",
+            "Percival is a free, local security scanner that tests a private copy of an AI-built app for vulnerabilities. It can retest after a coding agent applies fixes. Scans don't need an account or API key, do not upload code, and use only GET, HEAD, and OPTIONS requests.",
+            imagen = "m0-percival.jpg",
+        ),
+    ),
+)
+
+val EnEsperaDePrueba = ResumenEnEspera(total = 5, caducanEnUnDia = 1, urgente = InfoSec)

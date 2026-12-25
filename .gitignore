@@ -10,3 +10,11 @@
 /prototipos/capturas/
 /prototipos/rondas-anteriores/
 /prototipos/node_modules/
+
+# Android
+.gradle/
+build/
+local.properties
+.idea/
+.kotlin/
+*.apk
