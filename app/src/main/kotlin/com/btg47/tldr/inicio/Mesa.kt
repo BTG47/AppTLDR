@@ -68,11 +68,11 @@ private const val ENTRE_MAZOS = 18
 @Composable
 internal fun Mesa(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
     val visible by remember(estado) {
-        derivedStateOf { estado.cuadro; estado.abierto == null || estado.fuera.values.any { it.valor < .98f } }
+        derivedStateOf { estado.cuadro; estado.abierto == null || estado.mazos.values.any { it.presencia > .02f } }
     }
     // Sigue compuesta aunque no se vea, para que regresar no cueste un cuadro
     Box(
-        Modifier.offset(20.dp, 94.dp + medidas.arriba).width(medidas.tarjetaAncho)
+        Modifier.offset(20.dp, medidas.mesa).width(medidas.tarjetaAncho)
             .graphicsLayer { alpha = if (visible) 1f else 0f }
             .then(if (estado.abierto == null) Modifier else Modifier.clearAndSetSemantics {}),
     ) {
@@ -80,7 +80,7 @@ internal fun Mesa(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
         estado.revision.newsletters.forEachIndexed { i, newsletter ->
             val arriba = 54 + i * (ALTO_MAZO + ENTRE_MAZOS)
             MazoEnMesa(estado, newsletter, i, Modifier.offset(y = arriba.dp).fillMaxWidth().height(ALTO_MAZO.dp)) {
-                val centro = 94.dp + medidas.arriba + (arriba + ALTO_MAZO / 2).dp
+                val centro = medidas.mesa + (arriba + ALTO_MAZO / 2).dp
                 estado.abre(
                     newsletter, toque.x, toque.y,
                     desde = (centro - medidas.tarjetaArriba - medidas.tarjetaAlto / 2).value,
@@ -95,7 +95,7 @@ private fun Encabezado(estado: EstadoInicio) {
     Row(
         Modifier.fillMaxWidth().height(44.dp).graphicsLayer {
             estado.cuadro
-            alpha = 1 - (estado.fuera.values.maxOfOrNull { it.valor } ?: 0f).coerceIn(0f, 1f)
+            alpha = estado.mazos.values.minOfOrNull { it.presencia } ?: 1f
         },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -118,23 +118,18 @@ private fun IconoDeMesa(icono: ImageVector, descripcion: String, modifier: Modif
 private fun MazoEnMesa(estado: EstadoInicio, newsletter: Newsletter, indice: Int, modifier: Modifier, alTocar: () -> Unit) {
     val mundo = newsletter.mundo
     val quedan = estado.revision.mazo(newsletter).size
-    val resorte = estado.fuera.getValue(newsletter)
+    val vivo = estado.mazos.getValue(newsletter)
     val forma = remember { Path() }
     val abre = estado.abierto == null && quedan > 0
     Box(
         modifier
             .graphicsLayer {
                 estado.cuadro
-                val p = resorte.valor
-                val desvanece = (1 - p).coerceIn(0f, 1f) * if (quedan > 0) 1f else .45f
                 rotationZ = if (indice % 2 == 0) -1.2f else 1.1f
-                alpha = desvanece
-                if (newsletter == estado.elegido) {
-                    scaleX = 1 + .06f * p
-                    scaleY = scaleX
-                } else {
-                    translationX = p * (if (indice % 2 == 0) -420 else 420) * density
-                }
+                alpha = vivo.presencia * if (quedan > 0) 1f else .45f
+                scaleX = 1 + .06f * vivo.acerca.valor
+                scaleY = scaleX
+                translationX = vivo.fuera.valor * (if (indice % 2 == 0) -420 else 420) * density
             }
             .boton("${newsletter.nombre}, $quedan por ver", alTocar, abre, encoge = .965f)
             .drawBehind {

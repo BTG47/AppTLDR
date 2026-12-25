@@ -16,15 +16,17 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 import com.btg47.tldr.fondo.Fondo.Companion.ALTO
 import com.btg47.tldr.fondo.Fondo.Companion.ANCHO
 import com.btg47.tldr.ui.Atmosfera
+import com.btg47.tldr.ui.Colores
 import com.btg47.tldr.ui.Mundo
 import com.btg47.tldr.ui.MundoMesa
 import com.btg47.tldr.ui.titular
-import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
@@ -214,7 +216,7 @@ class PintaFondo(private val letras: TextMeasurer) {
         }
         val texto = textos.getOrPut(mundo.nombre) {
             val uno = "${mundo.nombre}  ///  "
-            val estilo = titular(23.sp).copy(color = if (mundo.cinta == mundo.acento) mundo.sobreAcento else Color(0xFF0A0A0A))
+            val estilo = titular(23.sp).copy(color = if (mundo.cinta == mundo.acento) mundo.sobreAcento else Colores.Tinta)
             val veces = (560 / letras.measure(uno, estilo, density = UNIDAD).size.width) + 2
             letras.measure(uno.repeat(veces), estilo, softWrap = false, maxLines = 1, density = UNIDAD)
         }
@@ -334,9 +336,9 @@ class PintaFondo(private val letras: TextMeasurer) {
                 if (fuerza > .01f) {
                     val lejos = (hypot(mx - ox, my - oy) - radio) / 30
                     val luz = exp(-lejos * lejos) * apaga
-                    val baja = ((x / p).roundToInt() + (y / p).roundToInt()) % 2 == 0
-                    val ax = if (baja) x else x + p
-                    val bx = if (baja) x + p else x
+                    val diagonal = ((x / p).roundToInt() + (y / p).roundToInt()) % 2 == 0
+                    val ax = if (diagonal) x else x + p
+                    val bx = if (diagonal) x + p else x
                     val a = Offset(mallaX(ax, y, t), mallaY(ax, y, t))
                     val b = Offset(mallaX(bx, y + p, t), mallaY(bx, y + p, t))
                     drawLine(
@@ -369,7 +371,7 @@ class PintaFondo(private val letras: TextMeasurer) {
             val z = if (i % 9 != 0) 1.2f else 2.2f
             drawRect(Color.White, Offset(i * 91.7f % ANCHO + par * .3f, i * 149.3f % 690), Size(z, z), alfa)
         }
-        fondo?.lluvia?.forEach { if (!it.cerca) meteoro(it, t) }
+        fondo?.lluvia?.forEach { if (!it.cerca || !fondo.enMesa) meteoro(it, t) }
     }
 
     private fun DrawScope.meteoro(m: Meteoro, t: Float) {
@@ -379,7 +381,7 @@ class PintaFondo(private val letras: TextMeasurer) {
         val largo = (40 + 150 * m.avance) * m.tamano
         withTransform({
             translate(x, y)
-            rotate(-kotlin.math.atan2(CAIDA, m.dx) * 360 / VUELTA, Offset.Zero)
+            rotate(-atan2(CAIDA, m.dx) * 360 / VUELTA, Offset.Zero)
             scale(largo, 5.5f * m.tamano, Offset.Zero)
         }) { drawPath(formaEstela, estela, (m.avance * 5).coerceAtMost(1f)) }
         withTransform({

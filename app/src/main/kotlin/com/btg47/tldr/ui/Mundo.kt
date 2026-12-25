@@ -15,6 +15,7 @@ object Colores {
     val Tinta = Color(0xFF0A0A0A)
     val Hoja = Color(0xFF3A3C46)
     val Icono = Color(0xFFD5D6DD)
+    val Navegacion = Color(0xFFD0D1DA)
 }
 
 /** Lo único que cambia entre newsletters: color y atmósfera. */

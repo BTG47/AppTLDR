@@ -22,10 +22,34 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.btg47.tldr.revision.Decision
+import com.btg47.tldr.ui.Colores
 import com.btg47.tldr.ui.Icono
 import com.btg47.tldr.ui.Iconos
 import com.btg47.tldr.ui.cuerpo
 import com.btg47.tldr.ui.titular
+
+/** Contador, Después o el acceso a En espera, y la navegación. */
+@Composable
+internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque, enEspera: ResumenEnEspera?) {
+    val abierto = estado.abierto
+    val porVer = abierto?.let { estado.revision.mazo(it).size } ?: estado.revision.porVer
+    Box(
+        Modifier.offset(y = medidas.linea).fillMaxWidth().height(48.dp).graphicsLayer {
+            estado.cuadro
+            // En el relevo entra junto con las tarjetas
+            alpha = if (estado.relevo != null) ((estado.tiempoRelevo - .95f) / .3f).coerceIn(0f, 1f) else 1f
+        },
+    ) {
+        PorVer(porVer)
+        if (abierto != null) {
+            Despues { estado.mano.firstOrNull()?.let { estado.decide(it, Decision.Despues) } }
+        } else if (enEspera != null) {
+            PlacaEnEspera(enEspera, estado)
+        }
+    }
+    Navegacion(medidas) { estado.regresa(toque.x, toque.y) }
+}
 
 /** Cuántas noticias faltan; el número salta al cambiar. */
 @Composable
@@ -54,7 +78,7 @@ internal fun BoxScope.Despues(alTocar: () -> Unit) {
         Modifier.align(Alignment.CenterEnd).padding(end = 24.dp).boton(null, alTocar).height(48.dp),
         Arrangement.spacedBy(5.dp), Alignment.CenterVertically,
     ) {
-        Icono(Iconos.Despues, Color(0xFFF4F4F6), 15.dp)
+        Icono(Iconos.Despues, Colores.Texto, 15.dp)
         BasicText("Después", style = cuerpo(13.5.sp))
     }
 }
@@ -67,7 +91,7 @@ internal fun Navegacion(medidas: Medidas, alInicio: () -> Unit) {
     ) {
         Destino("Inicio", Iconos.Inicio, Color.White, FontWeight.Black, Modifier.boton(null, alInicio))
         // Su pantalla llega en #14
-        Destino("Guardado", Iconos.Guardar, Color(0xFFD0D1DA), FontWeight.Bold, Modifier)
+        Destino("Guardado", Iconos.Guardar, Colores.Navegacion, FontWeight.Bold, Modifier)
     }
 }
 

@@ -14,13 +14,16 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.btg47.tldr.fondo.Curva
 import com.btg47.tldr.fondo.mezcla
 import com.btg47.tldr.revision.Decision
@@ -34,6 +37,7 @@ import com.btg47.tldr.ui.Poligono
 import com.btg47.tldr.ui.fijo
 import com.btg47.tldr.ui.mundo
 import com.btg47.tldr.ui.titular
+import kotlin.math.tan
 
 private val filoGuardar = Poligono(0f, 0f, 1f, .4f, 0f, .96f)
 private val caraGuardar = Poligono(0f, .07f, .93f, .4f, 0f, 1f)
@@ -113,6 +117,27 @@ private fun cruce(p: Float) = when {
     else -> mezcla(-8f, -520f, saleRapido((p - .66f) / .34f))
 }
 
+/** Se inclina con la velocidad: hacia atrás al entrar y hacia adelante al salir. */
+private fun Modifier.inclinaAlCruzar(estado: EstadoInicio, retraso: Float) = drawWithContent {
+    estado.cuadro
+    val p = (estado.tiempoRelevo - retraso) / DURA_CRUCE
+    val grados = when {
+        p < .38f -> mezcla(-14f, 0f, entraRapido(p / .38f))
+        p < .66f -> 0f
+        else -> mezcla(0f, -10f, saleRapido((p - .66f) / .34f))
+    }
+    drawIntoCanvas {
+        it.save()
+        it.translate(size.width / 2, size.height / 2)
+        it.skew(tan(Math.toRadians(grados.toDouble())).toFloat(), 0f)
+        it.translate(-size.width / 2, -size.height / 2)
+        drawContent()
+        it.restore()
+    }
+}
+
+private const val DURA_CRUCE = 1.15f
+
 /** Relevo: el nombre del mazo siguiente cruza en grande con lo que falta por ver. */
 @Composable
 internal fun BoxScope.NombreQueCruza(mundo: Mundo, porVer: Int, estado: EstadoInicio, medidas: Medidas) {
@@ -120,14 +145,16 @@ internal fun BoxScope.NombreQueCruza(mundo: Mundo, porVer: Int, estado: EstadoIn
     Column(Modifier.align(Alignment.TopStart).offset(y = medidas.tarjetaArriba + 196.dp)) {
         BasicText(
             mundo.nombre,
-            Modifier.graphicsLayer { estado.cuadro; translationX = cruce(estado.tiempoRelevo / 1.15f) * density }
+            Modifier.graphicsLayer { estado.cuadro; translationX = cruce(estado.tiempoRelevo / DURA_CRUCE) * density }
+                .inclinaAlCruzar(estado, 0f)
                 .padding(start = 22.dp),
-            titular(densidad.fijo(128f), .82f), softWrap = false, maxLines = 1,
+            titular(densidad.fijo(128f), .82f).copy(letterSpacing = (-.02).em), softWrap = false, maxLines = 1,
         )
         BasicText(
             "$porVer por ver",
             Modifier.padding(start = 30.dp, top = 16.dp)
-                .graphicsLayer { estado.cuadro; translationX = cruce((estado.tiempoRelevo - .06f) / 1.15f) * density }
+                .graphicsLayer { estado.cuadro; translationX = cruce((estado.tiempoRelevo - .06f) / DURA_CRUCE) * density }
+                .inclinaAlCruzar(estado, .06f)
                 .background(mundo.acento, FormaRotulo).padding(start = 20.dp, end = 20.dp, top = 5.dp, bottom = 6.dp),
             titular(densidad.fijo(24f), 1.1f).copy(color = mundo.sobreAcento),
         )

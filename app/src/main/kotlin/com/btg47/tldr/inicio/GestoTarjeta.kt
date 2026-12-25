@@ -18,12 +18,12 @@ private const val QUIETO_MS = 70L
 fun Modifier.gestoDeTarjeta(estado: EstadoInicio) = pointerInput(estado) {
     awaitEachGesture {
         val inicio = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        // El toque que salta el relevo llega ya consumido
+        if (inicio.isConsumed) return@awaitEachGesture
         val tarjeta = estado.toma() ?: return@awaitEachGesture
         // En la segunda pasada del mismo evento ya se sabe si lo tomó un botón de la tarjeta
         awaitPointerEvent(PointerEventPass.Main)
         val enBoton = inicio.isConsumed
-        val x0 = tarjeta.x - inicio.position.x / density
-        val y0 = tarjeta.y - inicio.position.y / density
         val velocidad = Velocidad()
         velocidad.anota(inicio.uptimeMillis, tarjeta.x, tarjeta.y)
         var arrastra = false
@@ -56,9 +56,7 @@ fun Modifier.gestoDeTarjeta(estado: EstadoInicio) = pointerInput(estado) {
             }
             // Desde aquí el gesto ya no es un toque: los botones lo sueltan
             if (arrastra) cambio.consume()
-            val x = cambio.position.x / density + x0
-            val y = cambio.position.y / density + y0
-            estado.arrastra(x, y)
+            estado.arrastra(recorrido.x / density, recorrido.y / density)
             velocidad.anota(cambio.uptimeMillis, tarjeta.x, tarjeta.y)
         }
     }

@@ -249,6 +249,66 @@ class InicioTest {
     }
 
     @Test
+    fun `deslizar durante el relevo solo lo salta y no decide una noticia que no se ve`() {
+        muestra()
+        abreAI()
+        acabaAI()
+        dedo { baja(); mueve(170); detente(); up() }
+        pasan(1000)
+        quedan(1, enFrente = "Delta")
+    }
+
+    @Test
+    fun `Inicio regresa a la mesa con un solo toque durante el relevo`() {
+        muestra()
+        abreAI()
+        acabaAI()
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(1500)
+        compose.onAllNodesWithText("Delta").assertCountEquals(0)
+        compose.onNodeWithContentDescription("Dev, 1 por ver").assertIsDisplayed()
+    }
+
+    @Test
+    fun `una tarjeta atrapada en vuelo sigue al dedo sin brincar`() {
+        muestra()
+        abreAI()
+        acabaAI()
+        // Se reparte desde abajo a los 0.78 s; aquí todavía va subiendo
+        pasan(740)
+        val arriba = { compose.onNodeWithText("Delta").getUnclippedBoundsInRoot().top.value }
+        dedo { baja() }
+        pasan(16)
+        val atrapada = arriba()
+        assertTrue("ya había llegado", atrapada > 450)
+        dedo { mueve(0, -20, pasos = 2) }
+        pasan(16)
+        assertEquals(atrapada - 20, arriba(), 6f)
+    }
+
+    @Test
+    fun `hacia arriba la tarjeta sigue al dedo uno a uno`() {
+        muestra()
+        abreAI()
+        val arriba = { compose.onNodeWithText("Alfa").getUnclippedBoundsInRoot().top.value }
+        val reposo = arriba()
+        dedo { baja(); mueve(0, -80) }
+        pasan(32)
+        assertEquals(reposo - 80, arriba(), 2f)
+    }
+
+    @Test
+    fun `al acabar el último mazo regresa a la mesa`() {
+        muestra()
+        abreAI()
+        acabaAI()
+        pasan(2000)
+        dedo { baja(); mueve(-170); detente(); up() }
+        pasan(1500)
+        compose.onNodeWithContentDescription("AI, 3 por ver").assertIsDisplayed()
+    }
+
+    @Test
     fun `Inicio regresa a la mesa aunque el mazo todavía se esté abriendo`() {
         muestra()
         compose.onNodeWithContentDescription("AI, 3 por ver").performClick()

@@ -36,6 +36,6 @@ object Iconos {
 }
 
 @Composable
-fun Icono(icono: ImageVector, color: Color, tamano: Dp, modifier: Modifier = Modifier) {
-    Image(icono, contentDescription = null, modifier.size(tamano), colorFilter = ColorFilter.tint(color))
+fun Icono(icono: ImageVector, color: Color, tamano: Dp) {
+    Image(icono, contentDescription = null, Modifier.size(tamano), colorFilter = ColorFilter.tint(color))
 }

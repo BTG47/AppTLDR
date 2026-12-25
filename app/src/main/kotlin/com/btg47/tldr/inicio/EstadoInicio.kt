@@ -23,8 +23,16 @@ import kotlin.math.min
 const val PUNTO = 110f
 
 private const val ESPERA_REPARTO = .78f
+private const val ENTRE_TARJETAS = .04f
 private const val DURA_RELEVO = 1.35f
-private const val FUERA_ABAJO = 760f
+internal const val FUERA_ABAJO = 760f
+
+/** Un mazo de la mesa al abrirse otro ([fuera]: sale por un lado) o él mismo ([acerca]: crece y se desvanece). */
+class MazoVivo {
+    val fuera = Resorte(rigidez = 330f, amortiguacion = 34f)
+    val acerca = Resorte(rigidez = 330f, amortiguacion = 34f)
+    val presencia get() = ((1 - fuera.valor) * (1 - acerca.valor)).coerceIn(0f, 1f)
+}
 
 /**
  * Lo que pasa en Inicio: la mesa, el mazo abierto y sus tarjetas en movimiento.
@@ -52,8 +60,9 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         private set
     private var porRepartir = false
 
-    /** Por mazo de la mesa: 0 en su lugar, 1 fuera. */
-    val fuera = inicial.newsletters.associateWith { Resorte(rigidez = 330f, amortiguacion = 34f) }
+    val mazos = inicial.newsletters.associateWith { MazoVivo() }
+
+    /** El último mazo abierto: sus colores siguen en las cuñas mientras se van. */
     var elegido by mutableStateOf<Newsletter?>(null)
         private set
 
@@ -64,6 +73,10 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
 
     private var tomada: TarjetaViva? = null
     private var pasoElPunto = false
+
+    // Dónde estaba la tarjeta al atraparla: puede venir en vuelo
+    private var tomadaX = 0f
+    private var tomadaY = 0f
     private var turno = 0
     private var faltaReponer = 0f
 
@@ -80,7 +93,6 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
     /** [x], [y]: dónde se tocó, en las medidas del diseño. [desde]: altura del mazo respecto a la tarjeta en reposo. */
     fun abre(newsletter: Newsletter, x: Float, y: Float, desde: Float) {
         if (abierto != null || revision.mazo(newsletter).isEmpty()) return
-        elegido = newsletter
         entra(newsletter, x, y)
         mano.first().run {
             this.y = desde
@@ -93,9 +105,9 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
     fun regresa(x: Float, y: Float) {
         if (abierto == null) return
         saltaRelevo()
-        elegido = abierto
         abierto = null
         tomada = null
+        pasoElPunto = false
         fondo.abre(MundoMesa, x, y, quieto)
         mano.take(2).asReversed().forEach {
             it.vx = 0f
@@ -108,22 +120,24 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
 
     private fun entra(newsletter: Newsletter, x: Float, y: Float) {
         abierto = newsletter
+        elegido = newsletter
         fondo.abre(newsletter.mundo, x, y, quieto)
         mano.clear()
-        completaMano(3)
+        completaMano(1)
+        faltaReponer = ENTRE_TARJETAS
         mano.first().alzada.fija(1f)
     }
 
     private fun releva(newsletter: Newsletter, x: Float) {
-        elegido = newsletter
+        porRepartir = true
         entra(newsletter, x, 420f)
-        mano.forEach {
-            it.y = FUERA_ABAJO
-            it.repartida = true
+        // Sin la mesa a la vista, los mazos cambian de lugar sin moverse
+        mazos.forEach { (suyo, mazo) ->
+            mazo.fuera.fija(if (suyo == newsletter) 0f else 1f)
+            mazo.acerca.fija(if (suyo == newsletter) 1f else 0f)
         }
         relevo = newsletter
         tiempoRelevo = 0f
-        porRepartir = true
     }
 
     /** Devuelve si había un relevo que saltar. */
@@ -138,7 +152,14 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
     /** La mano siempre es el principio del mazo: se completa en orden. */
     private fun completaMano(hasta: Int) {
         val mazo = revision.mazo(abierto ?: return)
-        while (mano.size < min(hasta, mazo.size)) mano += TarjetaViva(mazo[mano.size], turno++)
+        while (mano.size < min(hasta, mazo.size)) {
+            val tarjeta = TarjetaViva(mazo[mano.size], turno++)
+            if (porRepartir) {
+                tarjeta.y = FUERA_ABAJO
+                tarjeta.repartida = true
+            }
+            mano += tarjeta
+        }
     }
 
     // --- Decidir ---
@@ -155,10 +176,9 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         tarjeta.lanza(decision.salida)
         salientes += tarjeta
         fondo.empuja(decision.salida.x)
-        if (!conDedo) {
-            pulso = decision
-            quedaPulso = .18f
-        }
+        // La cuña termina de entrar aunque la tarjeta haya salido por inercia o con un botón
+        pulso = decision
+        quedaPulso = if (conDedo) .1f else .18f
         if (revision.mazo(newsletter).isNotEmpty()) {
             completaMano(2)
             faltaReponer = .3f
@@ -170,7 +190,7 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
             } else {
                 // Son noticias de prueba: al acabarlas todas, la mesa vuelve a empezar. "Terminaste por hoy" es de #12
                 revision = inicial
-                regresa(ANCHO / 2, 690f)
+                regresa(Fondo.INICIO_X, Fondo.INICIO_Y)
             }
         }
         asienta()
@@ -187,20 +207,22 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         frente.entrada = 9f
         pasoElPunto = false
         tomada = frente
+        tomadaX = frente.x
+        tomadaY = frente.y
         return frente
     }
 
-    /** [x], [y]: a dónde la lleva el dedo. Hacia abajo se resiste, porque ahí no hay decisión. */
-    fun arrastra(x: Float, y: Float) {
+    /** [dx], [dy]: cuánto se ha movido el dedo. Hacia abajo la tarjeta se resiste, porque ahí no hay decisión. */
+    fun arrastra(dx: Float, dy: Float) {
         val tarjeta = tomada ?: return
-        tarjeta.x = x
-        tarjeta.y = when {
+        tarjeta.x = tomadaX + dx
+        tarjeta.y = tomadaY + when {
             tarjeta.abierta -> 0f
-            abs(x) > abs(y) -> y * .12f
-            y > 0 -> y * .18f
-            else -> y
+            abs(tarjeta.x) > abs(dy) -> dy * .12f
+            dy > 0 -> dy * .18f
+            else -> dy
         }
-        val paso = abs(tarjeta.x) > PUNTO || tarjeta.y < -PUNTO
+        val paso = abs(tarjeta.x) > PUNTO || subida(tarjeta) > PUNTO
         if (paso && !pasoElPunto) vibra()
         pasoElPunto = paso
         if (quieto) {
@@ -209,17 +231,20 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         }
     }
 
+    /** Lo que el dedo la ha subido: una tarjeta atrapada al entrar no cuenta su propio vuelo. */
+    private fun subida(tarjeta: TarjetaViva) = tomadaY - tarjeta.y
+
     /** Suelta con la velocidad del dedo, en dp por segundo. */
     fun suelta(vx: Float, vy: Float) {
         val tarjeta = tomada ?: return
         tarjeta.vx = vx
         tarjeta.vy = if (tarjeta.abierta) 0f else vy
         val px = tarjeta.x + tarjeta.vx * .12f
-        val py = tarjeta.y + tarjeta.vy * .12f
+        val py = -subida(tarjeta) + tarjeta.vy * .12f
         when {
             abs(px) > PUNTO && abs(px) > abs(py) && px * tarjeta.x > 0 ->
                 decide(tarjeta, if (px > 0) Decision.Guardar else Decision.Eliminar)
-            py < -PUNTO && tarjeta.y < 0 -> decide(tarjeta, Decision.Despues)
+            py < -PUNTO && subida(tarjeta) > 0 -> decide(tarjeta, Decision.Despues)
             else -> cancela()
         }
     }
@@ -249,7 +274,11 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         }
         if (faltaReponer > 0) {
             faltaReponer -= dt
-            if (faltaReponer <= 0) completaMano(3)
+            // De una en una, para no preparar varias tarjetas en el mismo cuadro
+            if (faltaReponer <= 0 && mano.size < 3) {
+                completaMano(mano.size + 1)
+                faltaReponer = ENTRE_TARJETAS
+            }
         }
         val frente = mano.firstOrNull()
         for (i in mano.indices) {
@@ -265,9 +294,9 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         }
         salientes.removeAll { it.sale(dt) }
         avanzaCunas(dt)
-        fuera.forEach { (newsletter, resorte) ->
-            resorte.avanza(if (abierto == null) 0f else 1f, dt, .001f)
-            if (abierto != null && relevo != null && newsletter == elegido) resorte.fija(1f)
+        mazos.forEach { (newsletter, mazo) ->
+            mazo.fuera.avanza(if (abierto == null || newsletter == abierto) 0f else 1f, dt, .001f)
+            mazo.acerca.avanza(if (newsletter == abierto) 1f else 0f, dt, .001f)
         }
         fondo.avanza(dt, frente?.x ?: 0f, enMesa = abierto == null)
     }
@@ -289,7 +318,7 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
     private fun avanceDelDedo(tarjeta: TarjetaViva, decision: Decision) = when (decision) {
         Decision.Guardar -> tarjeta.x / PUNTO
         Decision.Eliminar -> -tarjeta.x / PUNTO
-        Decision.Despues -> if (abs(tarjeta.x) < 50) -tarjeta.y / PUNTO else 0f
+        Decision.Despues -> if (abs(tarjeta.x) < 50) subida(tarjeta) / PUNTO else 0f
     }.coerceIn(0f, 1f)
 
     // --- Animaciones de Android desactivadas ---
@@ -309,7 +338,10 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         }
         cunas.fill(0f)
         pulso = null
-        fuera.values.forEach { it.fija(if (abierto == null) 0f else 1f) }
+        mazos.forEach { (newsletter, mazo) ->
+            mazo.fuera.fija(if (abierto == null || newsletter == abierto) 0f else 1f)
+            mazo.acerca.fija(if (newsletter == abierto) 1f else 0f)
+        }
         fondo.aquieta()
         cuadro++
     }

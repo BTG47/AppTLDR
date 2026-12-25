@@ -30,10 +30,10 @@ class Golpe(val x: Float, val tamano: Float, val giro: Float) {
  * El movimiento del fondo, sin nada de dibujo. Las medidas son las del diseño: 384 de ancho
  * por 832 de alto, con el horizonte anclado abajo.
  */
-class Fondo(private val azar: Random = Random.Default) {
+class Fondo {
     var tiempo = 6f
         private set
-    val capas = mutableListOf(Capa(MundoMesa, ANCHO / 2, 690f, 1f))
+    val capas = mutableListOf(Capa(MundoMesa, INICIO_X, INICIO_Y, 1f))
     val ondas = mutableListOf<Onda>()
     val lluvia = mutableListOf<Meteoro>()
     val golpes = mutableListOf<Golpe>()
@@ -50,6 +50,9 @@ class Fondo(private val azar: Random = Random.Default) {
     val mecidaY get() = vaivenY.valor
     val paralaje get() = arrastre + vaivenX.valor
 
+    /** En la mesa, unas cartas pasan por delante de los mazos; fuera de ella, todas van al fondo. */
+    var enMesa = true
+        private set
     private var faltaParaCaer = .4f
     private var caidas = 0
 
@@ -67,12 +70,13 @@ class Fondo(private val azar: Random = Random.Default) {
     }
 
     fun cae(x: Float) {
-        if (lluvia.size < 7) lluvia += Meteoro(x, cerca = ++caidas % 3 == 0, azar.nextFloat())
+        if (lluvia.size < 7) lluvia += Meteoro(x, cerca = ++caidas % 3 == 0, Random.nextFloat())
     }
 
     /** [arrastreTarjeta]: cuánto se ha movido la tarjeta de enfrente; el fondo la sigue apenas. */
     fun avanza(dt: Float, arrastreTarjeta: Float, enMesa: Boolean) {
         tiempo += dt
+        this.enMesa = enMesa
         vaivenX.avanza(0f, dt, .01f)
         vaivenY.avanza(0f, dt, .01f)
         prisa *= exp(-dt * 3.2f)
@@ -98,8 +102,8 @@ class Fondo(private val azar: Random = Random.Default) {
     private fun llueve(dt: Float) {
         faltaParaCaer -= dt
         if (faltaParaCaer < 0) {
-            faltaParaCaer = .55f + azar.nextFloat() * .9f
-            cae(24 + azar.nextFloat() * 340)
+            faltaParaCaer = .55f + Random.nextFloat() * .9f
+            cae(24 + Random.nextFloat() * 340)
         }
     }
 
@@ -119,5 +123,9 @@ class Fondo(private val azar: Random = Random.Default) {
     companion object {
         const val ANCHO = 384f
         const val ALTO = 832f
+
+        /** El botón Inicio, de donde sale el círculo al regresar a la mesa. */
+        const val INICIO_X = 115f
+        const val INICIO_Y = 780f
     }
 }

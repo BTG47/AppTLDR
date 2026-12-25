@@ -19,6 +19,7 @@ class Medidas(val ancho: Dp, val alto: Dp, barraArriba: Dp, barraAbajo: Dp) {
     /** Lo que se recorre el horizonte para seguir al borde de abajo, en unidades del fondo. */
     val bajaFondo = (alto - abajo).value / escala - Fondo.ALTO
 
+    val mesa = 94.dp + arriba
     val tarjetaArriba = 104.dp + arriba
     val tarjetaAncho = ancho - 40.dp
     val tarjetaAlto = alto - abajo - arriba - 292.dp

@@ -90,7 +90,7 @@ internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, lugar: Int) {
                 alpha = if (lugar == 2) 0f else 1f
                 translationX = tarjeta.x * density
                 translationY = (tarjeta.y + hundida * 12) * density
-                val porRepartir = if (tarjeta.repartida && tarjeta.y > 0) tarjeta.y / 760 * 7 else 0f
+                val porRepartir = if (tarjeta.repartida && tarjeta.y > 0) tarjeta.y / FUERA_ABAJO * 7 else 0f
                 rotationZ = tarjeta.x / 26 + hundida * (2.6f + sin(estado.fondo.tiempo * .7f) * .7f) + porRepartir
                 scaleX = 1 - hundida * .045f
                 scaleY = scaleX
@@ -142,7 +142,17 @@ private fun Modifier.llega(tarjeta: TarjetaViva, estado: EstadoInicio, orden: In
 @Composable
 private fun ImagenDeNoticia(tarjeta: TarjetaViva, estado: EstadoInicio, mundo: Mundo, modifier: Modifier) {
     val imagen = tarjeta.noticia.imagen?.let { imagenDePrueba(it) }
-    Box(modifier.graphicsLayer { clip = true; shape = CorteImagen }.background(mundo.hondo)) {
+    Box(
+        modifier.graphicsLayer {
+            clip = true
+            // Al abrir un mazo la imagen se descubre de izquierda a derecha
+            shape = if (tarjeta.entrada >= .42f) CorteImagen else {
+                estado.cuadro
+                val p = Suave(tarjeta.entrada / .42f)
+                Poligono(0f, 0f, p, 0f, p, 1 - .18f * p, 0f, 1f)
+            }
+        }.background(mundo.hondo),
+    ) {
         if (imagen != null) {
             Image(
                 imagen, contentDescription = null, contentScale = ContentScale.Crop,

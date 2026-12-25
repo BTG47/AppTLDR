@@ -46,13 +46,13 @@ fun tituloDeNoticia(titulo: String) =
 val Resumen = cuerpo(15.5.sp, alto = 1.5f).copy(color = Colores.Resumen)
 
 /**
- * Controles y rótulos crecen con la letra del teléfono hasta [tope]: su lugar en el diseño es fijo.
+ * Controles y rótulos crecen con la letra del teléfono solo hasta 1.2: su lugar en el diseño es fijo.
  * El título y el resumen de la noticia crecen sin límite.
  */
 @Composable
-fun LetraContenida(tope: Float = 1.2f, contenido: @Composable () -> Unit) {
+fun LetraContenida(contenido: @Composable () -> Unit) {
     val densidad = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(densidad.density, densidad.fontScale.coerceAtMost(tope)), contenido)
+    CompositionLocalProvider(LocalDensity provides Density(densidad.density, densidad.fontScale.coerceAtMost(1.2f)), contenido)
 }
 
 /** Para palabras que son dibujo, no lectura: no crecen con la letra del teléfono. */
