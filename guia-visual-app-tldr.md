@@ -61,7 +61,7 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 ## Tipografía
 
 - **Titulares, nombres y números:** Barlow Condensed Black Italic en todos los newsletters. Título de noticia de 33 sp, o 28 sp si pasa de 58 caracteres.
-- **Cuerpo:** Barlow, 15.5 sp con interlineado de 1.5.
+- **Cuerpo:** Barlow, 15.5 sp con interlineado de 1.5. Entre el resumen y los botones quedan al menos 8 dp.
 - **Letra grande de Android:** título y resumen crecen sin límite y la imagen de la tarjeta cede altura; botones y rótulos crecen hasta 1.2 veces. Las palabras que son dibujo (cinta, mazos, relevo, cuñas, sección sin imagen) no crecen.
 
 ## Movimiento

@@ -208,7 +208,7 @@ private fun Texto(tarjeta: TarjetaViva, estado: EstadoInicio, mundo: Mundo, modi
             BasicText(noticia.resumen, style = Resumen)
             LeerMas("Leer menos", mundo) { tarjeta.abierta = false }
         } else {
-            ResumenCortado(tarjeta, mundo, Modifier.weight(1f).fillMaxWidth().llega(tarjeta, estado, 3))
+            ResumenCortado(tarjeta, mundo, Modifier.weight(1f).fillMaxWidth().padding(bottom = 8.dp).llega(tarjeta, estado, 3))
         }
     }
 }
