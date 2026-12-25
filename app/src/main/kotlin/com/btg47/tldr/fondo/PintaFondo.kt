@@ -288,7 +288,8 @@ class PintaFondo(private val letras: TextMeasurer) {
         }
     }
 
-    private fun DrawScope.estrellas(mundo: Mundo, t: Float) {
+    private fun DrawScope.estrellas(mundo: Mundo, tiempo: Float) {
+        val t = tiempo * CALMA_ESTRELLAS
         translate(top = baja) {
             for (i in ESTRELLAS.indices) {
                 val (x0, r, b) = ESTRELLAS[i]
@@ -437,6 +438,9 @@ class PintaFondo(private val letras: TextMeasurer) {
         /** La cinta es parte del dibujo: se mide en unidades del diseño y no crece con la letra del teléfono. */
         val UNIDAD = Density(1f, 1f)
         const val CAIDA = 640f
+
+        /** Las estrellas de Dev van más lento que en el prototipo: así se sienten bien en el teléfono. */
+        const val CALMA_ESTRELLAS = .6f
         val ARCO = Stroke(1.2f)
         val NAIPE = Color(0xFF0B0C0F)
         val ESLABON = Color(0xFFFFD5DA)
