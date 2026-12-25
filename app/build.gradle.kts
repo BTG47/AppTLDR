@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val ktlint by configurations.creating
+
 android {
     namespace = "com.btg47.tldr"
     compileSdk {
@@ -39,6 +41,8 @@ android {
 }
 
 dependencies {
+    ktlint(libs.ktlint.cli)
+
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
@@ -52,3 +56,14 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.junit)
 }
+
+// Las reglas activas están en .editorconfig
+val revisaKotlin by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Revisa el código Kotlin con ktlint"
+    classpath = ktlint
+    mainClass = "com.pinterest.ktlint.Main"
+    args("src/**/*.kt")
+}
+
+tasks.named("check") { dependsOn(revisaKotlin) }

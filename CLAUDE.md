@@ -8,8 +8,10 @@ App personal de Android (Kotlin, Compose) que convierte los newsletters de TLDR 
 - `prototipos/`: referencia de movimiento de ese diseño, no código para copiar.
 - `docs/agents/diseno.md`: léelo antes de diseñar una pantalla o un estado nuevo.
 - `docs/agents/privacidad.md`: léelo antes de usar correos reales, crear datos de prueba o trabajar en un worktree. El repositorio es público.
-- `./gradlew testDebugUnitTest`: todas las pruebas, sin teléfono ni emulador; también corren en cada PR.
+- `./gradlew testDebugUnitTest`: todas las pruebas, sin teléfono ni emulador; también corren en cada PR, con `lintDebug` y `revisaKotlin`.
 - `./gradlew installRelease`: instala la app en el teléfono. La fluidez se mide con esta versión, no con la de depuración.
+- `herramientas/telefono.sh`: mide los cuadros por fase y captura la app en el teléfono. Úsalo antes de entregar un cambio visual o de movimiento.
+- `CODING_STANDARDS.md`: reglas para revisar código.
 - `adb` está en `~/Android/Sdk/platform-tools/`, fuera del PATH.
 
 ## Agent skills

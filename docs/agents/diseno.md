@@ -11,6 +11,10 @@ El diseño se decide **con** Brunote. Lo aprobado, con sus medidas, está en `gu
 
 El diseño está completo cuando todo el inventario está aprobado. Una pantalla se construye en Android cuando su prototipo lo está.
 
+## Ajuste en el teléfono
+
+Lo que Brunote apruebe o cambie al probar la app se anota en la guía visual con su medida, en el mismo PR. El PR está completo cuando ninguna medida del código contradice la guía.
+
 ## Criterio de Brunote
 
 - La calma de Persona 3 al leer; la expresividad de Persona 5 al actuar.

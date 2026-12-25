@@ -2,6 +2,8 @@ package com.btg47.tldr.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -16,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.btg47.tldr.R
+import kotlin.math.roundToInt
 
 private val Barlow = FontFamily(
     Font(R.font.barlow_medium, FontWeight.Medium),
@@ -38,6 +41,19 @@ fun cuerpo(tamano: TextUnit, alto: Float = 1.2f, peso: FontWeight = FontWeight.M
     fontFamily = Barlow, fontWeight = peso,
     fontSize = tamano, lineHeight = alto.em, lineHeightStyle = alCentro,
 )
+
+/** Alto natural de un renglón de Barlow, en veces el tamaño de la letra. */
+private const val ALTO_NATURAL = 1.2f
+
+/**
+ * Android no baja el primer y el último renglón de su alto natural aunque el interlineado sea menor.
+ * Quita ese sobrante, mitad arriba y mitad abajo, para que las medidas del diseño se cumplan.
+ */
+fun Modifier.sinAire(estilo: TextStyle) = layout { medible, limites ->
+    val texto = medible.measure(limites)
+    val sobra = ((ALTO_NATURAL - estilo.lineHeight.value) * estilo.fontSize.toPx()).roundToInt().coerceAtLeast(0)
+    layout(texto.width, (texto.height - sobra).coerceAtLeast(0)) { texto.place(0, -sobra / 2) }
+}
 
 /** Los titulares largos bajan de 33 a 28 sp. */
 fun tituloDeNoticia(titulo: String) =

@@ -69,4 +69,23 @@ val NoticiasDePrueba = Revision(
     ),
 )
 
+private val Diseno = Newsletter("design", "Design")
+
+/** Con un newsletter que la app no conoce en lugar de InfoSec, para revisar el tema neutro. */
+val NoticiasConNewsletterNuevo = Revision(
+    listOf(AI, Dev, Diseno),
+    listOf(AI, Dev).flatMap(NoticiasDePrueba::mazo) + listOf(
+        Noticia(
+            10, Diseno, "News & Trends", "4 min",
+            "A field guide to calmer dashboards",
+            "Ten teams share what they removed, not what they added, and how they measured whether people noticed.",
+        ),
+        Noticia(
+            11, Diseno, "Launches & Tools", "Website",
+            "Type Scale Explorer",
+            "Compare type scales side by side with your own copy and export the tokens.",
+        ),
+    ),
+)
+
 val EnEsperaDePrueba = ResumenEnEspera(total = 5, caducanEnUnDia = 1, urgente = InfoSec)
