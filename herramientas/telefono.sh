@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Mide la fluidez y captura la app en el teléfono conectado. Uso:
 #   herramientas/telefono.sh mide               cuadros por fase; en el emulador no dice nada de la fluidez real
+#   herramientas/telefono.sh deshacer           lo mismo, solo de Deshacer
 #   herramientas/telefono.sh capturas [neutro]  hoja en build/capturas/; "neutro" cambia InfoSec por un newsletter nuevo
 #   herramientas/telefono.sh muchos             abre la app con ocho newsletters, para girar el globo
 # Con varios dispositivos, elige con ANDROID_SERIAL. Las coordenadas son del S24+ (1080x2340).
@@ -54,6 +55,16 @@ mide() {
   fase "relevo" "input swipe 400 1300 900 1300 180; sleep 1.8"
 }
 
+deshacer() {
+  abre
+  adb shell "input tap 500 730; sleep 1.5"
+  local boton="input tap 540 1988"
+  fase "deshacer x4" "for i in 1 2 3 4; do input swipe 400 1300 900 1300 180; sleep .5; $boton; sleep .8; done"
+  fase "deshacer en vuelo x4" "for i in 1 2 3 4; do input swipe 400 1300 900 1300 180; $boton; sleep .8; done"
+  adb shell "for i in 1 2 3; do input swipe 400 1300 900 1300 180; sleep .7; done; sleep 1.3"
+  fase "deshacer desde otro mazo" "$boton; sleep 1.5"
+}
+
 foto() { adb exec-out screencap -p > "$salida/$1.png"; }
 
 capturas() {
@@ -74,8 +85,9 @@ capturas() {
 }
 
 case "${1:-}" in
-  mide) mide ;;
+  mide) mide; deshacer ;;
+  deshacer) deshacer ;;
   capturas) capturas "${2:-}" ;;
   muchos) abre --ez muchos true ;;
-  *) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  *) sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
