@@ -5,7 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,10 +35,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.btg47.tldr.fondo.Fondo
 import com.btg47.tldr.fondo.PintaFondo
+import com.btg47.tldr.fondo.PintaLuna
 import com.btg47.tldr.revision.Revision
 import com.btg47.tldr.ui.Colores
 import com.btg47.tldr.ui.LetraContenida
 import com.btg47.tldr.ui.mundo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun Inicio(inicial: Revision, enEspera: ResumenEnEspera? = null) {
@@ -56,18 +58,19 @@ fun Inicio(inicial: Revision, enEspera: ResumenEnEspera? = null) {
         val barras = WindowInsets.systemBars
         val barraArriba = with(densidad) { barras.getTop(this).toDp() }
         val barraAbajo = with(densidad) { barras.getBottom(this).toDp() }
-        val medidas = remember(maxWidth, maxHeight, barraArriba, barraAbajo) {
-            Medidas(maxWidth, maxHeight, barraArriba, barraAbajo)
+        val medidas = remember(estado, maxWidth, maxHeight, barraArriba, barraAbajo, densidad.fontScale) {
+            Medidas(maxWidth, maxHeight, barraArriba, barraAbajo, densidad.fontScale).also(estado::acomoda)
         }
         val toque = remember { Toque() }
         BackHandler(enabled = estado.abierto != null) { estado.regresa(Fondo.INICIO_X, Fondo.INICIO_Y) }
 
         Box(Modifier.fillMaxSize().anotaToques(estado, toque, medidas)) {
             Escenario(estado, medidas)
-            LetraContenida { Mesa(estado, medidas, toque) }
-            Delante(estado, medidas)
+            LetraContenida { Mesa(estado, medidas) }
             estado.relevo?.let { NombreQueCruza(it.mundo, estado.revision.mazo(it).size, estado, medidas) }
             Tablero(estado, medidas)
+            Etiquetas(estado, medidas)
+            Delante(estado, medidas)
             Cunas(estado, medidas)
             LetraContenida { Pie(estado, medidas, toque, enEspera) }
         }
@@ -110,22 +113,20 @@ private fun Modifier.anotaToques(estado: EstadoInicio, toque: Toque, medidas: Me
 @Composable
 private fun Escenario(estado: EstadoInicio, medidas: Medidas) {
     val letras = rememberTextMeasurer()
-    val pinta = remember(letras) { PintaFondo(letras) }
-    Canvas(
-        Modifier.fillMaxSize().pointerInput(estado, medidas) {
-            detectTapGestures {
-                val x = it.x / density / medidas.escala
-                val y = it.y / density / medidas.escala - medidas.bajaFondo
-                if (y in 610f..702f) estado.tocaHorizonte(x)
-            }
-        },
-    ) {
+    val luna = remember { PintaLuna() }
+    val pinta = remember(letras) { PintaFondo(letras, luna) }
+    val pixeles = medidas.escala * LocalDensity.current.density
+    LaunchedEffect(luna, pixeles) {
+        withContext(Dispatchers.Default) { luna.prepara(pixeles) }
+        estado.repinta()
+    }
+    Canvas(Modifier.fillMaxSize()) {
         estado.cuadro
         enUnidades(medidas) { with(pinta) { pinta(estado.fondo, medidas.bajaFondo, medidas.arriba.value / medidas.escala) } }
     }
 }
 
-/** Cartas que pasan por delante de los mazos de la mesa. */
+/** Cartas que pasan por delante de las etiquetas. */
 @Composable
 private fun Delante(estado: EstadoInicio, medidas: Medidas) {
     if (estado.abierto != null) return

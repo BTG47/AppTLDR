@@ -6,7 +6,11 @@ import kotlin.math.abs
 class Resorte(var valor: Float = 0f, private val rigidez: Float, private val amortiguacion: Float) {
     var velocidad = 0f
 
-    fun avanza(meta: Float, dt: Float, reposo: Float) {
+    /** [rigidez] y [amortiguacion] se pueden cambiar a medio camino: hay movimientos que van distinto de como regresan. */
+    fun avanza(
+        meta: Float, dt: Float, reposo: Float,
+        rigidez: Float = this.rigidez, amortiguacion: Float = this.amortiguacion,
+    ) {
         velocidad += ((meta - valor) * rigidez - velocidad * amortiguacion) * dt
         valor += velocidad * dt
         if (abs(meta - valor) < reposo && abs(velocidad) < reposo * 10) fija(meta)
@@ -36,11 +40,16 @@ class Curva(private val x1: Float, private val y1: Float, private val x2: Float,
     }
 }
 
+/** Qué parte del tramo de [desde] a [hasta] lleva [v], de 0 a 1. */
+fun tramo(v: Float, desde: Float, hasta: Float) = ((v - desde) / (hasta - desde)).coerceIn(0f, 1f)
+
+fun suaviza(k: Float) = k * k * (3 - 2 * k)
+
 fun mezcla(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 /** Va y viene suavemente entre 0 y 1; cada tramo dura [segundos]. */
 fun vaiven(tiempo: Float, segundos: Float): Float {
     val vuelta = (tiempo / segundos) % 2
     val x = if (vuelta > 1) 2 - vuelta else vuelta
-    return x * x * (3 - 2 * x)
+    return suaviza(x)
 }

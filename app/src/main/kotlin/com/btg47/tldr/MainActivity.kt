@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import com.btg47.tldr.inicio.Inicio
 import com.btg47.tldr.prueba.EnEsperaDePrueba
 import com.btg47.tldr.prueba.NoticiasConNewsletterNuevo
+import com.btg47.tldr.prueba.NoticiasDeOchoNewsletters
 import com.btg47.tldr.prueba.NoticiasDePrueba
 
 class MainActivity : ComponentActivity() {
@@ -17,8 +18,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(oscura, oscura)
         super.onCreate(savedInstanceState)
         window.isNavigationBarContrastEnforced = false
-        // Lo pide herramientas/telefono.sh para capturar el tema neutro
-        val noticias = if (intent.getBooleanExtra("neutro", false)) NoticiasConNewsletterNuevo else NoticiasDePrueba
+        // Los pide herramientas/telefono.sh para revisar el tema neutro y más newsletters de los que caben
+        val noticias = when {
+            intent.getBooleanExtra("neutro", false) -> NoticiasConNewsletterNuevo
+            intent.getBooleanExtra("muchos", false) -> NoticiasDeOchoNewsletters
+            else -> NoticiasDePrueba
+        }
         setContent { Inicio(noticias, EnEsperaDePrueba) }
     }
 }

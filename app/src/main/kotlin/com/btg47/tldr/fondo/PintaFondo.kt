@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextLayoutResult
@@ -37,16 +38,16 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 private const val VUELTA = (2 * PI).toFloat()
-private const val RADIO = 1200f
-private const val CENTRO_X = 262f
-private const val CENTRO_Y = 1864f
+private const val RADIO = Globo.RADIO
+private const val CENTRO_X = Globo.CENTRO_X
+private const val CENTRO_Y = Globo.CENTRO_Y
 
 /**
  * Dibuja el [Fondo] en las medidas del diseño: quien lo llama ya escaló el lienzo a 384 de ancho.
  * [baja] es lo que sobra o falta de alto respecto a los 832 del diseño; el horizonte sigue al borde de abajo.
  * [arriba] es lo que la barra de estado empuja a la cinta.
  */
-class PintaFondo(private val letras: TextMeasurer) {
+class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? = null) {
     private val camino = Path()
     private val circulo = Path()
     private val cielos = HashMap<Mundo, Brush>()
@@ -65,6 +66,10 @@ class PintaFondo(private val letras: TextMeasurer) {
     private val formaEstela = Path().apply { moveTo(0f, -1f); lineTo(0f, 1f); lineTo(1f, 0f); close() }
     private val formaBarra = Path().apply { moveTo(-3f, 6f); lineTo(-.5f, -6f); lineTo(3f, -6f); lineTo(.5f, 6f); close() }
     private val borde = listOf(Stroke(14f) to .07f, Stroke(6f) to .13f, Stroke(1.6f) to .85f)
+    private val bordeDelGlobo = listOf(Stroke(14f) to .07f, Stroke(6f) to .13f, Stroke(2.8f) to .85f)
+    private val esfera = Brush.radialGradient(
+        .786f to MundoMesa.horizonteAbajo, 1f to MundoMesa.horizonteArriba, center = Offset.Zero, radius = 1f,
+    )
     private val fino = Stroke(1f)
     private val filo = Stroke(2f)
 
@@ -82,6 +87,7 @@ class PintaFondo(private val letras: TextMeasurer) {
         val alto = ALTO + baja
         for (i in fondo.capas.indices) {
             val capa = fondo.capas[i]
+            if (capa.avance < 0) continue
             if (capa.avance >= 1) {
                 escena(capa.mundo, fondo, alto)
                 continue
@@ -96,24 +102,24 @@ class PintaFondo(private val letras: TextMeasurer) {
         }
     }
 
-    /** La ventana de un mazo de la mesa: su horizonte quieto, sin cinta ni ondas. */
+    /** La ventana de una etiqueta a su mundo: el horizonte quieto, sin cinta ni ondas. */
     fun DrawScope.pintaVentana(mundo: Mundo, tiempo: Float) {
         baja = 0f
         par = 0f
         mecida = 0f
-        cieloYHorizonte(mundo, tiempo, ALTO, null)
+        cieloYHorizonte(mundo, tiempo, ALTO)
     }
 
-    /** Las cartas que pasan por delante de los mazos. */
+    /** Las cartas que pasan por delante de las etiquetas. */
     fun DrawScope.pintaDelante(fondo: Fondo, baja: Float) {
         this@PintaFondo.baja = baja
         par = fondo.paralaje
         mecida = fondo.mecidaY
-        for (i in fondo.lluvia.indices) if (fondo.lluvia[i].cerca) meteoro(fondo.lluvia[i], fondo.tiempo)
+        for (i in fondo.lluvia.indices) if (fondo.lluvia[i].cerca) meteoro(fondo.lluvia[i], fondo)
     }
 
     private fun DrawScope.escena(mundo: Mundo, fondo: Fondo, alto: Float) {
-        cieloYHorizonte(mundo, fondo.tiempo, alto, fondo)
+        if (mundo.atmosfera == Atmosfera.Meteoros) mesa(mundo, fondo, alto) else cieloYHorizonte(mundo, fondo.tiempo, alto)
         for (i in fondo.ondas.indices) {
             val o = fondo.ondas[i]
             val s = 1 - (1 - o.avance).pow(3)
@@ -125,16 +131,19 @@ class PintaFondo(private val letras: TextMeasurer) {
         cinta(mundo, fondo)
     }
 
-    private fun DrawScope.cieloYHorizonte(mundo: Mundo, t: Float, alto: Float, fondo: Fondo?) {
+    private fun DrawScope.cielo(mundo: Mundo, alto: Float) {
         val cielo = cielos.getOrPut(mundo) {
             Brush.verticalGradient(0f to Color.Black, .45f to Color.Black, 1f to mundo.horizonteAbajo, startY = 0f, endY = ALTO)
         }
         drawRect(cielo, size = Size(ANCHO, alto))
+    }
+
+    private fun DrawScope.cieloYHorizonte(mundo: Mundo, t: Float, alto: Float) {
+        cielo(mundo, alto)
         when (mundo.atmosfera) {
             Atmosfera.Noche -> estrellasLejanas(mundo, t)
             Atmosfera.Malla -> malla(mundo, t, cerca = false)
-            Atmosfera.Meteoros -> cieloDeLaMesa(fondo, t)
-            Atmosfera.Agua, Atmosfera.Arcos -> Unit
+            else -> Unit
         }
         val sube = sin(t * .23f) * 5
         horizonte(mundo, t * .8f + 2, -34 - sube, alto) { forma -> forma.rellena(mundo.horizonteArriba, .32f) }
@@ -149,11 +158,7 @@ class PintaFondo(private val letras: TextMeasurer) {
             Atmosfera.Agua -> agua(mundo, t)
             Atmosfera.Noche -> estrellas(mundo, t)
             Atmosfera.Malla -> malla(mundo, t, cerca = true)
-            Atmosfera.Arcos -> arcos(mundo, t)
-            Atmosfera.Meteoros -> {
-                arcos(mundo, t)
-                fondo?.golpes?.forEach { golpe(it, t) }
-            }
+            else -> arcos(mundo, t)
         }
     }
 
@@ -363,26 +368,46 @@ class PintaFondo(private val letras: TextMeasurer) {
         }
     }
 
-    // --- Mesa: lluvia de cartas que destellan al chocar con el horizonte ---
+    // --- Mesa: estrellas, la luna y el globo a la izquierda, donde chocan las cartas ---
 
-    private fun DrawScope.cieloDeLaMesa(fondo: Fondo?, t: Float) {
-        for (i in 0 until 54) {
-            val alfa = .2f + .32f * sin(t * 1.2f + i * 2.3f)
-            if (alfa <= 0) continue
-            val z = if (i % 9 != 0) 1.2f else 2.2f
-            drawRect(Color.White, Offset(i * 91.7f % ANCHO + par * .3f, i * 149.3f % 690), Size(z, z), alfa)
+    private fun DrawScope.mesa(mundo: Mundo, fondo: Fondo, alto: Float) {
+        val t = fondo.tiempo
+        val globo = fondo.globo
+        cielo(mundo, alto)
+        luna?.run { espacio(fondo, alto) }
+        for (i in fondo.lluvia.indices) {
+            val carta = fondo.lluvia[i]
+            if (!carta.cerca || !fondo.enMesa) meteoro(carta, fondo)
         }
-        fondo?.lluvia?.forEach { if (!it.cerca || !fondo.enMesa) meteoro(it, t) }
+        luna?.run { pinta(fondo) }
+        val centro = Offset(globo.x, globo.y)
+        drawCircle(mundo.horizonteArriba, globo.radio + 34 + sin(t * .23f) * 5, centro, .32f)
+        withTransform({
+            translate(globo.x, globo.y)
+            scale(globo.radio, globo.radio, Offset.Zero)
+        }) { drawCircle(esfera, 1f, Offset.Zero) }
+        bordeDelGlobo.forEach { (trazo, alfa) -> drawCircle(mundo.luz, globo.radio, centro, alfa, trazo) }
+        val paso = mezcla(13f, 32f, globo.avance)
+        for (i in 1 until 5) {
+            val radio = globo.radio - paso * (i - .5f) - sin(t * .4f + i) * mezcla(1.5f, 5f, globo.avance)
+            drawCircle(mundo.adorno, radio, centro, .6f - i * .1f, ARCO)
+        }
+        for (i in fondo.golpes.indices) golpe(fondo.golpes[i], globo)
     }
 
-    private fun DrawScope.meteoro(m: Meteoro, t: Float) {
+    private fun DrawScope.meteoro(m: Meteoro, fondo: Fondo) {
+        val globo = fondo.globo
+        val t = fondo.tiempo / CALMA_CARTAS
+        val d = globo.lugar(m.x)
+        // Con el globo a la izquierda vienen más de lado
+        val dx = m.dx + (1 - globo.avance) * 210
         val k = m.avance.pow(1.7f)
-        val x = m.x + m.dx * (1 - k) + par
-        val y = altura(m.x, MundoMesa, t) + baja - CAIDA * (1 - k)
+        val x = globo.bordeX(d) + dx * (1 - k) + par
+        val y = globo.bordeY(d) - CAIDA * (1 - k)
         val largo = (40 + 150 * m.avance) * m.tamano
         withTransform({
             translate(x, y)
-            rotate(-atan2(CAIDA, m.dx) * 360 / VUELTA, Offset.Zero)
+            rotate(-atan2(CAIDA, dx) * 360 / VUELTA, Offset.Zero)
             scale(largo, 5.5f * m.tamano, Offset.Zero)
         }) { drawPath(formaEstela, estela, (m.avance * 5).coerceAtMost(1f)) }
         withTransform({
@@ -396,41 +421,38 @@ class PintaFondo(private val letras: TextMeasurer) {
         }
     }
 
-    private fun DrawScope.golpe(g: Golpe, t: Float) {
-        val y = altura(g.x, MundoMesa, t) + baja
+    /** Destello, onda sobre el globo y chispas, en la dirección en que mira el borde. */
+    private fun DrawScope.golpe(g: Golpe, globo: Globo) {
+        val lugar = globo.lugar(g.x)
         val f = 1 - g.avance
         val s = 1 - f.pow(3)
-        val radio = (26 + 70 * s) * g.tamano
         withTransform({
-            translate(g.x, y)
-            scale(radio, radio, Offset.Zero)
-        }) { drawCircle(destello, 1f, Offset.Zero, f * f) }
-        val d = 1 - g.avance * 2.6f
-        if (d > 0) {
-            val l = (30 + 34 * (1 - d)) * g.tamano
-            camino.rewind()
-            for (i in 0 until 8) {
-                val q = if (i % 2 == 1) 3f else if (i % 4 != 0) l else l * .62f
-                val a = i * VUELTA / 8
-                if (i == 0) camino.moveTo(g.x + q * cos(a), y + q * sin(a)) else camino.lineTo(g.x + q * cos(a), y + q * sin(a))
+            translate(globo.bordeX(lugar), globo.bordeY(lugar))
+            rotate((globo.giro + lugar) * 360 / VUELTA + 90, Offset.Zero)
+        }) {
+            val radio = (26 + 70 * s) * g.tamano
+            scale(radio, Offset.Zero) { drawCircle(destello, 1f, Offset.Zero, f * f) }
+            val d = 1 - g.avance * 2.6f
+            if (d > 0) {
+                val l = (30 + 34 * (1 - d)) * g.tamano
+                camino.rewind()
+                for (i in 0 until 8) {
+                    val q = if (i % 2 == 1) 3f else if (i % 4 != 0) l else l * .62f
+                    val a = i * VUELTA / 8
+                    if (i == 0) camino.moveTo(q * cos(a), q * sin(a)) else camino.lineTo(q * cos(a), q * sin(a))
+                }
+                camino.close()
+                drawPath(camino, Color.White, d)
             }
-            camino.close()
-            drawPath(camino, Color.White, d)
-        }
-        val rx = 104 * s * g.tamano
-        val ry = 17 * s * g.tamano
-        val centro = Offset(g.x, y + 3)
-        rotate((g.x - CENTRO_X) / 1300 * 360 / VUELTA, centro) {
-            drawOval(Color.White, centro - Offset(rx, ry), Size(rx * 2, ry * 2), f * .75f, Stroke(.6f + 2.4f * f))
-        }
-        for (i in 0 until 7) {
-            val a = -VUELTA / 4 + (i - 3) * .36f + sin(g.giro + i) * .15f
-            val v = (46 + 18 * sin(i * 2 + g.giro)) * s * g.tamano
-            val z = 2.6f * f
-            drawRect(
-                Color.White,
-                Offset(g.x + v * cos(a) - z / 2, y + v * sin(a) + 34 * g.avance * g.avance - z / 2), Size(z, z), f,
-            )
+            val rx = 104 * s * g.tamano
+            val ry = 17 * s * g.tamano
+            drawOval(Color.White, Offset(-rx, 3 - ry), Size(rx * 2, ry * 2), f * .75f, Stroke(.6f + 2.4f * f))
+            for (i in 0 until 7) {
+                val a = -VUELTA / 4 + (i - 3) * .36f + sin(g.giro + i) * .15f
+                val v = (46 + 18 * sin(i * 2 + g.giro)) * s * g.tamano
+                val z = 2.6f * f
+                drawRect(Color.White, Offset(v * cos(a) - z / 2, v * sin(a) + 34 * g.avance * g.avance - z / 2), Size(z, z), f)
+            }
         }
     }
 
@@ -438,6 +460,9 @@ class PintaFondo(private val letras: TextMeasurer) {
         /** La cinta es parte del dibujo: se mide en unidades del diseño y no crece con la letra del teléfono. */
         val UNIDAD = Density(1f, 1f)
         const val CAIDA = 640f
+
+        /** Cuánto más despacio giran las cartas que en el prototipo original: caen igual de lento. */
+        const val CALMA_CARTAS = 1.9f
 
         /** Las estrellas de Dev van más lento que en el prototipo: así se sienten bien en el teléfono. */
         const val CALMA_ESTRELLAS = .6f

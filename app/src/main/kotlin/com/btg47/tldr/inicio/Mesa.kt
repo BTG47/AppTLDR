@@ -1,13 +1,14 @@
 package com.btg47.tldr.inicio
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -17,86 +18,157 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.verticalScrollAxisRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.btg47.tldr.fondo.PintaFondo
 import com.btg47.tldr.fondo.mezcla
+import com.btg47.tldr.fondo.tramo
 import com.btg47.tldr.fondo.vaiven
 import com.btg47.tldr.revision.Newsletter
 import com.btg47.tldr.ui.Colores
-import com.btg47.tldr.ui.FormaMazo
 import com.btg47.tldr.ui.FormaPlaca
 import com.btg47.tldr.ui.Icono
 import com.btg47.tldr.ui.Iconos
 import com.btg47.tldr.ui.cuerpo
-import com.btg47.tldr.ui.fijo
 import com.btg47.tldr.ui.mundo
 import com.btg47.tldr.ui.poligono
-import com.btg47.tldr.ui.sinAire
 import com.btg47.tldr.ui.titular
+import kotlin.math.roundToInt
 
 /** Lo que dice el acceso a En espera: cuántas hay y cuántas caducan en 1 día, con el newsletter de la más urgente. */
 class ResumenEnEspera(val total: Int, val caducanEnUnDia: Int, val urgente: Newsletter)
 
-private val hoja = floatArrayOf(0f, .05f, 1f, 0f, .99f, .96f, .01f, 1f)
-private const val ALTO_MAZO = 132
-private const val ENTRE_MAZOS = 18
-
-/** Un mazo por newsletter para elegir por dónde empezar. */
+/** Lo que se toca de la mesa: el llavero, el globo y el encabezado. Las etiquetas las dibuja [Etiquetas], por encima. */
 @Composable
-internal fun Mesa(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
-    val visible by remember(estado) {
-        derivedStateOf { estado.cuadro; estado.abierto == null || estado.mazos.values.any { it.presencia > .02f } }
-    }
+internal fun Mesa(estado: EstadoInicio, medidas: Medidas) {
     // Sigue compuesta aunque no se vea, para que regresar no cueste un cuadro
-    Box(
-        Modifier.offset(20.dp, medidas.mesa).width(medidas.tarjetaAncho)
-            .graphicsLayer { alpha = if (visible) 1f else 0f }
-            .then(if (estado.abierto == null) Modifier else Modifier.clearAndSetSemantics {}),
+    Box(Modifier.fillMaxSize().then(if (estado.abierto == null) Modifier else Modifier.clearAndSetSemantics {})) {
+        Box(Modifier.fillMaxSize().gestoDeLlavero(estado, medidas))
+        Encabezado(estado, Modifier.offset(20.dp, medidas.mesa).width(medidas.tarjetaAncho))
+        Accesos(estado, medidas)
+    }
+}
+
+/** Dónde está cada etiqueta para el lector de pantalla y el teclado. El dedo se atiende en [gestoDeLlavero]. */
+@Composable
+private fun Accesos(estado: EstadoInicio, medidas: Medidas) {
+    val llavero = estado.llavero
+    val density = LocalDensity.current.density
+    val gira = if (llavero.tope == 0f) Modifier else Modifier.semantics {
+        verticalScrollAxisRange = ScrollAxisRange({ -llavero.rollo }, { llavero.tope })
+        scrollBy { _, y ->
+            estado.gira((llavero.rollo - y / density / medidas.escala).coerceIn(-llavero.tope, 0f))
+            estado.sueltaGiro(0f)
+            true
+        }
+    }
+    Box(Modifier.fillMaxSize().then(gira)) {
+        llavero.etiquetas.forEach { etiqueta ->
+            val quedan = etiqueta.porVer
+            val abre = { estado.abre(etiqueta.newsletter) }
+            Box(
+                Modifier
+                    .offset {
+                        val unidad = medidas.escala * density
+                        IntOffset(
+                            ((llavero.reposoX(etiqueta) - LARGO / 2) * unidad).roundToInt(),
+                            ((llavero.reposoY(etiqueta) - llavero.altoEtiqueta / 2) * unidad).roundToInt(),
+                        )
+                    }
+                    .size((LARGO * medidas.escala).dp, (llavero.altoEtiqueta * medidas.escala).dp)
+                    .semantics {
+                        contentDescription = "${etiqueta.newsletter.nombre}, ${if (quedan > 0) "$quedan por ver" else "listo"}"
+                        role = Role.Button
+                        if (quedan > 0) onClick { abre(); true } else disabled()
+                    }
+                    .onFocusChanged {
+                        if (it.isFocused) {
+                            llavero.aLaVista(etiqueta)
+                            estado.enfoca(etiqueta)
+                        } else if (llavero.enfocada === etiqueta) estado.enfoca(null)
+                    }
+                    .onKeyEvent {
+                        val entra = it.key == Key.Enter || it.key == Key.DirectionCenter || it.key == Key.Spacebar
+                        if (entra && it.type == KeyEventType.KeyUp) abre()
+                        entra
+                    }
+                    .focusable(enabled = estado.abierto == null),
+            )
+        }
+    }
+}
+
+/** Las etiquetas del llavero. Van sobre las tarjetas: la elegida cubre la suya y se abre para descubrirla. */
+@Composable
+internal fun Etiquetas(estado: EstadoInicio, medidas: Medidas) {
+    val letras = rememberTextMeasurer()
+    val ventanas = estado.llavero.etiquetas.map { key(it.indice) { rememberGraphicsLayer() } }
+    val pinta = remember(letras, estado) { PintaLlavero(letras, ventanas) }
+    // Si no caben todas, se desvanecen al acercarse al encabezado y al pie
+    val orilla = remember(medidas) {
+        val u = medidas.escala
+        Brush.verticalGradient(
+            0f to Color.Transparent, 28 / 562f to Color.Black, 508 / 562f to Color.Black, 1f to Color.Transparent,
+            startY = 132 * u, endY = 694 * u,
+        )
+    }
+    Canvas(
+        Modifier.fillMaxSize().graphicsLayer {
+            estado.cuadro
+            val corta = estado.llavero.tope > 0 && estado.llavero.enMesa
+            compositingStrategy = if (corta) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        },
     ) {
-        Encabezado(estado)
-        estado.revision.newsletters.forEachIndexed { i, newsletter ->
-            val arriba = 54 + i * (ALTO_MAZO + ENTRE_MAZOS)
-            MazoEnMesa(estado, newsletter, i, Modifier.offset(y = arriba.dp).fillMaxWidth().height(ALTO_MAZO.dp)) {
-                val centro = medidas.mesa + (arriba + ALTO_MAZO / 2).dp
-                estado.abre(
-                    newsletter, toque.x, toque.y,
-                    desde = (centro - medidas.tarjetaArriba - medidas.tarjetaAlto / 2).value,
-                )
-            }
+        estado.cuadro
+        if (estado.llavero.abierto) return@Canvas
+        enUnidades(medidas) { with(pinta) { pinta(estado.llavero, estado.fondo, medidas.escala * density) } }
+        if (estado.llavero.tope > 0 && estado.llavero.enMesa) {
+            scale(density, Offset.Zero) { drawRect(orilla, size = size, blendMode = BlendMode.DstIn) }
         }
     }
 }
 
 @Composable
-private fun Encabezado(estado: EstadoInicio) {
+private fun Encabezado(estado: EstadoInicio, modifier: Modifier) {
     Row(
-        Modifier.fillMaxWidth().height(44.dp).graphicsLayer {
+        modifier.height(44.dp).graphicsLayer {
             estado.cuadro
-            alpha = estado.mazos.values.minOfOrNull { it.presencia } ?: 1f
+            alpha = 1 - tramo(estado.llavero.avance, 0f, .2f)
         },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -112,78 +184,6 @@ private fun IconoDeMesa(icono: ImageVector, descripcion: String, modifier: Modif
     Box(modifier.size(44.dp, 48.dp).semantics { contentDescription = descripcion }, Alignment.Center) {
         Icono(icono, Colores.Icono, 22.dp)
     }
-}
-
-/** Carta horizontal sobre dos hojas ladeadas; la cara es una ventana a su mundo. */
-@Composable
-private fun MazoEnMesa(estado: EstadoInicio, newsletter: Newsletter, indice: Int, modifier: Modifier, alTocar: () -> Unit) {
-    val mundo = newsletter.mundo
-    val quedan = estado.revision.mazo(newsletter).size
-    val vivo = estado.mazos.getValue(newsletter)
-    val forma = remember { Path() }
-    val abre = estado.abierto == null && quedan > 0
-    Box(
-        modifier
-            .graphicsLayer {
-                estado.cuadro
-                rotationZ = if (indice % 2 == 0) -1.2f else 1.1f
-                alpha = vivo.presencia * if (quedan > 0) 1f else .45f
-                scaleX = 1 + .06f * vivo.acerca.valor
-                scaleY = scaleX
-                translationX = vivo.fuera.valor * (if (indice % 2 == 0) -420 else 420) * density
-            }
-            .boton("${newsletter.nombre}, $quedan por ver", alTocar, abre, encoge = .965f)
-            .drawBehind {
-                estado.cuadro
-                val t = estado.fondo.tiempo
-                hojaLadeada(forma, Colores.Hoja, 2.6f, 7f, vaiven(t + indice, 8f))
-                hojaLadeada(forma, mundo.acento, -1.4f, 5f, vaiven(t + indice, 6f))
-            },
-    ) {
-        // El mazo ya se anuncia completo con su descripción
-        Box(
-            Modifier.fillMaxSize().clearAndSetSemantics {}
-                .graphicsLayer { clip = true; shape = FormaMazo }.background(Color.Black),
-        ) {
-            Ventana(estado, newsletter, indice)
-            val densidad = LocalDensity.current
-            val nombre = titular(densidad.fijo(84f), .8f).copy(letterSpacing = (-.02).em)
-            BasicText(
-                newsletter.nombre,
-                Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 16.dp).sinAire(nombre),
-                nombre, maxLines = 1, softWrap = false,
-            )
-            BasicText(
-                if (quedan > 0) "$quedan" else "Listo",
-                Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 18.dp), titular(densidad.fijo(34f)),
-            )
-        }
-    }
-}
-
-private fun DrawScope.hojaLadeada(forma: Path, color: Color, giro: Float, baja: Float, t: Float) {
-    forma.poligono(Rect(Offset.Zero, size), hoja)
-    val caida = (baja + 2 * t) * density
-    withTransform({
-        translate(top = caida)
-        rotate(giro * mezcla(1f, .35f, t))
-    }) { drawPath(forma, color) }
-}
-
-@Composable
-private fun Ventana(estado: EstadoInicio, newsletter: Newsletter, indice: Int) {
-    val letras = rememberTextMeasurer()
-    val pinta = remember(letras) { PintaFondo(letras) }
-    val cuantos = estado.revision.newsletters.size
-    // Cada ventana se repinta por turnos: a su tamaño no se nota y ahorra dos de cada tres
-    val turno by remember(estado, indice) { derivedStateOf { (estado.cuadro + indice) / cuantos } }
-    Box(Modifier.fillMaxSize().graphicsLayer().drawBehind {
-        turno
-        val unidad = size.width / 344f
-        scale(unidad, Offset.Zero) {
-            translate(top = -640f) { with(pinta) { pintaVentana(newsletter.mundo, estado.fondo.tiempo + indice * 9) } }
-        }
-    })
 }
 
 @Composable

@@ -6,9 +6,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -16,7 +18,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -340,5 +344,171 @@ class InicioTest {
         }
         assertEquals(reposo.value, izquierdaDe("Delta").value, .5f)
         compose.onAllNodesWithText("1 por ver").assertCountEquals(0)
+    }
+
+    // --- El llavero ---
+
+    private fun centro(descripcion: String) =
+        compose.onNodeWithContentDescription(descripcion).getUnclippedBoundsInRoot().let { DpOffset((it.left + it.right) / 2, (it.top + it.bottom) / 2) }
+
+    private fun TouchInjectionScope.en(lugar: DpOffset) = Offset(lugar.x.toPx(), lugar.y.toPx())
+
+    private fun enLaMesa() {
+        compose.onNodeWithText("¿Por dónde empiezas?").assertIsDisplayed()
+        compose.onAllNodesWithText("Alfa").assertCountEquals(0)
+        compose.onAllNodesWithText("Delta").assertCountEquals(0)
+    }
+
+    @Test
+    fun `una etiqueta presionada no abre hasta soltarla`() {
+        muestra()
+        val enAI = centro("AI, 3 por ver")
+        dedo { down(en(enAI)) }
+        pasan(800)
+        enLaMesa()
+        dedo { up() }
+        pasan(1500)
+        quedan(3, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `sin soltar se puede pasar a otra etiqueta y se abre la última`() {
+        muestra()
+        val enAI = centro("AI, 3 por ver")
+        val enDev = centro("Dev, 1 por ver")
+        dedo { down(en(enAI)); advanceEventTime(250) }
+        pasan(250)
+        dedo { moveTo(en(enDev)) }
+        pasan(400)
+        enLaMesa()
+        assertEquals("cambiar de etiqueta se siente", 1, vibraciones)
+        dedo { up() }
+        pasan(1500)
+        quedan(1, enFrente = "Delta")
+    }
+
+    @Test
+    fun `soltar fuera de las etiquetas cancela y la mesa se puede volver a usar`() {
+        muestra()
+        val enAI = centro("AI, 3 por ver")
+        dedo { down(en(enAI)); advanceEventTime(250) }
+        pasan(250)
+        dedo { moveTo(Offset(200.dp.toPx(), 660.dp.toPx())); up() }
+        pasan(1500)
+        enLaMesa()
+        dedo { down(en(enAI)); cancel() }
+        pasan(1500)
+        enLaMesa()
+        abreAI()
+        quedan(3, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `un mazo que va de regreso se puede volver a abrir a medio camino`() {
+        muestra()
+        abreAI()
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(200)
+        // La etiqueta todavía ocupa el lugar de la tarjeta
+        dedo { down(Offset(190.dp.toPx(), 420.dp.toPx())); up() }
+        pasan(1500)
+        quedan(3, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `una etiqueta que se toca mientras otra regresa se abre al terminar`() {
+        muestra()
+        val enDev = centro("Dev, 1 por ver")
+        abreAI()
+        compose.onNodeWithText("Inicio").performClick()
+        // Casi llega: Dev ya se ve, a un paso de su lugar
+        pasan(760)
+        dedo { down(en(enDev)); up() }
+        pasan(2000)
+        quedan(1, enFrente = "Delta")
+    }
+
+    @Test
+    fun `la tarjeta no responde al dedo hasta que su etiqueta llega a su lugar`() {
+        muestra()
+        compose.onNodeWithContentDescription("AI, 3 por ver").performClick()
+        pasan(150)
+        dedo { baja(); mueve(170); detente(); up() }
+        pasan(1500)
+        quedan(3, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `un mazo terminado dice Listo y no se abre`() {
+        muestra()
+        abreAI()
+        acabaAI()
+        pasan(1500)
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(1500)
+        compose.onNodeWithContentDescription("AI, listo").assertIsNotEnabled()
+        val enAI = centro("AI, listo")
+        dedo { down(en(enAI)); up() }
+        pasan(1500)
+        enLaMesa()
+    }
+
+    @Test
+    fun `las etiquetas se abren sin gestos`() {
+        muestra()
+        compose.onNodeWithContentDescription("Dev, 1 por ver").performSemanticsAction(SemanticsActions.OnClick)
+        pasan(1500)
+        quedan(1, enFrente = "Delta")
+    }
+
+    private val ocho = (1..8).map { Newsletter("n$it", "N$it") }.let { todos ->
+        Revision(todos, todos.mapIndexed { i, suyo -> noticia(i, suyo, "Titular ${i + 1}") })
+    }
+
+    @Test
+    fun `con más de cinco se gira el globo y la última se alcanza`() {
+        muestra(ocho)
+        assertTrue("la octava ya se veía", centro("N8, 1 por ver").y > 832.dp)
+        repeat(2) {
+            dedo { down(Offset(200.dp.toPx(), 500.dp.toPx())); mueve(0, -300, pasos = 6, cada = 8); up() }
+            pasan(1500)
+            enLaMesa()
+        }
+        val enN8 = centro("N8, 1 por ver")
+        assertEquals(402f + 2 * 92, enN8.y.value, 30f)
+        dedo { down(en(enN8)); up() }
+        pasan(1500)
+        quedan(1, enFrente = "Titular 8")
+    }
+
+    @Test
+    fun `el globo no se gira de más y regresa con resorte`() {
+        muestra(ocho)
+        val antes = centro("N1, 1 por ver").y.value
+        dedo { down(Offset(200.dp.toPx(), 300.dp.toPx())); mueve(0, 200, pasos = 6, cada = 8) }
+        pasan(32)
+        assertTrue(centro("N1, 1 por ver").y.value - antes in 20f..90f)
+        dedo { detente(); up() }
+        pasan(1500)
+        assertEquals(antes, centro("N1, 1 por ver").y.value, 1f)
+    }
+
+    @Test
+    fun `sin animaciones enfocar y regresar también cambian al momento`() {
+        Settings.Global.putFloat(
+            ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE, 0f,
+        )
+        muestra()
+        val enDev = centro("Dev, 1 por ver")
+        dedo { down(en(centro("AI, 3 por ver"))); advanceEventTime(250); moveTo(en(enDev)); up() }
+        pasan(32)
+        compose.onNodeWithText("Delta").assertIsDisplayed()
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(32)
+        enLaMesa()
+        compose.onNodeWithContentDescription("AI, 3 por ver").performClick()
+        pasan(32)
+        compose.onNodeWithText("Alfa").assertIsDisplayed()
     }
 }

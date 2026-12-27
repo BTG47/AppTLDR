@@ -88,7 +88,7 @@ internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, lugar: Int) {
             .graphicsLayer {
                 estado.cuadro
                 val hundida = 1 - tarjeta.alzada.valor
-                alpha = if (lugar == 2) 0f else 1f
+                alpha = if (lugar == 2 || !estado.tarjetaALaVista) 0f else 1f
                 translationX = tarjeta.x * density
                 translationY = (tarjeta.y + hundida * 12) * density
                 val porRepartir = if (tarjeta.repartida && tarjeta.y > 0) tarjeta.y / FUERA_ABAJO * 7 else 0f
@@ -104,9 +104,7 @@ internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, lugar: Int) {
         )
         Filo(estado, mundo)
         Column(Modifier.fillMaxSize().graphicsLayer().clip(FormaTarjeta).background(Colores.Tarjeta)) {
-            // Con letra grande, la imagen cede lugar al texto
-            val alto = (188 / LocalDensity.current.fontScale.coerceAtLeast(1f)).dp
-            val altoImagen by animateDpAsState(if (tarjeta.abierta) 84.dp else alto, tween(340), label = "imagen")
+            val altoImagen by animateDpAsState(if (tarjeta.abierta) 84.dp else estado.llavero.medidas.imagen, tween(340), label = "imagen")
             ImagenDeNoticia(tarjeta, estado, mundo, Modifier.fillMaxWidth().height(altoImagen))
             Texto(tarjeta, estado, mundo, Modifier.weight(1f))
             LetraContenida { Acciones(tarjeta.noticia, mundo, alFrente) { estado.decide(tarjeta, it) } }

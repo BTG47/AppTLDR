@@ -6,7 +6,7 @@ import kotlin.math.exp
 import kotlin.math.min
 import kotlin.random.Random
 
-/** Un mundo que se abre en círculo desde ([x], [y]). [avance] va de 0 a 1. */
+/** Un mundo que se abre en círculo desde ([x], [y]). [avance] va de 0 a 1; por debajo de 0 todavía espera su turno. */
 class Capa(val mundo: Mundo, val x: Float, val y: Float, var avance: Float)
 
 class Onda(val x: Float, val y: Float) {
@@ -14,9 +14,8 @@ class Onda(val x: Float, val y: Float) {
 }
 
 /** Carta que cae sobre la mesa como estrella fugaz. */
-class Meteoro(val x: Float, val cerca: Boolean, azar: Float) {
-    var avance = 0f
-    val duracion = 1.05f + azar * .5f
+class Meteoro(val x: Float, val cerca: Boolean, azar: Float, var avance: Float) {
+    val duracion = 2f + azar * .9f
     val dx = 150 + azar * 90
     val tamano = .85f + azar * .5f
     val giro = azar * 6
@@ -24,6 +23,11 @@ class Meteoro(val x: Float, val cerca: Boolean, azar: Float) {
 
 class Golpe(val x: Float, val tamano: Float, val giro: Float) {
     var avance = 0f
+}
+
+/** El océano de un mazo dentro de la luna. [nivel] va de 0, vacío, a 1. */
+class Marea(val nivel: Resorte) {
+    var mundo: Mundo = MundoMesa
 }
 
 /**
@@ -38,6 +42,20 @@ class Fondo {
     val lluvia = mutableListOf<Meteoro>()
     val golpes = mutableListOf<Golpe>()
 
+    /** El aro del llavero, donde chocan las cartas. */
+    val globo = Globo()
+    var mareas: List<Marea> = emptyList()
+
+    /** Altura del centro de la luna en la mesa. */
+    var alturaLuna = 398f
+
+    /** Hacia qué etiqueta mira la mesa y cuánto se ha girado el globo: la luna y las estrellas se corren con ellos. */
+    var camara = 0f
+    var rollo = 0f
+
+    /** Una carta chocó con el globo; recibe su tamaño. */
+    var alChocar: (Float) -> Unit = {}
+
     /** Cuánto ha corrido la cinta. Avanza siempre y acelera con cada decisión. */
     var cinta = 0f
         private set
@@ -50,15 +68,18 @@ class Fondo {
     val mecidaY get() = vaivenY.valor
     val paralaje get() = arrastre + vaivenX.valor
 
-    /** En la mesa, unas cartas pasan por delante de los mazos; fuera de ella, todas van al fondo. */
+    /** En la mesa, unas cartas pasan por delante de las etiquetas; fuera de ella, todas van al fondo. */
     var enMesa = true
         private set
     private var faltaParaCaer = .4f
     private var caidas = 0
 
-    fun abre(mundo: Mundo, x: Float, y: Float, inmediato: Boolean) {
-        if (inmediato) capas.clear()
-        capas += Capa(mundo, x, y, if (inmediato) 1f else 0f)
+    /** [espera]: segundos antes de que el círculo empiece. */
+    fun abre(mundo: Mundo, x: Float, y: Float, inmediato: Boolean, espera: Float = 0f) {
+        // Un mundo que todavía no asomaba ya no se abre
+        if (inmediato) capas.clear() else capas.removeAll { it.avance < 0 }
+        if (capas.size == 1 && capas[0].mundo === mundo) return
+        capas += Capa(mundo, x, y, if (inmediato) 1f else -espera / ABRIR)
     }
 
     /** Una decisión empuja el fondo hacia donde salió la tarjeta. [dx]: 1 derecha, -1 izquierda, 0 arriba. */
@@ -69,8 +90,9 @@ class Fondo {
         ondas += if (dx == 0) Onda(ANCHO / 2, 640f) else Onda(if (dx > 0) ANCHO else 0f, 520f)
     }
 
-    fun cae(x: Float) {
-        if (lluvia.size < 7) lluvia += Meteoro(x, cerca = ++caidas % 3 == 0, Random.nextFloat())
+    /** [x]: a qué altura del globo choca, de 24 a 364. [avance]: cuánto lleva ya recorrido. */
+    fun cae(x: Float, avance: Float = 0f) {
+        if (lluvia.size < 7) lluvia += Meteoro(x, cerca = ++caidas % 3 == 0, Random.nextFloat(), avance)
     }
 
     /** [arrastreTarjeta]: cuánto se ha movido la tarjeta de enfrente; el fondo la sigue apenas. */
@@ -83,7 +105,7 @@ class Fondo {
         cinta += (22 + prisa) * dt
         arrastre += (arrastreTarjeta * .07f - arrastre) * min(1f, dt * 9)
         ondas.removeAll { it.avance += dt / .6f; it.avance >= 1 }
-        capas.forEach { it.avance = min(1f, it.avance + dt / .55f) }
+        capas.forEach { it.avance = min(1f, it.avance + dt / ABRIR) }
         val completa = capas.indexOfLast { it.avance >= 1 }
         repeat(completa) { capas.removeAt(0) }
         if (enMesa) llueve(dt)
@@ -93,6 +115,7 @@ class Fondo {
             if (choca) {
                 golpes += Golpe(it.x, it.tamano, it.giro)
                 vaivenY.velocidad -= 16 * it.tamano
+                alChocar(it.tamano)
             }
             choca
         }
@@ -102,7 +125,7 @@ class Fondo {
     private fun llueve(dt: Float) {
         faltaParaCaer -= dt
         if (faltaParaCaer < 0) {
-            faltaParaCaer = .55f + Random.nextFloat() * .9f
+            faltaParaCaer = .85f + Random.nextFloat() * 1.4f
             cae(24 + Random.nextFloat() * 340)
         }
     }
@@ -121,6 +144,9 @@ class Fondo {
     }
 
     companion object {
+        /** Lo que tarda un mundo en abrirse, en segundos. */
+        private const val ABRIR = .55f
+
         const val ANCHO = 384f
         const val ALTO = 832f
 

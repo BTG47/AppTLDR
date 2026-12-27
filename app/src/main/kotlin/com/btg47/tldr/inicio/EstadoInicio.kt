@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.btg47.tldr.fondo.Fondo
 import com.btg47.tldr.fondo.Fondo.Companion.ANCHO
-import com.btg47.tldr.fondo.Resorte
+import com.btg47.tldr.fondo.Globo
 import com.btg47.tldr.revision.Decision
 import com.btg47.tldr.revision.Newsletter
 import com.btg47.tldr.revision.Revision
@@ -22,17 +22,12 @@ import kotlin.math.min
 /** Al proyectar más de esto, en dp, la tarjeta se decide. */
 const val PUNTO = 110f
 
+/** Al abrir desde la mesa, el mundo espera a que el globo ruede con su luna llena. */
+private const val ESPERA_MUNDO = .34f
 private const val ESPERA_REPARTO = .78f
 private const val ENTRE_TARJETAS = .04f
 private const val DURA_RELEVO = 1.35f
 internal const val FUERA_ABAJO = 760f
-
-/** Un mazo de la mesa al abrirse otro ([fuera]: sale por un lado) o él mismo ([acerca]: crece y se desvanece). */
-class MazoVivo {
-    val fuera = Resorte(rigidez = 330f, amortiguacion = 34f)
-    val acerca = Resorte(rigidez = 330f, amortiguacion = 34f)
-    val presencia get() = ((1 - fuera.valor) * (1 - acerca.valor)).coerceIn(0f, 1f)
-}
 
 /**
  * Lo que pasa en Inicio: la mesa, el mazo abierto y sus tarjetas en movimiento.
@@ -60,7 +55,13 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         private set
     private var porRepartir = false
 
-    val mazos = inicial.newsletters.associateWith { MazoVivo() }
+    val llavero = Llavero(inicial.newsletters, fondo)
+
+    /** La tarjeta que se quedó en su lugar al regresar, hasta que su etiqueta la cubre. */
+    private var cubierta: TarjetaViva? = null
+
+    /** Mazo que se tocó mientras otro regresaba a la mesa: se abre al llegar. */
+    private var pendiente: Newsletter? = null
 
     /** El último mazo abierto: sus colores siguen en las cuñas mientras se van. */
     var elegido by mutableStateOf<Newsletter?>(null)
@@ -86,42 +87,88 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
             if (valor) aquieta()
         }
 
+    init {
+        cuentaPorVer()
+        if (quieto) aquieta()
+    }
+
+    /** La tarjeta de enfrente existe desde que se toca su etiqueta, pero solo se ve cuando esta ya llegó a su lugar. */
+    val tarjetaALaVista get() = llavero.avance >= CUBRE
+
+    /** Las tarjetas y las etiquetas ocupan el mismo lugar en cualquier pantalla. */
+    fun acomoda(medidas: Medidas) {
+        llavero.medidas = medidas
+        llavero.coloca()
+    }
+
+    private fun cuentaPorVer() = llavero.etiquetas.forEach { it.porVer = revision.mazo(it.newsletter).size }
+
     fun cuna(decision: Decision) = cunas[decision.ordinal]
 
     // --- Cambiar de mazo ---
 
-    /** [x], [y]: dónde se tocó, en las medidas del diseño. [desde]: altura del mazo respecto a la tarjeta en reposo. */
-    fun abre(newsletter: Newsletter, x: Float, y: Float, desde: Float) {
+    /** Abre un mazo desde su etiqueta. También a medio regreso: si es otro, espera a que el primero llegue a la mesa. */
+    fun abre(newsletter: Newsletter) {
         if (abierto != null || revision.mazo(newsletter).isEmpty()) return
-        entra(newsletter, x, y)
-        mano.first().run {
-            this.y = desde
-            alzada.fija(0f)
-            entrada = 0f
+        if (llavero.elegida != null && llavero.elegida?.newsletter != newsletter) {
+            pendiente = newsletter
+            return
+        }
+        pendiente = null
+        llavero.abre(newsletter)
+        val sigueAhi = cubierta
+        cubierta = null
+        entra(newsletter, ANCHO / 2, Globo.CENTRO_Y - Globo.RADIO + 26 + llavero.medidas.bajaFondo, espera = ESPERA_MUNDO)
+        if (sigueAhi != null) {
+            salientes -= sigueAhi
+            mano[0] = sigueAhi
+        } else {
+            mano.first().entrada = 0f
         }
         asienta()
     }
 
+    /** [x], [y]: dónde se tocó, en las medidas del fondo: de ahí sale el círculo. */
     fun regresa(x: Float, y: Float) {
         if (abierto == null) return
         saltaRelevo()
         abierto = null
         tomada = null
         pasoElPunto = false
+        cuentaPorVer()
         fondo.abre(MundoMesa, x, y, quieto)
-        mano.take(2).asReversed().forEach {
-            it.vx = 0f
-            it.lanza(Salida.Abajo)
+        // La etiqueta vuelve a cubrir la tarjeta; si todavía no se veía, no hay qué cubrir
+        mano.firstOrNull()?.takeIf { tarjetaALaVista && !(it.repartida && it.y > 1) }?.let {
+            cubierta = it
             salientes += it
         }
         mano.clear()
+        llavero.cierra()
         asienta()
     }
 
-    private fun entra(newsletter: Newsletter, x: Float, y: Float) {
+    /** El dedo pasa por las etiquetas: [vibracion] solo al cambiar de una a otra sin soltar. */
+    fun enfoca(etiqueta: Etiqueta?, vibracion: Boolean = false) {
+        if (etiqueta === llavero.enfocada) return
+        llavero.enfoca(etiqueta)
+        if (vibracion && etiqueta != null) vibra()
+        asienta()
+    }
+
+    fun gira(hasta: Float) {
+        llavero.gira(hasta)
+        asienta()
+    }
+
+    fun sueltaGiro(velocidad: Float) {
+        llavero.sueltaGiro(velocidad)
+        asienta()
+    }
+
+    private fun entra(newsletter: Newsletter, x: Float, y: Float, espera: Float = 0f) {
         abierto = newsletter
         elegido = newsletter
-        fondo.abre(newsletter.mundo, x, y, quieto)
+        fondo.abre(newsletter.mundo, x, y, quieto, espera)
         mano.clear()
         completaMano(1)
         faltaReponer = ENTRE_TARJETAS
@@ -131,11 +178,7 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
     private fun releva(newsletter: Newsletter, x: Float) {
         porRepartir = true
         entra(newsletter, x, 420f)
-        // Sin la mesa a la vista, los mazos cambian de lugar sin moverse
-        mazos.forEach { (suyo, mazo) ->
-            mazo.fuera.fija(if (suyo == newsletter) 0f else 1f)
-            mazo.acerca.fija(if (suyo == newsletter) 1f else 0f)
-        }
+        llavero.fijaAbierto(newsletter)
         relevo = newsletter
         tiempoRelevo = 0f
     }
@@ -200,7 +243,7 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
 
     /** Atrapa la tarjeta de enfrente, aunque venga en vuelo. */
     fun toma(): TarjetaViva? {
-        if (porRepartir) return null
+        if (porRepartir || !tarjetaALaVista) return null
         val frente = mano.firstOrNull() ?: return null
         frente.vx = 0f
         frente.vy = 0f
@@ -255,14 +298,20 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         asienta()
     }
 
-    fun tocaHorizonte(x: Float) {
-        if (abierto == null && !quieto) fondo.cae(x)
+    fun tocaGlobo(x: Float, y: Float) {
+        if (!quieto) llavero.tocaGlobo(x, y)
     }
 
     // --- El tiempo ---
 
+    /** Algo que no se mueve cambió: hace falta otro cuadro aunque las animaciones estén desactivadas. */
+    fun repinta() {
+        cuadro++
+    }
+
     fun avanza(dt: Float) {
         repeat(2) { paso(dt / 2) }
+        llavero.coloca()
         cuadro++
     }
 
@@ -283,7 +332,7 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         val frente = mano.firstOrNull()
         for (i in mano.indices) {
             val tarjeta = mano[i]
-            tarjeta.entrada += dt
+            if (tarjetaALaVista) tarjeta.entrada += dt
             if (tarjeta !== tomada && !porRepartir) tarjeta.regresa(dt)
         }
         if (frente != null) {
@@ -292,13 +341,13 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
             val lugar = if (frente.repartida && frente.y > 1) 0f else (max(abs(frente.x), -frente.y) / 170).coerceIn(0f, 1f)
             mano.getOrNull(1)?.alzada?.avanza(lugar, dt, .0004f)
         }
-        salientes.removeAll { it.sale(dt) }
+        cubierta?.regresa(dt)
+        if (!tarjetaALaVista) cubierta = null
+        salientes.removeAll { it !== cubierta && it.sale(dt) }
         avanzaCunas(dt)
-        mazos.forEach { (newsletter, mazo) ->
-            mazo.fuera.avanza(if (abierto == null || newsletter == abierto) 0f else 1f, dt, .001f)
-            mazo.acerca.avanza(if (newsletter == abierto) 1f else 0f, dt, .001f)
-        }
         fondo.avanza(dt, frente?.x ?: 0f, enMesa = abierto == null)
+        llavero.avanza(dt)
+        if (llavero.enMesa) pendiente?.let(::abre)
     }
 
     private fun avanzaCunas(dt: Float) {
@@ -338,11 +387,10 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         }
         cunas.fill(0f)
         pulso = null
-        mazos.forEach { (newsletter, mazo) ->
-            mazo.fuera.fija(if (abierto == null || newsletter == abierto) 0f else 1f)
-            mazo.acerca.fija(if (newsletter == abierto) 1f else 0f)
-        }
+        cubierta = null
         fondo.aquieta()
+        llavero.aquieta()
+        pendiente?.let(::abre)
         cuadro++
     }
 }

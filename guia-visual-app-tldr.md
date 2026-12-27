@@ -4,7 +4,7 @@ Dec 23, 2026 · @Brunote
 
 La app toma el lenguaje visual de Persona 3 Reload y Persona 5 Royal y lo traduce a reglas medibles para Jetpack Compose. Es inspiración: no se usan logos, personajes, íconos ni fuentes de Atlus. Las imágenes de referencia están en `InspiraciónPersona/`, una carpeta local que no se sube a git.
 
-**Estado:** todas las pantallas están aprobadas (2026-12-24, rondas I a M). La mesa se rediseñó como llavero y se aprobó el 2026-12-26; la app en Kotlin todavía tiene la anterior. `prototipos/` es la referencia de movimiento; lo ajustado en el teléfono con la app en Kotlin está anotado aquí y manda sobre el prototipo.
+**Estado:** todas las pantallas están aprobadas (2026-12-24, rondas I a M). La mesa se rediseñó como llavero y se aprobó el 2026-12-26. `prototipos/` es la referencia de movimiento; lo ajustado en el teléfono con la app en Kotlin está anotado aquí y manda sobre el prototipo.
 
 ## Principios
 
@@ -74,8 +74,9 @@ El globo es la argolla de un llavero y los mazos son sus etiquetas. Posiciones s
 - **Unión:** un listón plano en el acento sale por una ranura de la etiqueta y rodea el globo. Debajo, una sombra de 5 dp en un tono más oscuro: #101C96, #8F7208, #7C0415 y #8C8E9A en neutro. El borde del globo se enciende ahí.
 - **Mazo terminado:** etiqueta, listón y océano en gris, y “Listo” en lugar del número.
 - **Enfocar:** al presionar, o al pasar el ratón, la etiqueta crece 17 % con rebote (rigidez 520, amortiguación 25). Saca una sombra dura en el acento, a 11 y 14 dp, y un eco a media tinta. Las demás se oscurecen y se hacen a un lado.
-- **Elegir:** un toque abre. Con el dedo presionado se puede pasar a otra etiqueta; se abre al soltar, y soltar fuera cancela. Con más de cinco, mover el dedo antes de 180 ms gira el globo.
-- **Abrir:** el globo rueda 90° hasta el horizonte (radio de 560 a 1200 dp) y se lleva las demás etiquetas. La elegida sube con él, crece hasta 344 × 540 dp y se abre para mostrar la noticia. Su mundo se abre en círculo desde la base del globo.
+- **Elegir:** un toque abre. Con el dedo presionado se puede pasar a otra etiqueta; se abre al soltar, y soltar fuera cancela. Con más de cinco, mover el dedo antes de 180 ms gira el globo. Pasar de una etiqueta a otra sin soltar da una vibración corta.
+- **Abrir:** el globo rueda 90° hasta el horizonte (radio de 560 a 1200 dp) y se lleva las demás etiquetas. La elegida sube con él, crece hasta 344 × 540 dp y se abre para mostrar la noticia. Su mundo espera 0.34 s, para que se vea rodar el globo con la luna llena, y se abre en círculo desde la base.
+- **Interrumpir:** Inicio regresa a medio camino. Tocar la etiqueta que va de regreso la vuelve a abrir; si se toca otra, se abre en cuanto la primera llega a su lugar.
 - **Luna:** gigante, detrás de las etiquetas, con centro en (280, 398) y radio de 222 dp. En reposo es una imagen fija: gris oscuro, con cráteres y trama de puntos que crecen hacia la luz, arriba a la derecha.
 - **Eclipse:** al enfocar, un disco negro la cubre desde la derecha, su orilla se enciende en el acento y alrededor queda un halo de cuatro hileras de puntos. Al soltar, regresa.
 - **Océano:** sube dentro de la luna hasta el 81 % de su altura, con dos capas de olas y una cresta de 1.8 dp. Al pasar a otra etiqueta, un océano cubre al anterior. Al abrir el mazo sigue lleno, y así lleva a su mundo.
@@ -94,10 +95,11 @@ El globo es la argolla de un llavero y los mazos son sus etiquetas. Posiciones s
 
 La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, menos de 8.3 ms por cuadro. Se mide con `herramientas/telefono.sh mide` en reposo, enfocando cada etiqueta, pasando de una a otra y abriendo un mazo.
 
-- **En reposo casi no se dibuja nada nuevo.** La luna es una sola imagen y las estrellas quietas, otra; cada cuadro solo las mueve y pinta los destellos.
+- **En reposo casi no se dibuja nada nuevo.** La luna es una sola imagen y las estrellas quietas, una llamada de puntos por profundidad; cada cuadro solo las mueve y pinta los destellos.
 - **El océano, el eclipse y el halo solo existen con una etiqueta enfocada** o al abrir un mazo. Cuando se vacía, dejan de calcularse.
-- **Un recorte y un solo océano.** Todo se dibuja dentro de un único recorte circular. Solo durante el cambio entre etiquetas hay dos.
-- **Agrupar.** La malla va en dos trazados (apagada y encendida), y el halo, en una llamada de puntos por hilera. La burbuja y la estrella son formas hechas una vez que se mueven y escalan.
+- **Un recorte y un solo océano.** Todo se dibuja dentro de un único recorte circular; lo que sube se encoge al llegar a la superficie, en lugar de recortarse con la ola. Solo durante el cambio entre etiquetas hay dos.
+- **Agrupar.** La malla va en dos llamadas de líneas (apagada y encendida), y el halo es una imagen que se tiñe. La burbuja y la estrella son formas hechas una vez que se mueven y escalan.
+- **Las etiquetas van en un solo lienzo**, sin recomponer ni medir: su nombre y su número son imágenes, y su mundo se repinta por turnos.
 - **Sin crear objetos por cuadro:** trazados, pinceles y degradados se reutilizan, como en `PintaFondo.kt`.
 - **Con la luna tapada se apaga:** dentro de un mazo o en otra pantalla no se calcula.
 - **Si aun así no alcanza**, se recorta en este orden, sin cambiar el diseño: malla de 25 a 32 dp, halo de cuatro a dos hileras, y olas calculadas cada 12 dp en lugar de 6.
@@ -115,7 +117,7 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 - **Abrir un mazo:** el globo rueda hasta su lugar de siempre y lleva la etiqueta, que se vuelve la tarjeta (0.82 s). Ver “Mesa”.
 - **Relevo al acabar un mazo:** el mundo siguiente se abre en círculo, su nombre cruza en grande con lo que falta por ver y las cartas se reparten desde abajo. Dura 1.35 s y un toque lo salta.
 - **Regresar a la mesa:** lo mismo al revés, y se puede cambiar de idea a medio camino. El círculo sale del botón Inicio.
-- **Vibración:** un toque corto al pasar el punto de confirmación. Sin sonidos.
+- **Vibración:** un toque corto al pasar el punto de confirmación y al cambiar de etiqueta con el dedo presionado. Sin sonidos.
 - **Animaciones desactivadas en Android:** todo cambia sin movimiento.
 
 ## Lista y Guardado
