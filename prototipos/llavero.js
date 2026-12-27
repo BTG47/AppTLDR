@@ -1,9 +1,9 @@
-// Mesa aprobada: un llavero (Wireframes1.png), con ?aro=1. Sin el parámetro, la mesa anterior.
+// Mesa aprobada: un llavero (Wireframes1.png), la que se abre siempre. Con ?aro=0 se ve la anterior.
 // El aro es el globo donde chocan las estrellas y las etiquetas van a la izquierda, unidas a su borde con un listón. Al abrir un mazo, el globo
 // rueda hasta quedar abajo, como en las demás pantallas, y la etiqueta elegida sube con él.
 // Todo sale de un avance p (0 mesa, 1 mazo), así que se puede regresar a medio camino sin saltos.
 // &foco=ai deja una etiqueta enfocada en las capturas; &nl=8 muestra los controles del prototipo.
-if(q.get('aro')){
+if(q.get('aro')!=='0'){
 const G=Math.PI/180,mez=(a,b,k)=>a+(b-a)*k,tramo=(v,a,b)=>lim((v-a)/(b-a),0,1),suave=k=>k*k*(3-2*k),sale=k=>1-(1-k)**3;
 let p=0,meta=0,sel=null,llega=false,fantasma=null,conSuelta=false,foco=null;
 const fuera={v:0,vv:0,meta:0},rollo={v:0,vv:0,dedo:false};

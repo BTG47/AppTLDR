@@ -1,4 +1,4 @@
-/* Mesa aprobada: un llavero enganchado al globo. Solo se usa con ?aro=1 (ver llavero.js) */
+/* Mesa aprobada: un llavero enganchado al globo. Con ?aro=0 no se usa (ver llavero.js) */
 .conAro .monton{display:none}
 .conAro .mazos.sale header{transition:opacity .16s}
 .llavero{inset:0;pointer-events:none;z-index:1}.conAro .delante{z-index:2}
