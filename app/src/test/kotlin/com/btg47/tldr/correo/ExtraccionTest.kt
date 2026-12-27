@@ -145,8 +145,28 @@ class ExtraccionTest {
 
     @Test
     fun `dos noticias en el mismo bloque son error, no una con el resumen de ambas`() {
-        val segunda = """<br><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fexample.com/1/0/0=0"><strong>Otra (1 minute read)</strong></a><br>Texto"""
-        esError(cambia("lag furthest on recalling facts.", "lag furthest on recalling facts.$segunda"))
+        val href = """href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fexample.com/1/0/0=0""""
+        listOf(
+            "<a $href><strong>Otra (1 minute read)</strong></a>",
+            "<strong><a $href>Otra (1 minute read)</a></strong>",
+            "<a $href><b>Otra (1 minute read)</b></a>",
+        ).forEach { esError(cambia("lag furthest on recalling facts.", "lag furthest on recalling facts.<br>$it<br>Texto")) }
+    }
+
+    @Test
+    fun `lo que queda fuera de los bloques conocidos es error y no se pierde`() {
+        val titulo = "<h1><strong>Deep Dives &amp; Analysis</strong></h1>"
+        esError(cambia(titulo, "$titulo<p>Una noticia junto al título</p>"))
+        esError(cambia(titulo, "$titulo</td></tr><tr><td><img src='noticia.png'>"))
+        val tabla = """<table align="center" bgcolor="" border="0""""
+        val seccion = ai23.substringBefore("🧠").lastIndexOf(tabla)
+        esError(ai23.replaceRange(seccion, seccion, "Texto suelto entre dos tablas"))
+    }
+
+    @Test
+    fun `una noticia que empieza como el pie no corta la edición`() {
+        val correo = cambia("Laptop-sized open models match", "Love TLDR? Open models match")
+        assertEquals(16 to 2, extrae("TLDR AI", correo).cuentas())
     }
 
     @Test

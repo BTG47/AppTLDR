@@ -39,7 +39,7 @@ fun extrae(remitente: String, html: String): Edicion {
     val newsletter = remitente.removePrefix("TLDR").trim().ifEmpty { "TLDR" }
     val bloques = Jsoup.parse(html).bloques()
     val inicio = bloques.indexOfFirst { LineaDeEdicion.matches(it.text()) }
-    val fin = bloques.indexOfFirst { it.text().startsWith("Love TLDR?") }
+    val fin = bloques.indexOfFirst { it.text().startsWith("Love TLDR? Tell your friends") }
     if (inicio < 0) falla("Sin línea de edición")
     if (fin < inicio) falla("Sin pie")
 
@@ -49,12 +49,12 @@ fun extrae(remitente: String, html: String): Edicion {
     for (bloque in bloques.subList(inicio + 1, fin)) {
         val texto = bloque.text()
         when {
-            bloque.selectFirst("h1") != null -> {
+            bloque.selectFirst("h1")?.text() == texto -> {
                 seccion = Seccion(emoji ?: falla("Sección sin emoji: $texto"), texto)
                 emoji = null
             }
             emoji != null -> falla("Sección sin título: $emoji")
-            texto.none(Char::isLetterOrDigit) -> emoji = texto
+            texto.isNotEmpty() && texto.none(Char::isLetterOrDigit) -> emoji = texto
             else -> noticias += noticia(bloque, seccion)
         }
     }
@@ -71,21 +71,26 @@ private fun fecha(linea: String) = try {
     falla("Fecha inválida: $linea")
 }
 
-/** Las celdas con texto propio, en orden: cada una es un emoji, el título de una sección o una noticia. */
-private fun Element.bloques() = nodeStream(TextNode::class.java).iterator().asSequence()
-    .filter { it.text().isNotBlank() }
-    .mapNotNull { it.parent()?.closest("td") }
-    .distinct()
-    .toList()
+/**
+ * Las celdas con texto o imagen, en orden: cada una es un emoji, el título de una sección o una noticia. El texto suelto
+ * también sale como bloque, para que se note que no es ninguno de ellos.
+ */
+private fun Element.bloques(): List<Element> {
+    val celdas = nodeStream().iterator().asSequence()
+        .filter { if (it is TextNode) it.text().isNotBlank() else it.normalName() == "img" }
+        .mapNotNull { nodo -> (nodo.parentNode() as? Element)?.let { it.closest("td") ?: it } }
+        .toList()
+    return celdas.filterIndexed { i, celda -> i == 0 || celda !== celdas[i - 1] }
+}
 
 private fun noticia(bloque: Element, seccion: Seccion?): NoticiaExtraida {
     val texto = bloque.text()
-    // El resumen también puede traer links en negrita; con dos títulos, uno se perdería en el resumen del otro
-    val enlace = bloque.select("a:has(strong)").singleOrNull { TituloConEtiqueta.matches(it.text()) }
-    if (enlace == null || !texto.startsWith(enlace.text())) falla("Bloque sin un título reconocible: $texto")
-    val (titulo, etiqueta) = TituloConEtiqueta.matchEntire(enlace.text())!!.destructured
-    enlace.remove()
-    val noticia = NoticiaExtraida(titulo, etiqueta, bloque.parrafos(), destino(enlace.attr("href")), seccion)
+    // El resumen también puede traer links; con dos títulos, uno se perdería en el resumen del otro
+    val link = bloque.select("a").singleOrNull { TituloConEtiqueta.matches(it.text()) }
+    if (link == null || !texto.startsWith(link.text())) falla("Bloque sin un título reconocible: $texto")
+    val (titulo, etiqueta) = TituloConEtiqueta.matchEntire(link.text())!!.destructured
+    link.remove()
+    val noticia = NoticiaExtraida(titulo, etiqueta, bloque.parrafos(), destino(link.attr("href")), seccion)
     if (noticia.resumen.isEmpty()) falla("Noticia sin resumen: $titulo")
     if (seccion == null && !noticia.esPatrocinio) falla("Noticia sin sección: $titulo")
     return noticia

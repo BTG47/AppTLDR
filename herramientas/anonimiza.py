@@ -18,6 +18,8 @@ REGLAS = [
     # Referidos
     (r"(refer\.tldr\.tech(?:/|%2F))[0-9a-f]+", r"\g<1>00000000"),
     (r"(sparklp\.co(?:/|%2F)sub_)[0-9a-f]+", r"\g<1>00000000"),
+    # Direcciones de correo, menos las de TLDR
+    (r"(?<![\w%.+-])[\w.+-]+(@|%40)(?!tldr\.tech|tldrnewsletter\.com)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}", r"alguien\1example.com"),
     # Parámetros de los links: cualquiera puede identificar al suscriptor, menos los utm_*
     (r"((?:%3F|%26|\?|&amp;)(?!utm_)[\w.-]+(?:=|%3D))(?:(?!%26|%23)[^\"&#/\s<])+", r"\g<1>00000000"),
 ]
