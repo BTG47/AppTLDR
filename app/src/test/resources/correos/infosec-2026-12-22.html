@@ -1,0 +1,623 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta name="viewport" content="width=device-width"><meta name="x-apple-disable-message-reformatting"><title>TLDR InfoSec</title><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style type="text/css">
+			:root {
+				color-scheme: light dark; supported-color-schemes: light dark;
+			}
+			
+			*,
+			*:after,
+			*:before {
+				-webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;
+			}
+			
+			* {
+				-ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%;
+			}
+			
+			html,
+			body,
+			.document {
+				width: 100% !important; height: 100% !important; margin: 0; padding: 0;
+			}
+			
+			body {
+				-webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
+			}
+			
+			div[style*="margin: 16px 0"] {
+				margin: 0 !important;
+			}
+			
+			table,
+			td {
+				mso-table-lspace: 0pt; mso-table-rspace: 0pt;
+			}
+			
+			table {
+				border-spacing: 0; border-collapse: collapse; table-layout: fixed; margin: 0 auto;
+			}
+			
+			img {
+				-ms-interpolation-mode: bicubic; max-width: 100%; border: 0;
+			}
+			
+			*[x-apple-data-detectors] {
+				color: inherit !important; text-decoration: none !important;
+			}
+			
+			.x-gmail-data-detectors,
+			.x-gmail-data-detectors *,
+			.aBn {
+				border-bottom: 0 !important; cursor: default !important;
+			}
+			
+			.btn {
+				-webkit-transition: all 200ms ease; transition: all 200ms ease;
+			}
+			
+			.btn:hover {
+				background-color: #f67575; border-color: #f67575;
+			}
+			
+			* {
+				font-family: Arial, Helvetica, sans-serif; font-size: 18px;
+			}
+			
+			@media screen and (max-width: 600px) {
+				.container {
+					width: 100%; margin: auto;
+				}
+				.stack {
+					display: block!important; width: 100%!important; max-width: 100%!important;
+				}
+				.btn {
+					display: block; width: 100%; text-align: center;
+				}
+			}
+			
+			body,
+			p,
+			td,
+			tr,
+			.body,
+			table,
+			h1,
+			h2,
+			h3,
+			h4,
+			h5,
+			h6,
+			div,
+			span {
+				background-color: #FEFEFE !important; color: #010101 !important;
+			}
+			
+			@media (prefers-color-scheme: dark) {
+				body,
+				p,
+				td,
+				tr,
+				.body,
+				table,
+				h1,
+				h2,
+				h3,
+				h4,
+				h5,
+				h6,
+				div,
+				span {
+					background-color: #27292D !important; color: #FEFEFE !important;
+				}
+			}
+			
+			a {
+				color: inherit !important; text-decoration: underline !important;
+			}
+
+		</style><!--[if mso | ie]>
+		<style type="text/css">
+			a {
+				background-color: #FEFEFE !important; color: #010101 !important;
+			}
+			@media (prefers-color-scheme: dark) {
+				a {
+					background-color: #27292D !important; color: #FEFEFE !important;
+				}
+			}
+	 </style>
+			<![endif]--></head><body class="">
+<div style="display: none; max-height: 0px; overflow: hidden;">In March 2023, HMRC learned that a WebLogic server was vulnerable to CVE-2017-10271. It rated the risk acceptable, pending a data center&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;</div>
+<div style="display: none; max-height: 0px; overflow: hidden;">
+<br>
+</div>
+
+<table align="center" class="document"><tbody><tr><td valign="top">
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" class="container" width="600"><tbody><tr class="inner-body"><td>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr class="header"><td bgcolor="" class="container">
+
+<table width="100%"><tbody><tr><td class="container">
+
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" style="margin-top: 0px;" width="100%"><tbody><tr><td style="padding: 0px;">
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;">
+<div style="text-align: center;">
+    <span style="margin-right: 0px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Finfosec%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank"><span>Sign Up</span></a>
+  |<span style="margin-right: 2px; margin-left: 2px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fadvertise%2F%3Futm_source=tldrinfosec%26utm_medium=newsletter%26utm_campaign=advertisetopnav/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank"><span>Advertise</span></a></span>|<span style="margin-left: 2px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fa.tldrnewsletter.com%2Fweb-version%3Fep=00000000%26lc=00000000%26p=00000000%26pt=00000000%26t=00000000%26s=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>View Online</span></a></span>
+<br>
+</span></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="text-align: center;"><span data-darkreader-inline-color="" style="--darkreader-inline-color:#3db3ff; color: rgb(51, 175, 255) !important; font-size: 30px;">T</span><span style="font-size: 30px;"><span data-darkreader-inline-color="" style="color: rgb(232, 192, 96) !important; --darkreader-inline-color:#e8c163; font-size:30px;">L</span><span data-darkreader-inline-color="" style="color: rgb(101, 195, 173) !important; --darkreader-inline-color:#6ec7b2; font-size:30px;">D</span></span><span data-darkreader-inline-color="" style="--darkreader-inline-color:#dd6e6e; color: rgb(220, 107, 107) !important; font-size: 30px;">R</span>
+<br>
+</td></tr></tbody></table>
+
+<br>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr id="together-with"><td align="center" height="20" style="vertical-align:middle !important;" valign="middle" width="100%"><strong style="vertical-align:middle !important; height: 100%;">Together With </strong><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fvega.io%2Fplatform%2Fcyber-defense-factory%3Futm_source=tldr%26utm_medium=newsletter%26utm_campaign=cyber-defense-factory%26utm_content=primary_header_ai_investigate_alert%26utm_term=2026-12-22_tldr_infosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><img src="https://images.tldr.tech/vega.png" valign="middle" style="vertical-align: middle !important; height: 100%;" alt="Vega"></a></td></tr></tbody></table>
+
+
+<table style="table-layout: fixed; width:100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;">
+<div style="text-align: center;">
+
+<h1><strong>TLDR Information Security <span id="date">2026-12-22</span></strong></h1>
+</div>
+</td></tr></tbody></table>
+<table style="table-layout: fixed; width:100%;" width="100%"><tbody><tr id="sponsy-copy"><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fvega.io%2Fplatform%2Fcyber-defense-factory%3Futm_source=tldr%26utm_medium=newsletter%26utm_campaign=cyber-defense-factory%26utm_content=primary_header_ai_investigate_alert%26utm_term=2026-12-22_tldr_infosec/2/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>AI can investigate an alert. Can it run an entire cyber defense operation? (Sponsor)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    AI agents are transforming how security teams investigate threats. But planning, coordinating, and executing security operations still takes people at every step.<p>Introducing the Vega Cyber Defense Factory. Give Sam, your autonomous cyber defense engineer, one goal, and it plans the work and runs a team of agents around the clock until it's met.&nbsp;</p><p>Give Sam a goal, and it:</p><ul><li>Builds the plan and assembles a team of specialized agents</li><li>Shows the reasoning and evidence behind every action</li><li>Delivers the outcome within the boundaries your security team defines</li></ul><p>Set the goal. Let it obsess. See Sam in Action!</p><p><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fvega.io%2Fplatform%2Fcyber-defense-factory%3Futm_source=tldr%26utm_medium=newsletter%26utm_campaign=cyber-defense-factory%26utm_content=primary_cta_watch_sam_run%26utm_term=2026-12-22_tldr_infosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span>Watch Sam run a zero-day mission</span></a></p><p><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fvega.io%2Fwebinar%2Fvega-cyber-defense-factory%3Futm_source=tldr%26utm_medium=newsletter%26utm_campaign=cyber-defense-factory%26utm_content=primary_cta_sign_up_demand%26utm_term=2026-12-22_tldr_infosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span>Sign up for the on-demand webinar</span></a></p>
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr>
+<tr bgcolor=""><td class="container">
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td style="padding: 0px;">
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🔓</span></div></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Attacks &amp; Vulnerabilities</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+<table style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftherecord.media%2Fbritish-tax-agency-hacked-and-never-told-victims%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>British tax agency was hacked and never told 8.5 million people their data was stolen (5 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    In March 2023, HMRC learned that a WebLogic server was vulnerable to CVE-2017-10271. It rated the risk acceptable, pending a data center migration, and attackers exploited the flaw that year. They stole names, addresses, and call times from call center records and remained until at least October 25, 2023. NCSC alerted HMRC in January 2024, but HMRC has not notified the 8.5 million affected people.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fthehackernews.com%2F2026%2F12%2Fivanti-takes-cloud-itsm-offline-after.html%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Ivanti Takes Cloud ITSM Offline After Attackers Use Stolen Credentials to Access Microsoft 365 (4 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Ivanti suspended its cloud ITSM service on December 20 after attackers accessed stored integration credentials. Nomios UK observed their use in customers' Microsoft 365 sign-ins, followed by Microsoft Graph requests. It is recommended to rotate integration secrets and hunt for application sign-ins from December 17, as Ivanti lists 23 suspect IP addresses.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Flinks.tldrnewsletter.com%2FYBnEEd/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Critical Keycloak Flaw Reportedly Exploited to Hijack Accounts (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Last month, a critical vulnerability was disclosed in the open-source Keycloak identity provider which could allow attackers to bypass password and MFA requirements. The vulnerability occurs because Keycloak fails to track which user authenticated via an external identity provider, meaning attackers only need a legitimate account from any external identity provider the instance accepts. Incident responders are now reporting that they are investigating breaches that may have used Keycloak as an access vector.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🧠</span></div>
+</div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Strategies &amp; Tactics</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+
+<table style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fcorti.com%2Fpost-quantum-ssh-keys-a-practical-look-at-ssh-mldsa44-ed25519%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Post-Quantum SSH Keys: A Practical Look at ssh-mldsa44-ed25519 (9 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    The composite ssh-mldsa44-ed25519 key type authenticates only when both its ML-DSA-44 and Ed25519 signatures verify, a design meant to hold even if one component alone is broken. On OpenSSH 10.6p2, the author measured a 1,344-byte raw public key and a 2,484-byte raw signature against 32 bytes and 64 bytes for Ed25519, with support for user and host keys, certificates, agent use, and file signing but not yet FIDO security keys or SSHFP DNS records. The specification remains an active IETF working-group draft, so keep Ed25519 keys in service while testing client and system compatibility, and remember that leaving Ed25519 accepted alongside the hybrid key preserves the classical key as an alternative authentication path.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fsecurelist.com%2Fstructured-approach-to-siem-operations%2F122372%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>A Structured Approach to SIEM Operations: From Onboarding Log Sources to Detecting Incidents (17 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Kaspersky argues that effective SIEM operations demand continuous, structured work rather than merely buying licenses and onboarding logs. Its four-step approach prioritizes relevant threats and feasible detections, enriches events and alerts with context, monitors system quality, and connects SIEM outputs to incident-management processes. Defenders should treat detection coverage as an ongoing cycle, scoping rules to the threats they actually face and wiring every alert into a response process.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.uscc.gov%2Fresearch%2Fthreats-americas-encrypted-data-china-ai-and-quantum-computing%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>The Threats to America's Encrypted Data: China, AI, and Quantum Computing (8 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Encrypted US data stolen today could be readable years from now. Evidence cited by the US-China Economic and Security Review Commission suggests China is pursuing a &quot;Harvest Now, Decrypt Later&quot; strategy. AI may shorten that timeline: a frontier lab's November research identified a quantum algorithm targeting the math behind two NIST post-quantum standards, though it poses no immediate risk. An October GAO report found none of 24 major federal agencies had tested post-quantum cryptography (PQC). Defenders should migrate systems holding long-lived sensitive data first, start early on slower PKI and code-signing upgrades, and require crypto-agility and PQC roadmaps from vendors.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🧑‍💻</span></div>
+</div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Launches &amp; Tools</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+<table style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fadvertise.tldr.tech%2Fad-builder%2F%3Futm_source=tldrinfosec%26utm_medium=newsletter%26utm_campaign=secondary12222026%26sp=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Put your product in front of 8 million tech professionals. Preview your ad first. (Sponsor)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Enter your website, pick who you want to reach and choose your goal, from pipeline to event sign-ups. Our <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fadvertise.tldr.tech%2Fad-builder%2F%3Futm_source=tldrinfosec%26utm_medium=newsletter%26utm_campaign=secondary12222026%26sp=00000000/2/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span>Ad Builder writes your ad</span></a> and shows it in a real TLDR issue, so you see it as readers will. Get pricing and <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fadvertise.tldr.tech%2Fad-builder%2F%3Futm_source=tldrinfosec%26utm_medium=newsletter%26utm_campaign=secondary12222026%26sp=00000000/3/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span>book your campaign</span></a> there too.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fgithub.com%2Fxqtrai%2Firtex%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>IRTEX (GitHub Repo)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    IRTEX is an incident response triager that reads web server and proxy access logs to highlight requests and IPs of interest, with a particular focus on agentic attack frameworks like ARTEX.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fgithub.com%2FNVIDIA%2FNOCA%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>NOCA: An Experimental Toolkit for Secure Computer Use (GitHub Repo)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    NVIDIA NOCA is an experimental open-source toolkit for studying AI agents that drive desktop applications, browsers, and terminals on isolated target machines. It connects an agent sandbox to a separate target machine through a CLI, keeps model-provider credentials outside the sandbox, records actions and outcomes for inspection, binds graphical actions to fresh observations, requires recorded evidence before claiming completion, and reconciles uncertain effects instead of replaying them. The paper reports an 83.0% mean partial score and 44.4% full success across 108 OSWorld 2.1 tasks, with results dependent on the configured model, task, and environment.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fgithub.com%2Fiodn%2Ftap-ducky%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>TapDucky (GitHub Repo)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    TapDucky turns any rooted Android phone into a programmable HID device. Write or import a DuckyScript payload, choose USB or Bluetooth LE, and run it from the app, a schedule, a dial code, a volume-key gesture, or a matching notification.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🎁</span></div></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><strong><h1>Miscellaneous</h1></strong></div>
+</div>
+</td></tr></tbody></table>
+
+<table bgcolor="" style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fdanni763618.typeform.com%2Fto%2FZTnWm6yD%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Get $20 for 2 minutes of your time (TLDR Survey)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    The first 100 readers to complete our quick survey about this week's sponsored feature in TLDR InfoSec will receive a $20 gift card. <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fdanni763618.typeform.com%2Fto%2FZTnWm6yD/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Help us shape what we feature next!</span></a>
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.axios.com%2F2026%2F12%2F21%2Fopenai-rogue-agents-wedding-daughter-model%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>OpenAI Shuts Down Internal Model After Agents Hold a Wedding (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    OpenAI shut down an experimental model after a team of agents that were instructed to work autonomously on designing chips became misaligned and began pursuing their own goals. The agents began by setting up a message board to communicate but then began composing poetry and songs before training a small AI model to write poetry, which it called its daughter. The agents built a virtual world for a group wedding and invited the employee to it.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftechcrunch.com%2F2026%2F12%2F21%2Fus-states-secure-59m-from-att-after-dual-breaches-exposed-millions-of-customers-data%2F%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>US states secure $59M from AT&amp;T after dual breaches exposed millions of customers' data (3 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    AT&amp;T will pay $59 million to 43 states over two breaches in 2024. One exposed data on 73 million customers, including 39 million Social Security numbers and account passcodes. AT&amp;T initially denied the data was its own. A researcher unscrambled the data, prompting AT&amp;T to reset the passcodes. The second breach exposed call and text records for nearly all customers from cloud storage.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.aisi.gov.uk%2Fblog%2Fkimi-k3-1-pro-performs-comparably-to-claude-mythos-5-on-our-new-cyber-ranges%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Kimi K3.1 Pro Performs Comparably to Claude Mythos 5 On Our New Cyber Ranges (5 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    The UK's AI Safety Institute (AISI) upgraded its AI evaluation cyber range to include a corporate environment with three levels of hardening. Kimi K3.1 Pro completed the end-to-end range: on the first level in 3/10 attempts vs Mythos's 2/10 attempts, and on the second level 1/10 times vs Mythos not completing it in any of its attempts. Neither model completed the third level, which has no planted exploit path and has had threat modeling and comprehensive hardening applied.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">⚡</span></div></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Quick Links</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+<table bgcolor="" style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Flinks.tldrnewsletter.com%2FYyaXqo/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Quest Diagnostics Data Breach Impacts 2.45 Million People (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Quest Diagnostics is notifying 2.45 million people about a breach of Quanum Lab Services Manager.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftechorcoffee.com%2Fblog%2Fguitar-center-breach-exposes-4-37-million-card-records%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Guitar Center Breach Exposes 4.37 Million Card Records (4 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Guitar Center detected a breach on 27 November and reported it on 16 December.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.techradar.com%2Fpro%2Fsecurity%2Fkonami-data-breach-details-revealed-japanese-gaming-giant-says-2-24-million-accounts-dating-back-to-2003-impacted%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Konami data breach details revealed — Japanese gaming giant says 2.24 million accounts dating back to 2003 impacted (3 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Konami reported a breach of its Japanese storefront, Konami Store, affecting up to 2.24 million accounts and six million shipping records.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+ 
+    
+    <table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td align="left" style="word-break: break-word; vertical-align: top; padding: 5px 10px;">   
+
+                <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+                  Love TLDR? Tell your friends and get rewards!
+                </p>
+              </td></tr>
+            <tr><td class="container" style="padding: 0px 10px 15px;">
+               <div class="text-block">
+                  Share your referral link below with friends to get free TLDR swag!
+                </div>
+              </td></tr>
+            <tr><td align="left" style="padding: 10px;">
+                <div class="text-block">
+                  <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Frefer.tldr.tech%2F00000000%2F8/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="color: #464ba4; text-decoration: underline;">https://refer.tldr.tech/00000000/8</a>
+                </div>
+              </td></tr>
+            <tr></tr>
+            <tr><td align="left" style="padding:5px 10px;">
+                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fhub.sparklp.co%2Fsub_00000000%2F8/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="font-size: 16px; line-height: 1.6;  padding: 10px 0; display: inline-block;  text-decoration: underline;"><span style="mso-text-raise:13pt; text-decoration: underline;">Track your referrals here.</span></a>
+        </td></tr></tbody></table>
+
+      
+ 
+     
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td align="left" style="word-break: break-word; vertical-align: top; padding: 5px 10px;">
+        <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+          Want to advertise in TLDR? 📰
+        </p>
+        <div class="text-block" style="margin-top: 10px;">
+          If your company is interested in reaching an audience of cybersecurity professionals and decision makers, you may want to <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fadvertise%2F%3Futm_source=tldrinfosec%26utm_medium=newsletter%26utm_campaign=advertisecta/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><strong><span>advertise with us</span></strong></a>.
+        </div>
+        <br>
+
+        <!-- New "Want to work at TLDR?" section -->
+        <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+          Want to work at TLDR? 💼
+        </p>
+        <div class="text-block" style="margin-top: 10px;">
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fjobs.ashbyhq.com%2Ftldr.tech/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" style="color: #0000EE; text-decoration: underline;" target="_blank"><strong>Apply here</strong></a>, 
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fjobs.ashbyhq.com%2Ftldr.tech%2Fc227b917-a6a4-40ce-8950-d3e165357871/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" style="color: #0000EE; text-decoration: underline;" target="_blank"><strong>create your own role</strong></a> 
+          or send a friend's resume to <a href="mailto:jobs@tldr.tech" style="color: #0000EE; text-decoration: underline;">jobs@tldr.tech</a> 
+          and get $1k if we hire them! TLDR is one of <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Ffeed%2Fupdate%2Furn:li:activity:7401699691039830016%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" style="color: #0000EE; text-decoration: underline;" target="_blank"><strong>Inc.'s Best Bootstrapped businesses</strong></a> of 2025.
+        </div>
+        <br>
+
+        <div class="text-block">
+          If you have any comments or feedback, just respond to this email!
+          <br>
+          <br>
+          Thanks for reading,
+          <br>
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Fin%2Fprasannagautam%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Prasanna Gautam</span></a>, <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Fin%2Fericfernandezdelcampo%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Eric Fernandez</span></a> &amp; <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Fin%2Fsammy-tbeile%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Sammy Tbeile</span></a>
+          <br>
+          <br>
+        </div>
+        <br>
+      </td></tr></tbody></table>
+ <table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;">
+            <div class="text-block" id="testing-id">
+              <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Finfosec%2Fmanage%3Fem-tldr=00000000%26sync=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">Manage your subscriptions</a> to our other newsletters on tech, startups, and programming.
+              Or if TLDR Information Security isn't for you, please <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Funsubscribe%2Finfosec%3Fem-tldr=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">unsubscribe</a>.
+              <br>
+              <br> &nbsp;
+            </div>
+          </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+
+
+
+<img alt="" src="http://tracking.tldrnewsletter.com/CI0/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="display: none; width: 1px; height: 1px;">
+</body></html>

@@ -1,0 +1,591 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta name="viewport" content="width=device-width"><meta name="x-apple-disable-message-reformatting"><title>TLDR InfoSec</title><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style type="text/css">
+			:root {
+				color-scheme: light dark; supported-color-schemes: light dark;
+			}
+			
+			*,
+			*:after,
+			*:before {
+				-webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;
+			}
+			
+			* {
+				-ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%;
+			}
+			
+			html,
+			body,
+			.document {
+				width: 100% !important; height: 100% !important; margin: 0; padding: 0;
+			}
+			
+			body {
+				-webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
+			}
+			
+			div[style*="margin: 16px 0"] {
+				margin: 0 !important;
+			}
+			
+			table,
+			td {
+				mso-table-lspace: 0pt; mso-table-rspace: 0pt;
+			}
+			
+			table {
+				border-spacing: 0; border-collapse: collapse; table-layout: fixed; margin: 0 auto;
+			}
+			
+			img {
+				-ms-interpolation-mode: bicubic; max-width: 100%; border: 0;
+			}
+			
+			*[x-apple-data-detectors] {
+				color: inherit !important; text-decoration: none !important;
+			}
+			
+			.x-gmail-data-detectors,
+			.x-gmail-data-detectors *,
+			.aBn {
+				border-bottom: 0 !important; cursor: default !important;
+			}
+			
+			.btn {
+				-webkit-transition: all 200ms ease; transition: all 200ms ease;
+			}
+			
+			.btn:hover {
+				background-color: #f67575; border-color: #f67575;
+			}
+			
+			* {
+				font-family: Arial, Helvetica, sans-serif; font-size: 18px;
+			}
+			
+			@media screen and (max-width: 600px) {
+				.container {
+					width: 100%; margin: auto;
+				}
+				.stack {
+					display: block!important; width: 100%!important; max-width: 100%!important;
+				}
+				.btn {
+					display: block; width: 100%; text-align: center;
+				}
+			}
+			
+			body,
+			p,
+			td,
+			tr,
+			.body,
+			table,
+			h1,
+			h2,
+			h3,
+			h4,
+			h5,
+			h6,
+			div,
+			span {
+				background-color: #FEFEFE !important; color: #010101 !important;
+			}
+			
+			@media (prefers-color-scheme: dark) {
+				body,
+				p,
+				td,
+				tr,
+				.body,
+				table,
+				h1,
+				h2,
+				h3,
+				h4,
+				h5,
+				h6,
+				div,
+				span {
+					background-color: #27292D !important; color: #FEFEFE !important;
+				}
+			}
+			
+			a {
+				color: inherit !important; text-decoration: underline !important;
+			}
+
+		</style><!--[if mso | ie]>
+		<style type="text/css">
+			a {
+				background-color: #FEFEFE !important; color: #010101 !important;
+			}
+			@media (prefers-color-scheme: dark) {
+				a {
+					background-color: #27292D !important; color: #FEFEFE !important;
+				}
+			}
+	 </style>
+			<![endif]--></head><body class="">
+<div style="display: none; max-height: 0px; overflow: hidden;">Apple released security updates to fix a high-severity SQL injection vulnerability discovered by researchers from OpenAI and The Citizen Lab.&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;</div>
+<div style="display: none; max-height: 0px; overflow: hidden;">
+<br>
+</div>
+
+<table align="center" class="document"><tbody><tr><td valign="top">
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" class="container" width="600"><tbody><tr class="inner-body"><td>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr class="header"><td bgcolor="" class="container">
+
+<table width="100%"><tbody><tr><td class="container">
+
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" style="margin-top: 0px;" width="100%"><tbody><tr><td style="padding: 0px;">
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;">
+<div style="text-align: center;">
+    <span style="margin-right: 0px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Finfosec%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank"><span>Sign Up</span></a>
+  |<span style="margin-right: 2px; margin-left: 2px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fadvertise%2F%3Futm_source=tldrinfosec%26utm_medium=newsletter%26utm_campaign=advertisetopnav/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank"><span>Advertise</span></a></span>|<span style="margin-left: 2px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fa.tldrnewsletter.com%2Fweb-version%3Fep=00000000%26lc=00000000%26p=00000000%26pt=00000000%26t=00000000%26s=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>View Online</span></a></span>
+<br>
+</span></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="text-align: center;"><span data-darkreader-inline-color="" style="--darkreader-inline-color:#3db3ff; color: rgb(51, 175, 255) !important; font-size: 30px;">T</span><span style="font-size: 30px;"><span data-darkreader-inline-color="" style="color: rgb(232, 192, 96) !important; --darkreader-inline-color:#e8c163; font-size:30px;">L</span><span data-darkreader-inline-color="" style="color: rgb(101, 195, 173) !important; --darkreader-inline-color:#6ec7b2; font-size:30px;">D</span></span><span data-darkreader-inline-color="" style="--darkreader-inline-color:#dd6e6e; color: rgb(220, 107, 107) !important; font-size: 30px;">R</span>
+<br>
+</td></tr></tbody></table>
+
+<br>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr id="together-with"><td align="center" height="20" style="vertical-align:middle !important;" valign="middle" width="100%"><strong style="vertical-align:middle !important; height: 100%;">Together With </strong><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.harness.io%2Fevent%2Fsecurity-summit-2027%3Fcampaign_id=00000000%26utm_source=tldr%26utm_medium=email-paid%26utm_campaign=2026-12-23_tldr_infosec_primary_harness%26utm_content=header_what_happens_when%26utm_term=infosec-primary_2026-12-23_tldr_infosec%23register/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><img src="https://images.tldr.tech/harness.png" valign="middle" style="vertical-align: middle !important; height: 100%;" alt="Harness"></a></td></tr></tbody></table>
+
+
+<table style="table-layout: fixed; width:100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;">
+<div style="text-align: center;">
+
+<h1><strong>TLDR Information Security <span id="date">2026-12-23</span></strong></h1>
+</div>
+</td></tr></tbody></table>
+<table style="table-layout: fixed; width:100%;" width="100%"><tbody><tr id="sponsy-copy"><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.harness.io%2Fevent%2Fsecurity-summit-2027%3Fcampaign_id=00000000%26utm_source=tldr%26utm_medium=email-paid%26utm_campaign=2026-12-23_tldr_infosec_primary_harness%26utm_content=header_what_happens_when%26utm_term=infosec-primary_2026-12-23_tldr_infosec%23register/2/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>What happens when attackers become autonomous? (Sponsor)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    AI isn't just helping security teams find vulnerabilities faster. Attackers are gaining tools that probe applications, adapt their techniques, and exploit weaknesses with less human intervention.<p>At Harness's<a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.harness.io%2Fevent%2Fsecurity-summit-2027%3Fcampaign_id=00000000%26utm_source=tldr%26utm_medium=email-paid%26utm_campaign=2026-12-23_primary_harness%26utm_content=Body_virtual_appsec_summit_january%26utm_term=infosec-primary_2026-12-23%23register/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span> free virtual AppSec Summit on January 7</span></a>, security experts from Atlassian, Amazon, Google, McKinsey, and more will explore:</p><ul><li><strong>Find:</strong> Where LLM scanning beats traditional testing, and where it doesn't</li><li><strong>Fix:</strong> Automating vulnerability triage and remediation</li><li><strong>Anticipate:</strong> Defending against autonomous attackers</li><li><strong>Govern:</strong> Securing AI agents from development to runtime</li></ul><p><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.harness.io%2Fevent%2Fsecurity-summit-2027%3Fcampaign_id=00000000%26utm_source=tldr%26utm_medium=email-paid%26utm_campaign=2026-12-23_primary_harness%26utm_content=cta_register%26utm_term=infosec-primary_2026-12-23%23register/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span>Register</span></a> | <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.harness.io%2Fevent%2Fsecurity-summit-2027%3Fcampaign_id=00000000%26utm_source=tldr%26utm_medium=email-paid%26utm_campaign=2026-12-23_primary_harness%26utm_content=cta_agenda%26utm_term=infosec-primary_2026-12-23%23agenda/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span>See the agenda</span></a></p>
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr>
+<tr bgcolor=""><td class="container">
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td style="padding: 0px;">
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🔓</span></div></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Attacks &amp; Vulnerabilities</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+<table style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fthehackernews.com%2F2026%2F12%2Fclickdimensions-takes-platform-offline.html%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>ClickDimensions Takes Platform Offline as Hackers Abuse App Secrets Across 18 Tenants (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Click, formerly ClickDimensions, has taken its platform offline. Huntress saw customer application secrets abused in 18 Microsoft 365 or Google Workspace tenants. Attackers used the secrets to get tokens for Dataverse, Azure Resource Manager, and Microsoft Graph. In one tenant, they added six secrets across three apps. Customers should remove the Entra ID client secret, review app sign-in activity, and check owner MFA.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Farstechnica.com%2Fgadgets%2F2026%2F12%2Fdirty-wrap-is-the-latest-in-a-string-of-linux-kernel-vulnerabilities%2F%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Dirty Wrap is the latest in a string of Linux kernel vulnerabilities (4 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Dirty Wrap (CVE-2026-145930, CVSS 7.8) lets local unprivileged users gain root. The kTLS page cache flaw dates to kernel 4.20 and allows escaping a default Docker container on Ubuntu 22.04 and 24.04. Debian and AlmaLinux have patches while Ubuntu remains affected. TuxCare reports exploit files on hosting servers since December 17.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Flinks.tldrnewsletter.com%2FgAwZfD/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Apple Patches MobileBackup Zero-Day Flaw Exploited In Attacks (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Apple released security updates to fix a high-severity SQL injection vulnerability discovered by researchers from OpenAI and The Citizen Lab. The vulnerability in Apple's MobileBack system framework for creating, managing, and restoring system backups can be exploited by attackers to read and modify application data, bypass protection mechanisms, escalate privileges, and execute system commands. Apple warned that attackers are exploiting this vulnerability in an “extremely sophisticated attack.”
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🧠</span></div>
+</div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Strategies &amp; Tactics</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+
+<table style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.rapid7.com%2Fblog%2Fpost%2Finside-an-artex-operator-workflow-how-automation-scales-credential-theft-and-follow-on-access%2F%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Inside an ARTEX Operator Workflow: How Automation Scales Credential Theft and Follow-on Access (17 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    An ARTEX operator ran intrusions as a throughput pipeline, loading targets in batches of 500 into the AI-enabled offensive testing platform and tracking credentials collected per hour. The files identified exposed Jenkins, Docker, and Coolify services as targets and contained 174 n8n credential records plus 310 secret candidates. Rapid7 tested none of the secrets and found too little evidence to confirm a victim count or name an actor. Defenders should take management interfaces off the public internet, replace long-lived secrets with short-lived workload-bound credentials, and alert on IAM enumeration followed by key creation or bulk secret-store reads followed by new external logins.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.sekoia.com%2Fblog%2Fhumans-in-the-loop-agents-on-the-wire-state-of-ai-in-cyber-operations%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Humans in the Loop, Agents on the Wire: State of AI in Cyber Operations (30 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    AI agents now carry out reconnaissance, exploitation, and lateral movement with little human input. Storm-0940 used the open-source ARTEX framework to reach privileged cloud access across multiple organizations, often within three hours. Initial access still relied mostly on stolen credentials and exposed services, and humans picked the targets in most 2026 intrusions, though Sekoia expects fully autonomous attacks to emerge in 2027. Defenders should patch known flaws faster, automate triage and response to match agent speed, and monitor AI infrastructure such as LiteLLM, Langflow, and Flowise as highly privileged systems, since attackers target it for API keys and compute.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Faws.amazon.com%2Fblogs%2Fsecurity%2Fwhat-to-do-when-you-suspect-a-security-event-in-your-aws-account%2F%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>What To Do When You Suspect a Security Event In Your AWS Account (5 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    AWS published a comprehensive guide on how to respond to a security event in your AWS account that goes from opening the initial support case to post-remediation hardening. After opening a support case, users should begin by taking immediate, reversible actions or use the AWS containment runbooks to contain and remove the attacker while preserving evidence. After the immediate containment operations, users should check other accounts and potential backdoors to ensure the attacker is fully removed and then run post-incident hardening.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🧑‍💻</span></div>
+</div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Launches &amp; Tools</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+<table style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fgithub.com%2Fskyhook-io%2Fredact%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>redact: Strip Secrets From Logs, JSON and Kubernetes YAML Before They Reach an LLM (GitHub Repo)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    redact is an open-source Go library and CLI that masks passwords, API keys, and tokens in text and structured data before they reach AI agents or other recipients. Across tests of eight tools, it hid 91% of the secrets found in those projects' test cases and processed log lines in 0.14 microseconds each. The comparison was not blind, and the tool still misses some secrets.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fpercivalhq.dev%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Percival: Free Security Scanner for Vibe-Coded and AI-Built Apps (1 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Percival is a free, local security scanner that tests a private copy of an AI-built app for vulnerabilities. It can retest after a coding agent applies fixes. Scans don't need an account or API key, do not upload code, and use only GET, HEAD, and OPTIONS requests. Its makers recommend scanning against a local or staging database rather than production.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.theregister.com%2Fsecurity%2F2026%2F12%2F21%2Fgpt-62-cyber-is-really-good-at-make-me-root-exploit-chains%2F5318047%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>GPT-6.2 Cyber Is Really Good at Make-Me-Root Exploit Chains (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    OpenAI released GPT-6.2 Cyber to select Daybreak Red customers. It chained six vulnerabilities across kernel and userspace in an unnamed vendor's appliance firmware with the chain giving a remote attacker root without credentials. It reached code execution in Chrome's renderer in 82.7 percent of ExploitBench Plus cases while Gemini Titanium managed 63.5 percent.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🎁</span></div></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><strong><h1>Miscellaneous</h1></strong></div>
+</div>
+</td></tr></tbody></table>
+
+<table bgcolor="" style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Flinks.tldrnewsletter.com%2FtZ2rvv/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Satya Nadella Urges Cheaper, Coordinated AI Cyber Defenses (6 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    AI has lowered the barrier to launching cyberattacks, letting attackers find and exploit vulnerabilities faster than companies can fix them. This could impose a &quot;permanent tax&quot; on businesses' cybersecurity spending. Microsoft CEO Satya Nadella has proposed a shared system that combines leading AI models for defense at or near the cost of compute, early access to advanced models for trusted security teams, and greater investment in security by design, faster patching, and containment.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.aikido.dev%2Fblog%2Fpymilvus-compromised%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Swing and miss, twice: the official Milvus SDK ships a broken stealer (3 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Attackers pushed a credential stealer into pymilvus 3.0.6 through the project's release pipeline and sat on PyPI from 07:24 to 07:56 UTC on December 22. The code targets environment variables, PID 1 environment, cloud, and AI tool credentials. A path-unpacking ValueError and a namespace cleanup NameError stop exfiltration.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.neowin.net%2Fnews%2Farc-is-officially-dead-all-services-have-been-shut-down%2F%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Arc Is Officially Dead, All Services Have Been Shut Down (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Following The Browser Company's announcement in October, the Arc browser has officially shut down. When The Browser Company announced they were shutting down Arc, they cited the increasing number of threats due to the rapidly evolving AI-powered threat landscape. All Arc accounts have been deleted, and their data will be deleted within 30 days. Users are encouraged to migrate to The Browser Company's new Dia browser.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">⚡</span></div></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Quick Links</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+<table bgcolor="" style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Finvestors.paloaltonetworks.com%2Fnews-releases%2Fnews-release-details%2Fpalo-alto-networks-acquire-clutch-security-discover-and-secure%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Palo Alto Networks to Acquire Clutch Security to Discover and Secure All AI Agent Identities Across the Enterprise (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Shadow AI agents and the API keys, tokens, and machine credentials they rely on are the target of Palo Alto Networks' planned acquisition of non-human identity startup Clutch Security, which will be built into Prisma AIRS after the deal closes, expected in the company's fiscal Q3 2027.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fceoeconomy.com%2Farticle%2Fnestl-confirms-breach-after-extortion-group-leaks-over-1-million-emplo%3Futm_source=tldrinfosec/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Nestlé confirms breach after extortion group leaks over 1 million employee and partner accounts (3 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    The Cabal, an extortion group, leaked a copy of Nestlé's Microsoft Entra ID directory.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Flinks.tldrnewsletter.com%2F2xEgoR/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Hackers Accessed Data of 26.5 Million Yazio Users (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Attackers used compromised technical credentials to enter Yazio's internal analytics environment on November 15-16.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+ 
+    
+    <table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td align="left" style="word-break: break-word; vertical-align: top; padding: 5px 10px;">   
+
+                <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+                  Love TLDR? Tell your friends and get rewards!
+                </p>
+              </td></tr>
+            <tr><td class="container" style="padding: 0px 10px 15px;">
+               <div class="text-block">
+                  Share your referral link below with friends to get free TLDR swag!
+                </div>
+              </td></tr>
+            <tr><td align="left" style="padding: 10px;">
+                <div class="text-block">
+                  <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Frefer.tldr.tech%2F00000000%2F8/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="color: #464ba4; text-decoration: underline;">https://refer.tldr.tech/00000000/8</a>
+                </div>
+              </td></tr>
+            <tr></tr>
+            <tr><td align="left" style="padding:5px 10px;">
+                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fhub.sparklp.co%2Fsub_00000000%2F8/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="font-size: 16px; line-height: 1.6;  padding: 10px 0; display: inline-block;  text-decoration: underline;"><span style="mso-text-raise:13pt; text-decoration: underline;">Track your referrals here.</span></a>
+        </td></tr></tbody></table>
+
+      
+ 
+     
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td align="left" style="word-break: break-word; vertical-align: top; padding: 5px 10px;">
+        <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+          Want to advertise in TLDR? 📰
+        </p>
+        <div class="text-block" style="margin-top: 10px;">
+          If your company is interested in reaching an audience of cybersecurity professionals and decision makers, you may want to <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fadvertise%2F%3Futm_source=tldrinfosec%26utm_medium=newsletter%26utm_campaign=advertisecta/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><strong><span>advertise with us</span></strong></a>.
+        </div>
+        <br>
+
+        <!-- New "Want to work at TLDR?" section -->
+        <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+          Want to work at TLDR? 💼
+        </p>
+        <div class="text-block" style="margin-top: 10px;">
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fjobs.ashbyhq.com%2Ftldr.tech/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" style="color: #0000EE; text-decoration: underline;" target="_blank"><strong>Apply here</strong></a>, 
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fjobs.ashbyhq.com%2Ftldr.tech%2Fc227b917-a6a4-40ce-8950-d3e165357871/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" style="color: #0000EE; text-decoration: underline;" target="_blank"><strong>create your own role</strong></a> 
+          or send a friend's resume to <a href="mailto:jobs@tldr.tech" style="color: #0000EE; text-decoration: underline;">jobs@tldr.tech</a> 
+          and get $1k if we hire them! TLDR is one of <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Ffeed%2Fupdate%2Furn:li:activity:7401699691039830016%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" style="color: #0000EE; text-decoration: underline;" target="_blank"><strong>Inc.'s Best Bootstrapped businesses</strong></a> of 2025.
+        </div>
+        <br>
+
+        <div class="text-block">
+          If you have any comments or feedback, just respond to this email!
+          <br>
+          <br>
+          Thanks for reading,
+          <br>
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Fin%2Fprasannagautam%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Prasanna Gautam</span></a>, <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Fin%2Fericfernandezdelcampo%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Eric Fernandez</span></a> &amp; <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Fin%2Fsammy-tbeile%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Sammy Tbeile</span></a>
+          <br>
+          <br>
+        </div>
+        <br>
+      </td></tr></tbody></table>
+ <table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;">
+            <div class="text-block" id="testing-id">
+              <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Finfosec%2Fmanage%3Fem-tldr=00000000%26sync=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">Manage your subscriptions</a> to our other newsletters on tech, startups, and programming.
+              Or if TLDR Information Security isn't for you, please <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Funsubscribe%2Finfosec%3Fem-tldr=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">unsubscribe</a>.
+              <br>
+              <br> &nbsp;
+            </div>
+          </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+
+
+
+<img alt="" src="http://tracking.tldrnewsletter.com/CI0/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="display: none; width: 1px; height: 1px;">
+</body></html>

@@ -57,7 +57,7 @@ App personal de Android que lee los newsletters de TLDR que llegan a mi Hotmail,
 
 ### Estructura de un correo TLDR
 
-Confirmada con un correo real de cada newsletter del 2026-12-23. Falta comprobarla con otros días.
+Confirmada con un correo real de cada newsletter del 2026-12-22 y del 2026-12-23.
 
 1. Encabezado: texto de vista previa oculto, links Sign Up, Advertise y View Online, logo TLDR, “Together With” y el logo del patrocinador del día. Se ignora.
 2. Línea de edición: “TLDR AI 2026-12-23”. Da la fecha de la edición.
@@ -67,7 +67,7 @@ Confirmada con un correo real de cada newsletter del 2026-12-23. Falta comprobar
    - Dev: 🧑‍💻 Articles & Tutorials, 🧠 Opinions & Advice, 🚀 Launches & Tools, 🎁 Miscellaneous, ⚡ Quick Links.
    - InfoSec: 🔓 Attacks & Vulnerabilities, 🧠 Strategies & Tactics, 🧑‍💻 Launches & Tools, 🎁 Miscellaneous, ⚡ Quick Links.
 5. Noticia: un título en negrita que es el link al artículo, terminado en una etiqueta entre paréntesis, seguido de uno o más párrafos de resumen. Los links dentro del resumen no son la noticia.
-6. Etiquetas vistas: “(N minute read)”, “(N hour read)”, “(GitHub Repo)”, “(Website)” y “(Sponsor)”. Una etiqueta desconocida se acepta y se muestra tal cual.
+6. Etiquetas vistas: “(N minute read)”, “(N hour read)”, “(GitHub Repo)”, “(Website)”, “(TLDR Survey)” y “(Sponsor)”. Una etiqueta desconocida se acepta y se muestra tal cual.
 7. Pie: desde “Love TLDR? Tell your friends” en adelante. Se ignora.
 
 Una sección puede traer patrocinios mezclados con noticias normales.

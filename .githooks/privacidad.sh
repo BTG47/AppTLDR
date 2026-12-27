@@ -13,6 +13,7 @@ reporta "Archivo que solo debe existir en local" "$(grep -iE '\.eml"?$|^"?(corre
 reporta "Dirección de correo personal (usa @example.com)" "$(buscar '[\w.+-]+(@|%40)(?!example\.|tldrnewsletter\.com|tldr\.tech|anthropic\.com|users\.noreply)[\w-]+\.(com|net|org|mx|es)\b')"
 reporta "Identificador real de envío (usa ceros)" "$(buscar '\b0100[0-9a-f]{12}-[0-9a-f]{8}-')"
 reporta "Link personal de baja o de cuenta" "$(buscar 'tldrnewsletter\.com/(unsubscribe|manage|web-version)(\?|%3F)\S*(=|%3D)(?!0{8})[0-9a-f]{8}-')"
+reporta "Identificador de suscriptor (usa ceros)" "$(buscar '(em-tldr(=|%3D)|sparklp\.co(/|%2F)sub_)(?!0{8})[0-9a-f]{8}')"
 reporta "Link personal de referidos" "$(buscar 'refer\.tldr\.tech(/|%2F)(?!0{8})[0-9a-f]{8}')"
 reporta "Token de acceso" "$(buscar 'eyJ[\w-]{15,}\.[\w-]{10,}')"
 [ $falla = 0 ] && echo "Privacidad: sin hallazgos"
