@@ -12,7 +12,7 @@ const parte=process.argv[2],sinFondo=/^gestos[123]/.test(parte||''); // pintar e
 const b=parte&&await chromium.launch({executablePath:`${cache}${dir}/chrome-headless-shell-linux64/chrome-headless-shell`,args:['--allow-file-access-from-files']});
 const url='file://'+process.cwd()+'/',errores=[];
 const abre=async(ruta,escala=2)=>{const p=await b.newPage({viewport:{width:384,height:832},deviceScaleFactor:escala});if(sinFondo)await p.addInitScript(()=>window.SIN_FONDO=true);p.setDefaultTimeout(5000);p.on('pageerror',e=>errores.push(`${ruta}: ${e.message}`));await p.goto(url+ruta);await p.waitForTimeout(400);return p};
-const vistas={mazo:['n=neu','n=ai','n=dev','n=sec'],estados:['n=ai&g=guardar','n=dev&g=eliminar','n=sec&g=despues','n=dev&foto=0','n=sec&foto=0','n=ai&vacio=1'],pantallas:['p=lista','p=lista&f=dev','p=lista&abre=1','p=guardado','p=guardado&f=ai&abre=1','p=config'],espera:['p=espera','p=espera&abre=1','n=neu'],hora:['p=config&hora=1'],faltantes:['pat=1&n=ai','pat=1&p=lista&f=dev','sesion=0','sesion=0&vacio=1','sesion=0&nl=5&p=config','nl=4','nl=5'],primera:['p=primera','p=primera&paso=2','p=primera&paso=3','p=primera&paso=4'],fondos:['n=neu','p=guardado'],llavero:['aro=1','aro=1&foco=ai','aro=1&foco=dev','aro=1&foco=sec','aro=1&nl=5','aro=1&nl=8&limpio=1'],
+const vistas={mazo:['n=neu','n=ai','n=dev','n=sec'],estados:['n=ai&g=guardar','n=dev&g=eliminar','n=sec&g=despues','n=dev&foto=0','n=sec&foto=0','n=ai&vacio=1'],pantallas:['p=lista','p=lista&f=dev','p=lista&abre=1','p=guardado','p=guardado&f=ai&abre=1','p=config'],espera:['p=espera','p=espera&abre=1','n=neu'],hora:['p=config&hora=1'],faltantes:['pat=1&n=ai','pat=1&p=lista&f=dev','sesion=0','sesion=0&vacio=1','sesion=0&nl=5&p=config','nl=4','nl=5'],primera:['p=primera','p=primera&paso=2','p=primera&paso=3','p=primera&paso=4'],fondos:['n=neu','p=guardado'],llavero:['limpio=1','foco=ai','foco=dev','foco=sec','nl=5','nl=8&limpio=1'],
  'mazo-sin-foto':['n=neu','n=ai&foto=0','n=dev&foto=0','n=sec&foto=0']};
 const hoja=async nombre=>{const fs=await Promise.all(vistas[nombre].map(async(v,i)=>{const p=await abre(`index.html?${v}&quieto=1`),f=`capturas/${nombre}-${i+1}.png`;await p.screenshot({path:f,timeout:20000});await p.close();return f}));
  execFileSync('montage',[...fs,'-tile',/^(mazo|espera|primera|fondos|faltantes)/.test(nombre)?'x1':'3x2','-geometry','+20+20','-background','#5a5a5a',`capturas/${nombre}.png`])};
@@ -20,11 +20,13 @@ const b64=f=>lee(f).toString('base64');
 const css=lee('fuentes.css','utf8').replace(/url\("(fuentes\/[^"]+)"\)/g,(_,f)=>`url(data:font/woff2;base64,${b64(f)})`)+lee('mazo.css','utf8')+lee('llavero.css','utf8');
 const datos=lee('datos.js','utf8').replace(/img\/[\w-]+\.jpg/g,f=>existsSync(f)?'data:image/jpeg;base64,'+b64(f):f);
 const pagina=inicio=>`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Prototipo TLDR</title><style>${css}</style><body><script>${inicio?`window.INICIO='${inicio}';`:''}${datos}${lee('mazo.js','utf8')}${lee('pantallas.js','utf8')}${lee('primera.js','utf8')}${lee('llavero.js','utf8')}</script></body></html>`;
-if(!parte){writeFileSync('capturas/prototipo-interactivo.html',pagina());writeFileSync('capturas/primera-vez.html',pagina('p=primera'));writeFileSync('capturas/llavero.html',pagina('aro=1&nl=8'));writeFileSync('capturas/ronda-m.html',pagina('sesion=0&pat=1&nl=5'));
+if(!parte){writeFileSync('capturas/prototipo-interactivo.html',pagina());writeFileSync('capturas/llavero.html',pagina('nl=8'));
+ // Las pruebas de tarjetas, listas y Config entran por la mesa anterior, que se queda quieta y se puede tocar por selector
+ writeFileSync('capturas/mesa-anterior.html',pagina('aro=0'));writeFileSync('capturas/primera-vez.html',pagina('p=primera&aro=0'));writeFileSync('capturas/ronda-m.html',pagina('sesion=0&pat=1&nl=5&aro=0'));
  const letras=css.slice(0,css.indexOf('@property'));writeFileSync('capturas/widget.html',lee('widget.html','utf8').replace('<link rel="stylesheet" href="fuentes.css">',`<meta name="viewport" content="width=412"><style>${letras}</style>`).replace(/img\/[\w-]+\.jpg/g,f=>existsSync(f)?'data:image/jpeg;base64,'+b64(f):f))}
 const widget=async()=>{const p=await b.newPage({viewport:{width:412,height:960},deviceScaleFactor:2});p.on('pageerror',e=>errores.push('widget: '+e.message));await p.goto(url+'capturas/widget.html');await p.waitForTimeout(400);await p.screenshot({path:'capturas/widget.png',timeout:20000});await p.close()};
 // Cada grupo de pruebas usa su propia página, así corren a la vez
-const grupo=async prueba=>{const p=await abre(prueba.desde||'capturas/prototipo-interactivo.html',1);
+const grupo=async prueba=>{const p=await abre(prueba.desde||'capturas/mesa-anterior.html',1);
  // Las animaciones tardan distinto según la carga: insiste hasta 3 s antes de dar un fallo
  const hasta=async(lee,espera)=>{let a;for(let i=0;i<30;i++){a=await lee();if(a===espera)break;await p.waitForTimeout(100)}return a};
  const estado=()=>p.evaluate(()=>[n,total(),frente?.d.t.slice(0,8),cola.filter(cuenta1).length].join('|'));
@@ -148,7 +150,19 @@ const partes={llavero:()=>hoja('llavero'),gestos5:()=>Promise.all(llaveros.slice
  mazo:()=>Promise.all([hoja('mazo'),hoja('mazo-sin-foto'),hoja('estados')]),
  pantallas:()=>Promise.all([hoja('pantallas'),hoja('hora'),hoja('espera'),hoja('primera'),hoja('faltantes'),hoja('fondos'),widget()]),
  gestos1:()=>Promise.all(pruebas.slice(0,2).map(grupo)),gestos2:()=>Promise.all(pruebas.slice(2,4).map(grupo)),gestos3:()=>Promise.all(pruebas.slice(4,6).map(grupo)),gestos4:()=>Promise.all(pruebas.slice(6).map(grupo))};
-if(parte){try{await partes[parte]()}catch(e){errores.push(`${parte}: ${e.message.split('\n')[0]}`)}await b.close();errores.forEach(e=>console.log(e));process.exit(errores.length?1:0)}
+// Herramientas para juzgar el movimiento. No entran en la revisión completa: se piden por nombre
+const sueltas={
+ // Tira de la mesa a un mazo y de regreso, con el reloj congelado para que cada cuadro salga en el mismo instante
+ viaje:async(k='ai')=>{const p=await abre('index.html?limpio=1',1);await p.waitForTimeout(900);const fs=[];
+  await p.evaluate(()=>{let T=performance.now();window.requestAnimationFrame=f=>{window.sigue=f;return 0};window.avanza=ms=>{for(let i=0;i<ms/16;i++){T+=16;const f=window.sigue;f(T)}}});await p.waitForTimeout(100);
+  const toma=async ms=>{await p.evaluate(ms=>avanza(ms),ms);const f=`capturas/viaje-${k}-${fs.length+1}.png`;await p.screenshot({path:f});fs.push(f)};
+  const z=await p.locator(`[data-e=${k}]`).boundingBox(),dedo=tipo=>p.evaluate(([tipo,x,y])=>document.elementFromPoint(x,y).dispatchEvent(new PointerEvent(tipo,{bubbles:true,clientX:x,clientY:y,pointerId:1,pointerType:'touch'})),[tipo,z.x+100,z.y+z.height/2]);
+  await dedo('pointerdown');await toma(80);await toma(250);await dedo('pointerup');for(let i=0;i<8;i++)await toma(96);await p.evaluate(()=>document.querySelector('.ini').click());for(let i=0;i<4;i++)await toma(208);
+  execFileSync('montage',[...fs,'-tile','7x','-resize','70%','-geometry','+6+6','-background','#555',`capturas/viaje-${k}.png`]);console.log(`prototipos/capturas/viaje-${k}.png`)},
+ // Milisegundos por cuadro del fondo, sin tarjeta gráfica: sirven para comparar estados, no para predecir el teléfono
+ costo:async()=>{for(const [nombre,v] of [['mesa anterior','aro=0'],['reposo','limpio=1'],...['ai','dev','sec'].map(k=>['foco '+k,'foco='+k])]){const p=await abre(`index.html?quieto=1&${v}`);
+  const ms=await p.evaluate(()=>{window.requestAnimationFrame=()=>0;const mide=()=>{const a=performance.now();for(let i=0;i<60;i++){pinta(9+i*.1);if(i%5===4)lz.getImageData(0,0,1,1)}return (performance.now()-a)/60};mide();return Math.min(mide(),mide(),mide())});console.log(nombre.padEnd(14),ms.toFixed(1),'ms');await p.close()}}};
+if(parte){try{await (partes[parte]||sueltas[parte])(process.argv[3])}catch(e){errores.push(`${parte}: ${e.message.split('\n')[0]}`)}await b.close();errores.forEach(e=>console.log(e));process.exit(errores.length?1:0)}
 // Máximo tres a la vez: con más, los cuadros se atrasan y caducan cosas con tiempo, como Deshacer
 const cola=Object.keys(partes),malas=[];
 await Promise.all([1,2,3].map(async()=>{while(cola.length){const k=cola.shift();if(await new Promise(ok=>spawn(process.execPath,['revisar.mjs',k],{stdio:'inherit'}).on('exit',ok)))malas.push(k)}}));

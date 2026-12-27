@@ -6,8 +6,8 @@ El diseño se decide **con** Brunote. Lo aprobado, con sus medidas, está en `gu
 
 1. **Inventario.** Lista cada pantalla y cada estado que pide `spec-app-tldr.md` para lo que se va a diseñar: vacío, con error, sin conexión, apagado, con más elementos de los previstos. Termina cuando cada uno está marcado como aprobado o pendiente en la guía visual.
 2. **Referencias.** Abre las de esa pantalla en `InspiraciónPersona/` (empieza por su `INDICE.md`; `hojas/` las trae numeradas) y pregunta qué tomar de cada una: color, forma, espacio o movimiento. Si no hay, propón desde el lenguaje aprobado.
-3. **Prototipo.** Con noticias reales. Entrega capturas y la versión interactiva: el movimiento solo se juzga ahí.
-4. **Aprobación explícita.** "No está mal" es una ronda más. Con el sí, actualiza la guía y la spec, y pon al día los issues (ver "Cuando cambia una decisión" en `issue-tracker.md`).
+3. **Prototipo.** Con noticias reales. Entrega capturas y la versión interactiva: el movimiento solo se juzga ahí. Si la petición tiene dos lecturas, el prototipo trae las dos, con botones para cambiar.
+4. **Aprobación explícita.** "No está mal" es una ronda más. Tras dos rondas sin convencer con la misma idea, la siguiente trae **tres ideas distintas** en un solo prototipo, con botones para cambiar: así la unión de las etiquetas se resolvió en una ronda, y el fondo de listones, pulido cinco veces, se descartó. Con el sí, actualiza la guía y la spec, y pon al día los issues (ver "Cuando cambia una decisión" en `issue-tracker.md`).
 
 El diseño está completo cuando todo el inventario está aprobado. Una pantalla se construye en Android cuando su prototipo lo está.
 
@@ -36,4 +36,4 @@ Para la mesa: el aro suelto, la cadena, la argolla, la cuña y el diente como un
 cd prototipos && npm install && npm run revisar
 ```
 
-Genera las capturas y las versiones interactivas en `prototipos/capturas/`, y prueba los gestos. `node revisar.mjs mazo` o `pantallas` repite solo esas capturas. Requiere ImageMagick.
+Genera las capturas y las versiones interactivas en `prototipos/capturas/`, y prueba los gestos. `node revisar.mjs mazo`, `pantallas` o `llavero` repite solo esas capturas. `node revisar.mjs viaje dev` arma la tira de cuadros de la mesa a un mazo y de regreso; `node revisar.mjs costo` compara cuánto tarda en dibujarse el fondo en cada estado. Requiere ImageMagick.
