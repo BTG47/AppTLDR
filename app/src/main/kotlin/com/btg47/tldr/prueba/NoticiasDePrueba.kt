@@ -88,4 +88,16 @@ val NoticiasConNewsletterNuevo = Revision(
     ),
 )
 
+/** Más de las que caben en la mesa: el globo se gira para alcanzarlas. */
+val NoticiasDeOchoNewsletters = listOf("Design", "Founders", "Product", "Marketing", "Crypto")
+    .map { Newsletter(it.lowercase(), it) }
+    .let { nuevos ->
+        Revision(
+            NoticiasDePrueba.newsletters + nuevos,
+            NoticiasDePrueba.newsletters.flatMap(NoticiasDePrueba::mazo) + nuevos.mapIndexed { i, suyo ->
+                Noticia(20 + i, suyo, "Quick Links", "3 min", "What ${suyo.nombre} teams read this week", "A short list with one idea to try today.")
+            },
+        )
+    }
+
 val EnEsperaDePrueba = ResumenEnEspera(total = 5, caducanEnUnDia = 1, urgente = InfoSec)

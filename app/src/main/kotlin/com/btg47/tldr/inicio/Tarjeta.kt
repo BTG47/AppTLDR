@@ -77,9 +77,12 @@ private val CorteImagen = Poligono(0f, 0f, 1f, 0f, 1f, .82f, 0f, 1f)
 private val filoDesde = floatArrayOf(0f, .04f, .99f, .014f, 1f, .97f, .02f, 1f)
 private val filoHasta = floatArrayOf(.01f, .03f, 1f, .024f, .99f, .99f, 0f, .986f)
 
-/** [lugar]: 0 enfrente, 1 detrás, 2 preparada y todavía invisible, -1 saliendo. */
+/** Lugar de la tarjeta que solo se prepara al iniciar. */
+internal const val ENSAYO = 3
+
+/** [lugar]: 0 enfrente, 1 detrás, 2 preparada y todavía invisible, -1 saliendo, o [ENSAYO]. */
 @Composable
-internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, lugar: Int) {
+internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, medidas: Medidas, lugar: Int) {
     val mundo = tarjeta.noticia.newsletter.mundo
     val alFrente = lugar == 0
     Box(
@@ -88,7 +91,12 @@ internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, lugar: Int) {
             .graphicsLayer {
                 estado.cuadro
                 val hundida = 1 - tarjeta.alzada.valor
-                alpha = if (lugar == 2) 0f else 1f
+                alpha = when {
+                    // Casi transparente y no del todo: si no, Android no la dibuja y no queda preparada
+                    lugar == ENSAYO -> .004f
+                    lugar == 2 || !estado.tarjetaALaVista -> 0f
+                    else -> 1f
+                }
                 translationX = tarjeta.x * density
                 translationY = (tarjeta.y + hundida * 12) * density
                 val porRepartir = if (tarjeta.repartida && tarjeta.y > 0) tarjeta.y / FUERA_ABAJO * 7 else 0f
@@ -104,9 +112,7 @@ internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, lugar: Int) {
         )
         Filo(estado, mundo)
         Column(Modifier.fillMaxSize().graphicsLayer().clip(FormaTarjeta).background(Colores.Tarjeta)) {
-            // Con letra grande, la imagen cede lugar al texto
-            val alto = (188 / LocalDensity.current.fontScale.coerceAtLeast(1f)).dp
-            val altoImagen by animateDpAsState(if (tarjeta.abierta) 84.dp else alto, tween(340), label = "imagen")
+            val altoImagen by animateDpAsState(if (tarjeta.abierta) 84.dp else medidas.imagen, tween(340), label = "imagen")
             ImagenDeNoticia(tarjeta, estado, mundo, Modifier.fillMaxWidth().height(altoImagen))
             Texto(tarjeta, estado, mundo, Modifier.weight(1f))
             LetraContenida { Acciones(tarjeta.noticia, mundo, alFrente) { estado.decide(tarjeta, it) } }

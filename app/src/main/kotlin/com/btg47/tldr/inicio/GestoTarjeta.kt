@@ -63,7 +63,7 @@ fun Modifier.gestoDeTarjeta(estado: EstadoInicio) = pointerInput(estado) {
 }
 
 /** Velocidad de los últimos movimientos; si el dedo se detuvo antes de soltar, es cero. */
-private class Velocidad {
+internal class Velocidad {
     private val tiempos = LongArray(MUESTRAS)
     private val xs = FloatArray(MUESTRAS)
     private val ys = FloatArray(MUESTRAS)

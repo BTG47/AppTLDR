@@ -27,6 +27,5 @@ fun Path.poligono(marco: Rect, puntos: FloatArray) {
 /** Bordes de la tarjeta, ligeramente inclinados. */
 val FormaTarjeta = Poligono(0f, .024f, 1f, 0f, 1f, .978f, 0f, 1f)
 val FormaBoton = Poligono(.05f, 0f, 1f, 0f, .95f, 1f, 0f, 1f)
-val FormaMazo = Poligono(0f, .05f, 1f, 0f, 1f, .95f, 0f, 1f)
 val FormaPlaca = Poligono(.05f, 0f, 1f, .04f, .96f, 1f, 0f, .96f)
 val FormaRotulo = Poligono(.04f, 0f, 1f, .08f, .96f, 1f, 0f, .9f)

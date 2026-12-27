@@ -2,14 +2,21 @@
 # Mide la fluidez y captura la app en el teléfono conectado. Uso:
 #   herramientas/telefono.sh mide               cuadros por fase; en el emulador no dice nada de la fluidez real
 #   herramientas/telefono.sh capturas [neutro]  hoja en build/capturas/; "neutro" cambia InfoSec por un newsletter nuevo
+#   herramientas/telefono.sh muchos             abre la app con ocho newsletters, para girar el globo
 # Con varios dispositivos, elige con ANDROID_SERIAL. Las coordenadas son del S24+ (1080x2340).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 adb() { "${ANDROID_HOME:-$HOME/Android/Sdk}/platform-tools/adb" "$@"; }
 app=com.btg47.tldr
 salida=build/capturas
+etiquetas=(730 1130 1540) # altura de AI, Dev e InfoSec
+fuera=1960               # soltar aquí cancela
 
 abre() {
+  if adb shell dumpsys window | grep -q 'mDreamingLockscreen=true'; then
+    echo "El teléfono está bloqueado: desbloquéalo y deja la pantalla encendida" >&2
+    exit 1
+  fi
   adb shell am start -S -W -n $app/.MainActivity "$@" | grep TotalTime
   sleep 2
 }
@@ -28,8 +35,19 @@ fase() {
 mide() {
   abre
   fase "mesa" "sleep 4"
-  fase "abrir y regresar x4" "for i in 1 2 3 4; do input tap 540 640; sleep 1; input keyevent 4; sleep 1; done"
-  adb shell "input tap 540 640; sleep 1.5"
+  local i=0 nombres=(AI Dev InfoSec)
+  for y in "${etiquetas[@]}"; do
+    fase "enfocar ${nombres[i]}" "input motionevent DOWN 500 $y; sleep 2.5; input motionevent MOVE 500 $fuera; input motionevent UP 500 $fuera; sleep .8"
+    i=$((i + 1))
+  done
+  local pasa=""
+  for y in 1130 1540 1130 730 1130 1540 1130 730; do pasa+="input motionevent MOVE 500 $y; sleep .35; "; done
+  fase "pasar de una a otra x8" "input motionevent DOWN 500 730; sleep .3; $pasa input motionevent MOVE 500 $fuera; input motionevent UP 500 $fuera; sleep .8"
+  for y in "${etiquetas[@]}"; do
+    fase "abrir y regresar $y x3" "for i in 1 2 3; do input tap 500 $y; sleep 1; input keyevent 4; sleep 1; done"
+  done
+  fase "interrumpir x4" "for i in 1 2 3 4; do input tap 500 1130; sleep .2; input keyevent 4; sleep .2; done; sleep 1"
+  adb shell "input tap 500 730; sleep 1.5"
   fase "leer" "sleep 3"
   fase "arrastrar y soltar x4" "for i in 1 2 3 4; do input swipe 540 1300 640 1200 700; input swipe 540 1300 440 1300 600; done"
   fase "decidir x2" "input swipe 400 1300 900 1300 180; sleep .7; input swipe 700 1300 200 1300 180; sleep .7"
@@ -43,18 +61,21 @@ capturas() {
   if [ "${1:-}" = neutro ]; then abre --ez neutro true; else abre; fi
   foto 1-mesa
   local i=2
-  for y in 640 1060 1480; do
-    adb shell "input tap 540 $y; sleep 1.5"
+  for y in "${etiquetas[@]}"; do
+    adb shell "input motionevent DOWN 500 $y; sleep 1"
+    foto $i-foco
+    adb shell "input motionevent UP 500 $y; sleep 1.5"
     foto $i-mazo
     adb shell "input keyevent 4; sleep 1.2"
     i=$((i + 1))
   done
-  magick montage $salida/[1-4]-*.png -tile 4x1 -resize 37.8% -geometry +12+12 -background '#5a5a5a' "$salida/hoja${1:+-$1}.png"
+  magick montage $salida/1-mesa.png $salida/[2-4]-foco.png $salida/[2-4]-mazo.png -tile 7x1 -resize 37.8% -geometry +12+12 -background '#5a5a5a' "$salida/hoja${1:+-$1}.png"
   echo "$salida/hoja${1:+-$1}.png"
 }
 
 case "${1:-}" in
   mide) mide ;;
   capturas) capturas "${2:-}" ;;
-  *) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  muchos) abre --ez muchos true ;;
+  *) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
