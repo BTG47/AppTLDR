@@ -56,6 +56,7 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 - **Acceso a En espera en la mesa:** placa blanca con cuántas hay y cuántas caducan en 1 día, con filo en el acento de la más urgente.
 - **Botón principal:** paralelogramo en el acento. Solo uno por pantalla.
 - **Cuñas:** Guardar es blanca con filo del acento y entra por la izquierda; Eliminar es negra con filo blanco y entra por la derecha. Siempre con ícono y texto.
+- **Deshacer:** ícono y palabra a 18 sp, al centro de la línea del contador, con una línea de 3 dp en el texto de acento que se agota en 5 s. En la mesa se corre 46 dp a la izquierda para no tocar la placa de En espera.
 - **Íconos:** trazo de 2.2, esquinas rectas, pequeños.
 
 ## Mesa
@@ -116,6 +117,7 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 - **Tarjeta:** sigue al dedo 1 a 1 y se puede atrapar a medio camino. Cuenta la inercia: se decide al proyectar más de 110 dp. Si no, regresa con resorte (rigidez 330, amortiguación 26).
 - **Al decidir:** la tarjeta sale con su velocidad, la siguiente ya es utilizable y una onda circular nace del lado por donde salió (0.6 s). La cinta acelera y los adornos se mecen en la misma dirección.
 - **Abrir un mazo:** el globo rueda hasta su lugar de siempre y lleva la etiqueta, que se vuelve la tarjeta (0.82 s). Ver “Mesa”.
+- **Deshacer:** la tarjeta regresa por el lado por donde salió; si todavía va saliendo, desde donde esté. Desde otro mazo, su mundo se abre en círculo desde ese lado; desde la mesa, se abre su etiqueta.
 - **Relevo al acabar un mazo:** el mundo siguiente se abre en círculo, su nombre cruza en grande con lo que falta por ver y las cartas se reparten desde abajo. Dura 1.35 s y un toque lo salta.
 - **Regresar a la mesa:** lo mismo al revés, y se puede cambiar de idea a medio camino. El círculo sale del botón Inicio.
 - **Vibración:** un toque corto al pasar el punto de confirmación y al cambiar de etiqueta con el dedo presionado. Sin sonidos.

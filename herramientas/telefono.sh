@@ -17,7 +17,7 @@ abre() {
     echo "El teléfono está bloqueado: desbloquéalo y deja la pantalla encendida" >&2
     exit 1
   fi
-  adb shell am start -S -W -n $app/.MainActivity "$@" | grep TotalTime
+  adb shell am start -S -W -n $app/.MainActivity --ez prueba true "$@" | grep TotalTime
   sleep 2
 }
 

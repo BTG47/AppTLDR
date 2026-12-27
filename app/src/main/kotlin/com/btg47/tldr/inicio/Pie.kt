@@ -1,6 +1,7 @@
 package com.btg47.tldr.inicio
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,12 +11,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -26,8 +32,12 @@ import com.btg47.tldr.revision.Decision
 import com.btg47.tldr.ui.Colores
 import com.btg47.tldr.ui.Icono
 import com.btg47.tldr.ui.Iconos
+import com.btg47.tldr.ui.MundoMesa
 import com.btg47.tldr.ui.cuerpo
+import com.btg47.tldr.ui.mundo
 import com.btg47.tldr.ui.titular
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Contador, Después o el acceso a En espera, y la navegación. */
 @Composable
@@ -48,7 +58,52 @@ internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque, enEspera:
             PlacaEnEspera(enEspera, estado)
         }
     }
+    // Fuera de la línea porque también se puede deshacer mientras corre el relevo
+    estado.porDeshacer?.let {
+        // En la mesa cede lugar a la placa de En espera
+        val x = if (abierto == null && enEspera != null) (-46).dp else 0.dp
+        key(it) { Deshacer(it, estado, Modifier.offset(x, medidas.linea).fillMaxWidth().wrapContentWidth()) }
+    }
     Navegacion(medidas) { estado.regresa(toque.x, toque.y) }
+}
+
+private const val DURA_DESHACER = 5000
+
+/** Dura 5 segundos: su línea se agota mientras tanto. */
+@Composable
+private fun Deshacer(accion: PorDeshacer, estado: EstadoInicio, modifier: Modifier) {
+    val entrada = remember { Animatable(0f) }
+    val linea = remember { Animatable(1f) }
+    LaunchedEffect(Unit) {
+        // Sin animaciones la línea se queda completa; el tiempo corre igual
+        if (!estado.quieto) {
+            launch { entrada.animateTo(1f, tween(300) { Suave(it) }) }
+            launch { linea.animateTo(0f, tween(DURA_DESHACER, easing = LinearEasing)) }
+        }
+        delay(DURA_DESHACER.toLong())
+        estado.vence(accion)
+    }
+    val color = (estado.abierto?.mundo ?: MundoMesa).textoAcento
+    Row(
+        modifier.boton("Deshacer ${accion.decision.name.lowercase()}", estado::deshace).height(48.dp)
+            .graphicsLayer {
+                val p = if (estado.quieto) 1f else entrada.value
+                translationX = (1 - p) * 26 * density
+                alpha = p
+            }
+            .drawBehind {
+                val margen = 14.dp.toPx()
+                drawRect(
+                    color, Offset(margen, size.height - 11.dp.toPx()),
+                    Size((size.width - 2 * margen) * linea.value, 3.dp.toPx()),
+                )
+            }
+            .padding(horizontal = 14.dp),
+        Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
+    ) {
+        Icono(Iconos.Regresar, Colores.Texto, 17.dp)
+        BasicText("Deshacer", style = titular(18.sp), maxLines = 1)
+    }
 }
 
 /** Cuántas noticias faltan; el número salta al cambiar. */

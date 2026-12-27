@@ -14,6 +14,9 @@ data class Revision(val newsletters: List<Newsletter>, private val porRevisar: L
         return copy(porRevisar = if (decision == Decision.Despues) resto + noticia else resto)
     }
 
+    /** Deshace Guardar o Eliminar: la noticia vuelve al frente de su mazo. */
+    fun regresa(noticia: Noticia) = copy(porRevisar = listOf(noticia) + porRevisar)
+
     /** El mazo que sigue después de [terminado]; al llegar al último, vuelve a empezar por el primero. */
     fun relevo(terminado: Newsletter): Newsletter? {
         val lugar = newsletters.indexOf(terminado)

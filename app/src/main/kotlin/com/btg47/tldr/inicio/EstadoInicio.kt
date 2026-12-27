@@ -6,11 +6,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.fondo.Fondo
 import com.btg47.tldr.fondo.Fondo.Companion.ANCHO
 import com.btg47.tldr.fondo.Globo
 import com.btg47.tldr.revision.Decision
 import com.btg47.tldr.revision.Newsletter
+import com.btg47.tldr.revision.Noticia
 import com.btg47.tldr.revision.Revision
 import com.btg47.tldr.ui.MundoMesa
 import com.btg47.tldr.ui.mundo
@@ -29,6 +31,12 @@ private const val ENTRE_TARJETAS = .04f
 private const val DURA_RELEVO = 1.35f
 internal const val FUERA_ABAJO = 760f
 
+/** Desde dónde regresa a los lados una tarjeta que ya había salido. */
+private const val FUERA_AL_LADO = 420f
+
+/** Lo último que se guardó o eliminó, mientras se puede deshacer. */
+class PorDeshacer(val noticia: Noticia, val decision: Decision)
+
 /**
  * Lo que pasa en Inicio: la mesa, el mazo abierto y sus tarjetas en movimiento.
  *
@@ -36,7 +44,13 @@ internal const val FUERA_ABAJO = 760f
  * sin recomponer. Solo lo que cambia la estructura de la pantalla es estado de Compose.
  */
 @Stable
-class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Boolean, private val vibra: () -> Unit) {
+class EstadoInicio(
+    inicial: Revision,
+    val fondo: Fondo,
+    quieto: Boolean,
+    private val almacen: Almacen? = null,
+    private val vibra: () -> Unit,
+) {
     var cuadro by mutableIntStateOf(0)
         private set
     var revision by mutableStateOf(inicial)
@@ -54,6 +68,9 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
     var tiempoRelevo = 0f
         private set
     private var porRepartir = false
+
+    var porDeshacer by mutableStateOf<PorDeshacer?>(null)
+        private set
 
     val llavero = Llavero(inicial.newsletters, fondo)
 
@@ -119,8 +136,9 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         val sigueAhi = cubierta
         cubierta = null
         entra(newsletter, ANCHO / 2, Globo.CENTRO_Y - Globo.RADIO + 26 + llavero.medidas.bajaFondo, espera = ESPERA_MUNDO)
-        if (sigueAhi != null) {
-            salientes -= sigueAhi
+        if (sigueAhi != null) salientes -= sigueAhi
+        // Tras deshacer, la de enfrente ya es otra
+        if (sigueAhi != null && sigueAhi.noticia == mano.first().noticia) {
             mano[0] = sigueAhi
         } else {
             mano.first().entrada = 0f
@@ -215,6 +233,8 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         tomada = null
         pasoElPunto = false
         revision = revision.decidir(tarjeta.noticia, decision)
+        almacen?.decide(tarjeta.noticia, decision)
+        porDeshacer = if (decision == Decision.Despues) null else PorDeshacer(tarjeta.noticia, decision)
         mano.removeAt(0)
         tarjeta.lanza(decision.salida)
         salientes += tarjeta
@@ -231,12 +251,53 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
             if (siguiente != null) {
                 releva(siguiente, ANCHO / 2 * (1 + decision.salida.x))
             } else {
-                // Son noticias de prueba: al acabarlas todas, la mesa vuelve a empezar. "Terminaste por hoy" es de #12
-                revision = inicial
+                // "Terminaste por hoy" es de #12
                 regresa(Fondo.INICIO_X, Fondo.INICIO_Y)
             }
         }
         asienta()
+    }
+
+    /** La última noticia guardada o eliminada regresa al frente, aunque ya se vea otro mazo o la mesa. */
+    fun deshace() {
+        val (noticia, salida) = porDeshacer?.let { it.noticia to it.decision.salida } ?: return
+        val suyo = noticia.newsletter
+        porDeshacer = null
+        saltaRelevo()
+        tomada = null
+        pasoElPunto = false
+        revision = revision.regresa(noticia)
+        almacen?.deshace(noticia)
+        // Con otro mazo a medio abrir, primero regresa ese a la mesa
+        if (abierto != suyo && !llavero.abierto) regresa(Fondo.INICIO_X, Fondo.INICIO_Y)
+        if (abierto == null) {
+            cuentaPorVer()
+            abre(suyo)
+            return
+        }
+        // Si todavía va saliendo, regresa desde donde esté
+        val tarjeta = salientes.firstOrNull { it.noticia == noticia }?.also { salientes -= it }
+            ?: TarjetaViva(noticia, turno++).apply { x = salida.x * FUERA_AL_LADO }
+        tarjeta.alzada.fija(1f)
+        val deEnfrente = mano.first()
+        if (abierto == suyo) {
+            deEnfrente.abierta = false
+            mano.add(0, tarjeta)
+            if (mano.size > 3) mano.removeAt(3)
+        } else {
+            entra(suyo, ANCHO / 2 * (1 + salida.x), 420f)
+            llavero.fijaAbierto(suyo)
+            mano[0] = tarjeta
+            // La del otro mazo deja su lugar en la misma dirección en que llega esta
+            deEnfrente.lanza(if (salida.x > 0) Salida.Izquierda else Salida.Derecha)
+            salientes += deEnfrente
+        }
+        asienta()
+    }
+
+    /** Pasó el tiempo para deshacer [accion]. */
+    fun vence(accion: PorDeshacer) {
+        if (porDeshacer === accion) porDeshacer = null
     }
 
     // --- El dedo ---
