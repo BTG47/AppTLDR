@@ -40,6 +40,10 @@ _Avoid_: Todo, menú, portada
 Las noticias por revisar de un newsletter, en orden y presentadas de una en una.
 _Avoid_: Feed, bandeja, lista
 
+**Etiqueta**:
+La forma visual de un mazo en la mesa, colgada del globo como en un llavero.
+_Avoid_: Mazo, tarjeta, llavero
+
 **Relevo**:
 El paso automático de un mazo terminado al siguiente que tiene noticias.
 _Avoid_: Cambio de sección, salto

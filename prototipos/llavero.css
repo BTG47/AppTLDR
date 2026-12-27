@@ -1,0 +1,25 @@
+/* Mesa aprobada: un llavero enganchado al globo. Solo se usa con ?aro=1 (ver llavero.js) */
+.conAro .monton{display:none}
+.conAro .mazos.sale header{transition:opacity .16s}
+.llavero{inset:0;pointer-events:none;z-index:1}.conAro .delante{z-index:2}
+.llavero.fuera{visibility:hidden}
+.llavero.larga{-webkit-mask:linear-gradient(#0000 132px,#000 160px,#000 640px,#0000 694px);mask:linear-gradient(#0000 132px,#000 160px,#000 640px,#0000 694px)}
+.cadena{position:absolute;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
+.globoIzq .orilla{display:none!important}
+.et{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:auto;touch-action:none;text-align:left;will-change:transform}
+.llavero.vuela .et{pointer-events:none}
+.et>*{position:absolute;inset:0}
+/* Al enfocar: la sombra sólida en el acento y su eco, que se deforma sin parar */
+.et .sombra{background:var(--ac)}.et .eco{background:var(--ac)}
+.et .hoja0{background:#3A3C46}
+.et .frente{overflow:hidden;background:#000}
+.et canvas{position:absolute;left:50%;top:50%;width:384px;height:600px;margin:-300px 0 0 -192px}
+.et b,.et em{position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;font:italic 900 74px/1 var(--titular);letter-spacing:-.02em}
+.et u{position:absolute;inset:0;background:var(--ac)}
+.et s{position:absolute;inset:0;background:#000;opacity:0}
+.et em{color:var(--on);letter-spacing:0;font-size:46px}
+.et.listo{opacity:1}.et.listo canvas{filter:grayscale(1) brightness(.6)}.et.listo b{opacity:.5}.et.listo :is(u,.sombra,.eco){background:#565967}.et.listo em{color:#fff;font-size:26px}
+.et:focus-visible{outline:0}
+/* Control del prototipo, no es parte de la app */
+.prueba{display:flex;width:384px;margin:0 auto;background:#24262E;font:500 14px Barlow}
+.prueba button{flex:1;height:44px;color:#B4B5BF}.prueba [aria-pressed=true]{color:#0A0A0A;background:#F4F4F6;font-weight:700}

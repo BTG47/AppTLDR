@@ -4,7 +4,7 @@ Dec 23, 2026 · @Brunote
 
 La app toma el lenguaje visual de Persona 3 Reload y Persona 5 Royal y lo traduce a reglas medibles para Jetpack Compose. Es inspiración: no se usan logos, personajes, íconos ni fuentes de Atlus. Las imágenes de referencia están en `InspiraciónPersona/`, una carpeta local que no se sube a git.
 
-**Estado:** todas las pantallas están aprobadas (2026-12-24, rondas I a M). `prototipos/` es la referencia de movimiento; lo ajustado en el teléfono con la app en Kotlin está anotado aquí y manda sobre el prototipo.
+**Estado:** todas las pantallas están aprobadas (2026-12-24, rondas I a M). La mesa se rediseñó como llavero y se aprobó el 2026-12-26; la app en Kotlin todavía tiene la anterior. `prototipos/` es la referencia de movimiento; lo ajustado en el teléfono con la app en Kotlin está anotado aquí y manda sobre el prototipo.
 
 ## Principios
 
@@ -41,10 +41,10 @@ Todas las pantallas comparten un **horizonte**: un arco de radio 1200 dp que ocu
 | Dev | Estrellas que flotan hacia arriba y giran, al 60 % de la velocidad del prototipo, con órbitas finas detrás. Las brillantes van por donde no hay texto |
 | InfoSec | Malla metálica que ondea; un sonar circular la recorre e ilumina los eslabones |
 | Neutro | Arcos concéntricos |
-| Mesa | Lluvia de cartas en blanco y negro que caen como estrellas fugaces. Al chocar con el horizonte sueltan un destello, una onda y chispas. Una de cada tres pasa por delante de los mazos |
+| Mesa | Espacio por capas: estrellas, polvo y una luna gigante que se eclipsa y se llena con el océano del mazo enfocado. Caen cartas en blanco y negro como estrellas fugaces; al chocar con el globo sueltan un destello, una onda y chispas, y sacuden las etiquetas. Una de cada tres pasa por delante. Medidas en “Mesa” |
 | Guardado | Un listón por noticia guardada cuelga del horizonte, en el acento de su newsletter, hasta 12. Los lugares libres van en contorno |
 
-**El entorno se puede tocar:** en la mesa, tocar el horizonte hace caer una carta ahí; en Guardado, el dedo mece los listones; en Config, gira el engranaje.
+**El entorno se puede tocar:** en la mesa, tocar el borde del globo hace caer una carta ahí; en Guardado, el dedo mece los listones; en Config, gira el engranaje.
 
 La animación se detiene cuando la app no está visible y con las animaciones de Android desactivadas.
 
@@ -52,11 +52,55 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 
 - **Cinta:** franja de 34 dp en el acento, inclinada unos 3°, que cruza arriba de lado a lado con el nombre del mazo repetido (“AI /// AI ///”). Detrás, otra más oscura cruza en sentido contrario. En la mesa dice “TLDR” y al terminar todo, “Listo”.
 - **Tarjeta:** rectángulo con los bordes superior e inferior ligeramente inclinados, un filo del acento abajo a la derecha y sombra suave. Mide 540 dp de alto en el S24+ con gestos y 516 dp con los tres botones de navegación. La siguiente asoma detrás, girada unos 2.6°.
-- **Mazo en la mesa:** carta horizontal sobre dos hojas ladeadas, con el nombre en grande, el número por ver y su atmósfera en vivo.
+- **Etiqueta:** la forma de un mazo en la mesa. Ver “Mesa”.
 - **Acceso a En espera en la mesa:** placa blanca con cuántas hay y cuántas caducan en 1 día, con filo en el acento de la más urgente.
 - **Botón principal:** paralelogramo en el acento. Solo uno por pantalla.
 - **Cuñas:** Guardar es blanca con filo del acento y entra por la izquierda; Eliminar es negra con filo blanco y entra por la derecha. Siempre con ícono y texto.
 - **Íconos:** trazo de 2.2, esquinas rectas, pequeños.
+
+## Mesa
+
+El globo es la argolla de un llavero y los mazos son sus etiquetas. Posiciones sobre una pantalla de 384 × 832 dp.
+
+- **Globo:** el mismo del horizonte, asomado por la izquierda. Radio de 560 dp y su borde llega a x = 42 dp, a la altura y = 402 dp.
+- **Etiqueta:** horizontal, de 268 dp de largo, inclinada según su lugar en el globo. Lleva el nombre en grande, su atmósfera en vivo y el número por ver sobre un corte diagonal en el acento. Detrás, una hoja gris.
+
+| Newsletters | Alto | Separación entre centros |
+| --- | --- | --- |
+| 1 a 3 | 116 dp | 146 dp |
+| 4 | 98 dp | 116 dp |
+| 5 o más | 80 dp | 92 dp |
+
+- **Unión:** un listón plano en el acento sale por una ranura de la etiqueta y rodea el globo. Debajo, una sombra de 5 dp en un tono más oscuro: #101C96, #8F7208, #7C0415 y #8C8E9A en neutro. El borde del globo se enciende ahí.
+- **Mazo terminado:** etiqueta, listón y océano en gris, y “Listo” en lugar del número.
+- **Enfocar:** al presionar, o al pasar el ratón, la etiqueta crece 17 % con rebote (rigidez 520, amortiguación 25). Saca una sombra dura en el acento, a 11 y 14 dp, y un eco a media tinta. Las demás se oscurecen y se hacen a un lado.
+- **Elegir:** un toque abre. Con el dedo presionado se puede pasar a otra etiqueta; se abre al soltar, y soltar fuera cancela. Con más de cinco, mover el dedo antes de 180 ms gira el globo.
+- **Abrir:** el globo rueda 90° hasta el horizonte (radio de 560 a 1200 dp) y se lleva las demás etiquetas. La elegida sube con él, crece hasta 344 × 540 dp y se abre para mostrar la noticia. Su mundo se abre en círculo desde la base del globo.
+- **Luna:** gigante, detrás de las etiquetas, con centro en (280, 398) y radio de 222 dp. En reposo es una imagen fija: gris oscuro, con cráteres y trama de puntos que crecen hacia la luz, arriba a la derecha.
+- **Eclipse:** al enfocar, un disco negro la cubre desde la derecha, su orilla se enciende en el acento y alrededor queda un halo de cuatro hileras de puntos. Al soltar, regresa.
+- **Océano:** sube dentro de la luna hasta el 81 % de su altura, con dos capas de olas y una cresta de 1.8 dp. Al pasar a otra etiqueta, un océano cubre al anterior. Al abrir el mazo sigue lleno, y así lleva a su mundo.
+
+| | Agua, arriba y abajo | Ola de atrás | Cresta | Adorno |
+| --- | --- | --- | --- | --- |
+| AI | #0B1C7A, #050A34 | #0A1458 | #59C8FF | 26 burbujas que suben, #2A4BE0 |
+| Dev | #0C3A44, #03141A | #08272F | #CFF5C4 | 30 estrellas que suben y giran, #B08F14 |
+| InfoSec | #5A0412, #1A0207 | #33030C | #FF4A5E | Malla de 25 dp que ondea, #B30A24, con un destello circular que la recorre |
+| Neutro | #2A2C34, #0B0C0F | #1B1D24 | #D5D6DD | Ondas, #6A6D7B |
+
+- **Estrellas:** 170, muy tenues y casi quietas, en tres profundidades. Hay un destello de 1.1 s cada dos segundos, más o menos.
+- **Cartas que caen:** tardan de 2 a 2.9 s.
+
+### Que sea ligera
+
+La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, menos de 8.3 ms por cuadro. Se mide con `herramientas/telefono.sh mide` en reposo, enfocando cada etiqueta, pasando de una a otra y abriendo un mazo.
+
+- **En reposo casi no se dibuja nada nuevo.** La luna es una sola imagen y las estrellas quietas, otra; cada cuadro solo las mueve y pinta los destellos.
+- **El océano, el eclipse y el halo solo existen con una etiqueta enfocada** o al abrir un mazo. Cuando se vacía, dejan de calcularse.
+- **Un recorte y un solo océano.** Todo se dibuja dentro de un único recorte circular. Solo durante el cambio entre etiquetas hay dos.
+- **Agrupar.** La malla va en dos trazados (apagada y encendida), y el halo, en una llamada de puntos por hilera. La burbuja y la estrella son formas hechas una vez que se mueven y escalan.
+- **Sin crear objetos por cuadro:** trazados, pinceles y degradados se reutilizan, como en `PintaFondo.kt`.
+- **Con la luna tapada se apaga:** dentro de un mazo o en otra pantalla no se calcula.
+- **Si aun así no alcanza**, se recorta en este orden, sin cambiar el diseño: malla de 25 a 32 dp, halo de cuatro a dos hileras, y olas calculadas cada 12 dp en lugar de 6.
 
 ## Tipografía
 
@@ -68,9 +112,9 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 
 - **Tarjeta:** sigue al dedo 1 a 1 y se puede atrapar a medio camino. Cuenta la inercia: se decide al proyectar más de 110 dp. Si no, regresa con resorte (rigidez 330, amortiguación 26).
 - **Al decidir:** la tarjeta sale con su velocidad, la siguiente ya es utilizable y una onda circular nace del lado por donde salió (0.6 s). La cinta acelera y los adornos se mecen en la misma dirección.
-- **Abrir un mazo:** su mundo se abre en círculo desde el toque (0.55 s), los otros dos mazos salen por los lados y el contenido entra escalonado cada 40 ms.
+- **Abrir un mazo:** el globo rueda hasta su lugar de siempre y lleva la etiqueta, que se vuelve la tarjeta (0.82 s). Ver “Mesa”.
 - **Relevo al acabar un mazo:** el mundo siguiente se abre en círculo, su nombre cruza en grande con lo que falta por ver y las cartas se reparten desde abajo. Dura 1.35 s y un toque lo salta.
-- **Regresar a la mesa:** las cartas caen y el círculo sale del botón Inicio.
+- **Regresar a la mesa:** lo mismo al revés, y se puede cambiar de idea a medio camino. El círculo sale del botón Inicio.
 - **Vibración:** un toque corto al pasar el punto de confirmación. Sin sonidos.
 - **Animaciones desactivadas en Android:** todo cambia sin movimiento.
 
@@ -102,7 +146,7 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 
 - **Patrocinio:** etiqueta blanca inclinada con texto negro, antes de la sección, en tarjetas y filas. Sin imagen, su bloque va en gris (#2A2C34 con #5E616E) y no en el acento.
 - **Outlook desconectado:** la cinta de la mesa, En espera y “Terminaste por hoy” crece a 46 dp y dice “Outlook se desconectó /// Volver a conectar”. Al tocarla reconecta. Config ofrece lo mismo; dentro de un mazo la cinta no cambia.
-- **Más de tres newsletters:** con cuatro, los mazos de la mesa bajan de 132 a 98 dp; desde el quinto miden 88 dp, la mesa se desplaza y el siguiente asoma. Los newsletters nuevos usan el tema neutro.
+- **Más de tres newsletters:** en la mesa caben cinco etiquetas; desde la sexta se gira el globo y la siguiente asoma. Los newsletters nuevos usan el tema neutro.
 - **Noticia sin imagen:** la primera parte del nombre de su sección, a 132 sp en el acento, recortada por el borde y con deriva lenta.
 - **Terminaste por hoy:** título a 76 sp, cuándo llegan las siguientes y una luna. El horizonte sube.
 

@@ -12,15 +12,15 @@ const parte=process.argv[2],sinFondo=/^gestos[123]/.test(parte||''); // pintar e
 const b=parte&&await chromium.launch({executablePath:`${cache}${dir}/chrome-headless-shell-linux64/chrome-headless-shell`,args:['--allow-file-access-from-files']});
 const url='file://'+process.cwd()+'/',errores=[];
 const abre=async(ruta,escala=2)=>{const p=await b.newPage({viewport:{width:384,height:832},deviceScaleFactor:escala});if(sinFondo)await p.addInitScript(()=>window.SIN_FONDO=true);p.setDefaultTimeout(5000);p.on('pageerror',e=>errores.push(`${ruta}: ${e.message}`));await p.goto(url+ruta);await p.waitForTimeout(400);return p};
-const vistas={mazo:['n=neu','n=ai','n=dev','n=sec'],estados:['n=ai&g=guardar','n=dev&g=eliminar','n=sec&g=despues','n=dev&foto=0','n=sec&foto=0','n=ai&vacio=1'],pantallas:['p=lista','p=lista&f=dev','p=lista&abre=1','p=guardado','p=guardado&f=ai&abre=1','p=config'],espera:['p=espera','p=espera&abre=1','n=neu'],hora:['p=config&hora=1'],faltantes:['pat=1&n=ai','pat=1&p=lista&f=dev','sesion=0','sesion=0&vacio=1','sesion=0&nl=5&p=config','nl=4','nl=5'],primera:['p=primera','p=primera&paso=2','p=primera&paso=3','p=primera&paso=4'],fondos:['n=neu','p=guardado'],
+const vistas={mazo:['n=neu','n=ai','n=dev','n=sec'],estados:['n=ai&g=guardar','n=dev&g=eliminar','n=sec&g=despues','n=dev&foto=0','n=sec&foto=0','n=ai&vacio=1'],pantallas:['p=lista','p=lista&f=dev','p=lista&abre=1','p=guardado','p=guardado&f=ai&abre=1','p=config'],espera:['p=espera','p=espera&abre=1','n=neu'],hora:['p=config&hora=1'],faltantes:['pat=1&n=ai','pat=1&p=lista&f=dev','sesion=0','sesion=0&vacio=1','sesion=0&nl=5&p=config','nl=4','nl=5'],primera:['p=primera','p=primera&paso=2','p=primera&paso=3','p=primera&paso=4'],fondos:['n=neu','p=guardado'],llavero:['aro=1','aro=1&foco=ai','aro=1&foco=dev','aro=1&foco=sec','aro=1&nl=5','aro=1&nl=8&limpio=1'],
  'mazo-sin-foto':['n=neu','n=ai&foto=0','n=dev&foto=0','n=sec&foto=0']};
 const hoja=async nombre=>{const fs=await Promise.all(vistas[nombre].map(async(v,i)=>{const p=await abre(`index.html?${v}&quieto=1`),f=`capturas/${nombre}-${i+1}.png`;await p.screenshot({path:f,timeout:20000});await p.close();return f}));
  execFileSync('montage',[...fs,'-tile',/^(mazo|espera|primera|fondos|faltantes)/.test(nombre)?'x1':'3x2','-geometry','+20+20','-background','#5a5a5a',`capturas/${nombre}.png`])};
 const b64=f=>lee(f).toString('base64');
-const css=lee('fuentes.css','utf8').replace(/url\("(fuentes\/[^"]+)"\)/g,(_,f)=>`url(data:font/woff2;base64,${b64(f)})`)+lee('mazo.css','utf8');
+const css=lee('fuentes.css','utf8').replace(/url\("(fuentes\/[^"]+)"\)/g,(_,f)=>`url(data:font/woff2;base64,${b64(f)})`)+lee('mazo.css','utf8')+lee('llavero.css','utf8');
 const datos=lee('datos.js','utf8').replace(/img\/[\w-]+\.jpg/g,f=>existsSync(f)?'data:image/jpeg;base64,'+b64(f):f);
-const pagina=inicio=>`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Prototipo TLDR</title><style>${css}</style><body><script>${inicio?`window.INICIO='${inicio}';`:''}${datos}${lee('mazo.js','utf8')}${lee('pantallas.js','utf8')}${lee('primera.js','utf8')}</script></body></html>`;
-if(!parte){writeFileSync('capturas/prototipo-interactivo.html',pagina());writeFileSync('capturas/primera-vez.html',pagina('p=primera'));writeFileSync('capturas/ronda-m.html',pagina('sesion=0&pat=1&nl=5'));
+const pagina=inicio=>`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=384"><title>Prototipo TLDR</title><style>${css}</style><body><script>${inicio?`window.INICIO='${inicio}';`:''}${datos}${lee('mazo.js','utf8')}${lee('pantallas.js','utf8')}${lee('primera.js','utf8')}${lee('llavero.js','utf8')}</script></body></html>`;
+if(!parte){writeFileSync('capturas/prototipo-interactivo.html',pagina());writeFileSync('capturas/primera-vez.html',pagina('p=primera'));writeFileSync('capturas/llavero.html',pagina('aro=1&nl=8'));writeFileSync('capturas/ronda-m.html',pagina('sesion=0&pat=1&nl=5'));
  const letras=css.slice(0,css.indexOf('@property'));writeFileSync('capturas/widget.html',lee('widget.html','utf8').replace('<link rel="stylesheet" href="fuentes.css">',`<meta name="viewport" content="width=412"><style>${letras}</style>`).replace(/img\/[\w-]+\.jpg/g,f=>existsSync(f)?'data:image/jpeg;base64,'+b64(f):f))}
 const widget=async()=>{const p=await b.newPage({viewport:{width:412,height:960},deviceScaleFactor:2});p.on('pageerror',e=>errores.push('widget: '+e.message));await p.goto(url+'capturas/widget.html');await p.waitForTimeout(400);await p.screenshot({path:'capturas/widget.png',timeout:20000});await p.close()};
 // Cada grupo de pruebas usa su propia página, así corren a la vez
@@ -116,7 +116,35 @@ const faltantes=async({p,igual,paso})=>{
   await paso('ocultos no cuentan',()=>p.click('.ini'),'neu|12||12');
   await p.locator('[data-m=fou]').scrollIntoViewIfNeeded();await paso('el quinto mazo se alcanza y abre en neutro',()=>p.click('[data-m=fou]'),'fou|1|Why smal|12')};
 faltantes.desde='capturas/ronda-m.html';pruebas.push(faltantes);
-const partes={
+// Las etiquetas nunca dejan de mecerse: se tocan por coordenadas, sin esperar a que se detengan
+const conLlavero=prueba=>{const f=async h=>{const {p,igual}=h;await p.setViewportSize({width:384,height:880});await p.waitForTimeout(900);
+  const centro=async k=>{const z=await p.locator(`[data-e=${k}]`).boundingBox();return [z.x+z.width/2,z.y+z.height/2]},toca=async k=>p.mouse.click(...await centro(k));
+  const mesaLista=()=>igual('llavero en la mesa',()=>[n,/fuera|vuela/.test(document.querySelector('.llavero').className)],['neu',false]);
+  // Enfocada: crece y saca su sombra. Solo puede haber una
+  const enfocada=(t,k)=>igual(t,()=>[...document.querySelectorAll('.et')].filter(e=>+e.querySelector('.sombra').style.opacity===1&&+e.style.transform.match(/scale\(([\d.]+)/)[1]>1.12).map(e=>e.dataset.e).join(),k);
+  await prueba({...h,centro,toca,mesaLista,enfocada})};f.desde='capturas/llavero.html';return f};
+const llaveros=[...[['ai','A Langua'],['sec','Dirty Wr'],['dev','Ruby 4.1']].map(([k,t])=>conLlavero(async({p,igual,paso,tarjetas,toca,mesaLista})=>{
+  await mesaLista();await paso(`tocar abre ${k}`,()=>toca(k),`${k}|3|${t}|15`,900);await tarjetas();
+   await igual(`${k}: el llavero se aparta`,()=>[document.querySelector('.llavero').classList.contains('fuera'),document.querySelector('.mano').style.visibility],[true,'']);
+   await paso(`${k}: Inicio regresa`,()=>p.click('.ini'),'neu|9||15',900);await tarjetas(0);await mesaLista()})),
+ conLlavero(async({p,paso,centro,enfocada,tarjetas,mesaLista})=>{const [a,d,s]=[await centro('ai'),await centro('dev'),await centro('sec')];
+  await p.mouse.move(...a);await enfocada('el ratón enfoca AI','ai');await p.mouse.move(...d);await enfocada('y pasa a Dev','dev');await p.mouse.move(200,760);await enfocada('al salir se suelta','');
+  await p.mouse.move(...a);await p.mouse.down();await p.waitForTimeout(260);await enfocada('presionar enfoca','ai');await p.mouse.move(...s,{steps:5});await enfocada('correr el dedo cambia de etiqueta','sec');
+  await p.mouse.move(200,760,{steps:5});await enfocada('fuera no hay ninguna','');await paso('soltar fuera cancela',()=>p.mouse.up(),'neu|9||15');
+  await p.mouse.move(...a);await p.mouse.down();await p.mouse.move(...d,{steps:5});await p.waitForTimeout(250);await paso('soltar encima abre',()=>p.mouse.up(),'dev|3|Ruby 4.1|15',900);await tarjetas();
+  await p.click('.ini');await p.waitForTimeout(900);await mesaLista();
+  await paso('arrepentirse a medio viaje',()=>p.evaluate(async()=>{document.querySelector('[data-e=ai]').click();await new Promise(r=>setTimeout(r,250));document.querySelector('.ini').click()}),'neu|9||15',900);await tarjetas(0);await mesaLista()}),
+ conLlavero(async({p,igual,paso,centro,toca,mesaLista})=>{await p.click('[data-v="8"]');await p.waitForTimeout(1000);await igual('ocho etiquetas',()=>document.querySelectorAll('.et:not([hidden])').length,8);
+  const [x,y]=await centro('sec');await paso('girar el globo no abre nada',async()=>{await p.mouse.move(x,y);await p.mouse.down();for(let i=1;i<=6;i++)await p.mouse.move(x,y-60*i);await p.mouse.up()},'neu|15||15');await p.waitForTimeout(700);
+  await paso('la octava se alcanza',()=>toca('cry'),'cry|1|A plain |15',900);await paso('y regresa a su lugar',()=>p.click('.ini'),'neu|15||15',900);await mesaLista();
+  await igual('la octava sigue a la vista',()=>{const z=document.querySelector('[data-e=cry]').getBoundingClientRect(),m=main.getBoundingClientRect();return z.bottom-m.top<700&&z.x+z.width/2<m.right},true);
+  await paso('la etiqueta que asoma no tapa En espera',()=>p.click('.aEspera'),'esp|5||15');await igual('oculto en En espera',()=>document.querySelector('.llavero').classList.contains('fuera'),true)}),
+ conLlavero(async({p,igual})=>{await p.mouse.click(22,44+330);await igual('tocar el globo llama una estrella ahí',()=>lluvia.some(m=>{const [x,y]=piso(m.x,0);return Math.hypot(x-40,y-330)<30}),true)}),
+ conLlavero(async({p,igual,paso,toca,mesaLista})=>{
+  await paso('abrir y decidir',async()=>{await toca('ai');await p.waitForTimeout(1000);await p.evaluate(()=>{for(let i=0;i<3;i++)decide(frente,'guardar')})},'dev|3|Ruby 4.1|12',1500);
+  await paso('regresar tras un relevo',()=>p.click('.ini'),'neu|6||12',900);await mesaLista();await igual('AI queda en Listo',()=>document.querySelector('[data-e=ai] em').textContent,'Listo');
+  await paso('un mazo terminado avisa',()=>toca('ai'),'ai|0||12',900);await igual('mensaje',()=>document.querySelector('.fin').hidden,false);await paso('y se regresa',()=>p.click('.ini'),'neu|6||12',900);await mesaLista()})];
+const partes={llavero:()=>hoja('llavero'),gestos5:()=>Promise.all(llaveros.slice(0,3).map(grupo)),gestos6:()=>Promise.all(llaveros.slice(3).map(grupo)),
  mazo:()=>Promise.all([hoja('mazo'),hoja('mazo-sin-foto'),hoja('estados')]),
  pantallas:()=>Promise.all([hoja('pantallas'),hoja('hora'),hoja('espera'),hoja('primera'),hoja('faltantes'),hoja('fondos'),widget()]),
  gestos1:()=>Promise.all(pruebas.slice(0,2).map(grupo)),gestos2:()=>Promise.all(pruebas.slice(2,4).map(grupo)),gestos3:()=>Promise.all(pruebas.slice(4,6).map(grupo)),gestos4:()=>Promise.all(pruebas.slice(6).map(grupo))};

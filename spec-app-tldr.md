@@ -120,7 +120,7 @@ Cuatro cartas que se deslizan: a la derecha se acepta y a la izquierda se deja p
 
 ### Inicio
 
-- **Mesa:** Inicio abre con un mazo por newsletter encendido, según mi orden en Config, con cuántas noticias le faltan. Al tocar uno se abre. Si no caben todos, la mesa se desplaza. Aquí están también los botones de Lista y Config, y el de En espera con cuántas hay.
+- **Mesa:** Inicio abre con un mazo por newsletter encendido, según mi orden en Config, con cuántas noticias le faltan. Los mazos son etiquetas de un llavero, colgadas de un globo a la izquierda. Al presionar una crece y al soltarla se abre; soltar fuera cancela. Si no caben todas, se gira el globo. Aquí están también los botones de Lista y Config, y el de En espera con cuántas hay.
 - **Lista:** su botón cambia de vista y la app recuerda la última usada.
 - **Mazo:** contiene un solo newsletter, en el orden del correo. Su nombre va en la cinta de arriba.
 - **Cambiar de newsletter:** el botón Inicio regresa a la mesa. Al volver a un mazo, sigo donde me quedé.
