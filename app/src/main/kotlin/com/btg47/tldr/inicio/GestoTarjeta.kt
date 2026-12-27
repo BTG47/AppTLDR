@@ -41,7 +41,8 @@ fun Modifier.gestoDeTarjeta(estado: EstadoInicio) = pointerInput(estado) {
                     estado.suelta(velocidad.x, velocidad.y)
                 } else {
                     estado.cancela()
-                    if (!enBoton) tarjeta.abierta = !tarjeta.abierta && tarjeta.seCorta
+                    // Pudo dejar de ser la de enfrente si se deshizo con otro dedo
+                    if (!enBoton && tarjeta === estado.mano.firstOrNull()) tarjeta.abierta = !tarjeta.abierta && tarjeta.seCorta
                 }
                 return@awaitEachGesture
             }

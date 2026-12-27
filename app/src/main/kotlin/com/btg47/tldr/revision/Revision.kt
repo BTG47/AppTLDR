@@ -15,7 +15,7 @@ data class Revision(val newsletters: List<Newsletter>, private val porRevisar: L
     }
 
     /** Deshace Guardar o Eliminar: la noticia vuelve al frente de su mazo. */
-    fun regresa(noticia: Noticia) = copy(porRevisar = listOf(noticia) + porRevisar)
+    fun deshacer(noticia: Noticia) = copy(porRevisar = listOf(noticia) + porRevisar)
 
     /** El mazo que sigue después de [terminado]; al llegar al último, vuelve a empezar por el primero. */
     fun relevo(terminado: Newsletter): Newsletter? {

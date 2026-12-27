@@ -266,7 +266,7 @@ class EstadoInicio(
         saltaRelevo()
         tomada = null
         pasoElPunto = false
-        revision = revision.regresa(noticia)
+        revision = revision.deshacer(noticia)
         almacen?.deshace(noticia)
         // Con otro mazo a medio abrir, primero regresa ese a la mesa
         if (abierto != suyo && !llavero.abierto) regresa(Fondo.INICIO_X, Fondo.INICIO_Y)

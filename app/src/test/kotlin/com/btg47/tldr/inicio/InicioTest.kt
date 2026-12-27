@@ -1,5 +1,8 @@
 package com.btg47.tldr.inicio
 
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
@@ -789,6 +792,71 @@ class InicioTest {
         sinDeshacer()
     }
 
+    @Test
+    fun `la tarjeta que regresa se puede atrapar, soltar y volver a decidir a medio camino`() {
+        muestra()
+        abreAI()
+        val reposo = izquierdaDe("Alfa")
+        guarda()
+        pasan(1000)
+        deshace("guardar")
+        pasan(100)
+        dedo { baja() }
+        pasan(16)
+        val atrapada = izquierdaDe("Alfa")
+        assertTrue("ya había llegado", atrapada - reposo > 20.dp)
+        pasan(200)
+        assertEquals(atrapada.value, izquierdaDe("Alfa").value, 1f)
+        dedo { cancel() }
+        pasan(1000)
+        assertEquals(reposo.value, izquierdaDe("Alfa").value, 1f)
+        guarda()
+        pasan(100)
+        deshace("guardar")
+        pasan(100)
+        compose.onNodeWithContentDescription("Eliminar Alfa").performClick()
+        pasan(100)
+        deshace("eliminar")
+        pasan(1000)
+        quedan(3, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `Inicio interrumpe el regreso al mazo anterior`() {
+        muestra()
+        abreAI()
+        acabaAI()
+        pasan(2000)
+        deshace("guardar")
+        pasan(100)
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(1500)
+        enLaMesa()
+        compose.onNodeWithContentDescription("AI, 1 por ver").performClick()
+        pasan(1500)
+        quedan(1, enFrente = "Gama")
+    }
+
+    @Test
+    fun `deshacer con un dedo sobre la tarjeta siguiente no la expande ni la mueve`() {
+        muestra(Revision(listOf(ai), larga.mazo(ai).reversed()))
+        compose.onNodeWithContentDescription("AI, 2 por ver").performClick()
+        pasan(1500)
+        guarda()
+        pasan(1000)
+        dedo { baja() }
+        pasan(100)
+        compose.onNodeWithContentDescription("Deshacer guardar").performSemanticsAction(SemanticsActions.OnClick)
+        pasan(100)
+        dedo { up() }
+        pasan(1000)
+        quedan(2, enFrente = "Corta")
+        guarda()
+        pasan(1000)
+        compose.onNodeWithText("Leer más").assertIsDisplayed()
+        quedan(1, enFrente = "Larga")
+    }
+
     // --- Lo que se conserva, el artículo y el resumen largo ---
 
     @Test
@@ -811,12 +879,24 @@ class InicioTest {
 
     @Test
     fun `abrir el artículo usa una pestaña del navegador y no decide`() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val web = IntentFilter(Intent.ACTION_VIEW).apply {
+            addCategory(Intent.CATEGORY_DEFAULT)
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            addDataScheme("http")
+        }
+        val navegador = ComponentName("navegador.de.prueba", "Pestana")
+        shadowOf(app.packageManager).run {
+            addActivityIfNotPresent(navegador)
+            addIntentFilterForActivity(navegador, web)
+        }
         muestra()
         abreAI()
         compose.onAllNodesWithText("Abrir artículo")[0].performClick()
         pasan(500)
-        val abierta = shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity
+        val abierta = shadowOf(app).nextStartedActivity
         assertEquals("https://example.com/1", abierta.dataString)
+        assertEquals("se la puede quedar otra app", "navegador.de.prueba", abierta.`package`)
         assertTrue("no es una pestaña dentro de la app", abierta.hasExtra("android.support.customtabs.extra.SESSION"))
         quedan(3, enFrente = "Alfa")
         sinDeshacer()

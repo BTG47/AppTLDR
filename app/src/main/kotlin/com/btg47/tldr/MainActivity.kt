@@ -21,14 +21,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.isNavigationBarContrastEnforced = false
         // herramientas/telefono.sh pide noticias de prueba aparte, que no tocan lo decidido en la app
-        val deRevision = when {
+        val deMuestra = when {
             intent.getBooleanExtra("neutro", false) -> NoticiasConNewsletterNuevo
             intent.getBooleanExtra("muchos", false) -> NoticiasDeOchoNewsletters
             intent.getBooleanExtra("prueba", false) -> NoticiasDePrueba
             else -> null
         }
-        if (deRevision != null) {
-            setContent { Inicio(deRevision, EnEsperaDePrueba) }
+        if (deMuestra != null) {
+            setContent { Inicio(deMuestra, EnEsperaDePrueba) }
             return
         }
         val almacen = (application as App).almacen

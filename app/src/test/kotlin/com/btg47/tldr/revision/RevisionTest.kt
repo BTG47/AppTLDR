@@ -57,7 +57,7 @@ class RevisionTest {
     @Test
     fun `una noticia que regresa queda al frente de su mazo`() {
         val otroOrden = revision.decidir(1, Despues)
-        assertEquals(listOf(2, 3, 1), otroOrden.decidir(2, Guardar).regresa(noticia(2, ai)).ids(ai))
+        assertEquals(listOf(2, 3, 1), otroOrden.decidir(2, Guardar).deshacer(noticia(2, ai)).ids(ai))
     }
 
     @Test

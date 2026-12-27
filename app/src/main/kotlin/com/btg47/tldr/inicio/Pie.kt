@@ -76,7 +76,9 @@ private fun Deshacer(accion: PorDeshacer, estado: EstadoInicio, modifier: Modifi
     val linea = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
         // Sin animaciones la línea se queda completa; el tiempo corre igual
-        if (!estado.quieto) {
+        if (estado.quieto) {
+            entrada.snapTo(1f)
+        } else {
             launch { entrada.animateTo(1f, tween(300) { Suave(it) }) }
             launch { linea.animateTo(0f, tween(DURA_DESHACER, easing = LinearEasing)) }
         }
@@ -87,9 +89,8 @@ private fun Deshacer(accion: PorDeshacer, estado: EstadoInicio, modifier: Modifi
     Row(
         modifier.boton("Deshacer ${accion.decision.name.lowercase()}", estado::deshace).height(48.dp)
             .graphicsLayer {
-                val p = if (estado.quieto) 1f else entrada.value
-                translationX = (1 - p) * 26 * density
-                alpha = p
+                translationX = (1 - entrada.value) * 26 * density
+                alpha = entrada.value
             }
             .drawBehind {
                 val margen = 14.dp.toPx()
