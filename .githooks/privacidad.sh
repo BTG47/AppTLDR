@@ -15,6 +15,7 @@ reporta "Identificador real de envío (usa ceros)" "$(buscar '\b0100[0-9a-f]{12}
 reporta "Link personal de baja o de cuenta" "$(buscar 'tldrnewsletter\.com/(unsubscribe|manage|web-version)(\?|%3F)\S*(=|%3D)(?!0{8})[0-9a-f]{8}-')"
 reporta "Identificador de suscriptor (usa ceros)" "$(buscar '(em-tldr(=|%3D)|sparklp\.co(/|%2F)sub_)(?!0{8})[0-9a-f]{8}')"
 reporta "Link personal de referidos" "$(buscar 'refer\.tldr\.tech(/|%2F)(?!0{8})[0-9a-f]{8}')"
+reporta "Link corto de TLDR, quizá personal (usa ceros)" "$(buscar 'links\.tldrnewsletter\.com(/|%2F)(?!0{6}(?![\w-]))[\w-]')"
 reporta "Token de acceso" "$(buscar 'eyJ[\w-]{15,}\.[\w-]{10,}')"
 [ $falla = 0 ] && echo "Privacidad: sin hallazgos"
 exit $falla

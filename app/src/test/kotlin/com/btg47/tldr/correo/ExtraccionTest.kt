@@ -96,7 +96,7 @@ class ExtraccionTest {
         fun link(archivo: String, titulo: String) =
             extrae("TLDR AI", correo(archivo)).noticias.single { titulo in it.titulo }.url
         assertEquals("https://percivalhq.dev", link("infosec-2026-12-23", "Percival"))
-        assertEquals("https://links.tldrnewsletter.com/CJYvaC", link("ai-2026-12-22", "OpenAI Voyager"))
+        assertEquals("https://links.tldrnewsletter.com/000000", link("ai-2026-12-22", "OpenAI Voyager"))
         assertEquals(
             "https://www.harness.io/event/security-summit-2027?campaign_id=00000000#register",
             link("infosec-2026-12-23", "attackers become autonomous"),
