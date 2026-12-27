@@ -44,7 +44,11 @@ const EN_ESPERA=[
 const PATROCINIOS=[
  {nl:'ai',pat:true,sec:'',et:'',t:'Ship agents faster with Acme Cloud',r:'Acme Cloud runs your agents next to your data, with logs, budgets and rollbacks included. Start with a free project and invite your team when you are ready.'},
  {nl:'dev',pat:true,sec:'Launches & Tools',et:'',t:'Acme Tests finds flaky suites before your team does',r:'Connect your repository and get a ranked list of the tests that waste the most time, with a suggested fix for each one.'}];
-const OTROS={des:'Design',fou:'Founders'},DE_OTROS=[
+const OTROS={des:'Design',fou:'Founders',pro:'Product',mar:'Marketing',cry:'Crypto'},DE_OTROS=[
  {nl:'des',sec:'News & Trends',et:'4 min',t:'A field guide to calmer dashboards',r:'Ten teams share what they removed, not what they added, and how they measured whether people noticed.'},
  {nl:'des',sec:'Launches & Tools',et:'Website',t:'Type Scale Explorer',r:'Compare type scales side by side with your own copy and export the tokens.'},
- {nl:'fou',sec:'Headlines & Trends',et:'6 min',t:'Why small teams are keeping prices public',r:'Founders explain how a public price list changed their sales calls and what they would do differently.'}];
+ {nl:'fou',sec:'Headlines & Trends',et:'6 min',t:'Why small teams are keeping prices public',r:'Founders explain how a public price list changed their sales calls and what they would do differently.'},
+ // Ficticias: solo para probar la mesa con muchos newsletters
+ {nl:'pro',sec:'Articles & Tutorials',et:'5 min',t:'Shipping less, on purpose',r:'A product team describes how it cut its roadmap in half and what it learned from the features nobody missed.'},
+ {nl:'mar',sec:'Strategies & Tactics',et:'3 min',t:'The quiet return of the plain email',r:'Short messages without images kept more readers in a small experiment with three lists.'},
+ {nl:'cry',sec:'Markets & Business',et:'4 min',t:'A plain guide to wallet recovery',r:'What to write down, where to keep it and which services can really help if a key is lost.'}];

@@ -26,7 +26,9 @@ Lo que Brunote apruebe o cambie al probar la app se anota en la guía visual con
 
 ## Ya descartado
 
-Decoración que compite con la noticia, fondos de color sólido y brillante, letra propia o recorte de revista en InfoSec, botones de newsletter sobre el mazo y el abanico de cartas en la mesa.
+Decoración que compite con la noticia, fondos de color sólido y brillante, letra propia o recorte de revista en InfoSec, botones de newsletter sobre el mazo y el abanico de cartas en la mesa (el llavero aprobado no lo es: cada etiqueta se lee completa).
+
+Para la mesa: el aro suelto, la cadena, la argolla, la cuña y el diente como unión; los listones de fondo en todas sus versiones; y las órbitas con planetas, que gustaron pero perdieron contra la luna.
 
 ## Herramienta
 

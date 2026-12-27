@@ -212,27 +212,31 @@ function malla(t,T,cerca){const p=30;c.lineCap='round';
   if(luz>.35){c.fillStyle='#FFD5DA';c.globalAlpha=f*luz*2;c.beginPath();c.arc(...A,2.4,0,TAU);c.fill()}}c.globalAlpha=1}
 // Mesa: lluvia de cartas. Caen como estrellas fugaces y destellan al chocar con el horizonte. Tocar el globo llama una
 // Una de cada tres pasa por delante de los mazos, en un lienzo aparte
-const lluvia=[],golpes=[];let falta=.4,cuantas=0,sucio=false;
+const lluvia=[],golpes=[];let calma=1,falta=.4, // calma: cuántas veces más lento caen
+ cuantas=0,sucio=false;
 function cae(x,cerca=++cuantas%3===0,r=Math.random()){if(lluvia.length<7)lluvia.push({cerca,x,s:0,dur:1.05+r*.5,dx:150+r*90,dy:640,tam:.85+r*.5,g:r*6})}
-function llueve(dt){falta-=dt;if(falta<0){falta=.55+Math.random()*.9;cae(24+Math.random()*340)}
- for(let i=lluvia.length;i--;){const m=lluvia[i];m.s+=dt/m.dur;if(m.s>=1){lluvia.splice(i,1);golpes.push({x:m.x,p:0,tam:m.tam,g:m.g});vaiven.vy-=16*m.tam}}
+function llueve(dt){falta-=dt;if(falta<0){falta=(.55+Math.random()*.9)*(1+(calma-1)*.6);cae(24+Math.random()*340)}
+ for(let i=lluvia.length;i--;){const m=lluvia[i];m.s+=dt/m.dur/calma;if(m.s>=1){lluvia.splice(i,1);golpes.push({x:m.x,p:0,tam:m.tam,g:m.g});vaiven.vy-=16*m.tam}}
  for(let i=golpes.length;i--;)if((golpes[i].p+=dt/.75)>=1)golpes.splice(i,1)}
 const delante=()=>pantalla==='inicio'&&n==='neu'&&!$('.mazos').hidden;
-function meteoro(m,t){const k=m.s**1.7,x=m.x+m.dx*(1-k)+par,y=alto(m.x,'neu',t)-m.dy*(1-k),n=Math.hypot(m.dx,m.dy),ux=m.dx/n,uy=-m.dy/n,l=(40+150*m.s)*m.tam,X=x+ux*l,Y=y+uy*l,e=c.createLinearGradient(x,y,X,Y);
+// Dónde choca cada carta: punto, giro de la superficie y cuánto más de lado viene
+let piso=(x,t)=>[x,alto(x,'neu',t),0,0];
+function meteoro(m,t){const [px,py,,lado]=piso(m.x,t),dx=m.dx+lado,k=m.s**1.7,x=px+dx*(1-k)+par,y=py-m.dy*(1-k),n=Math.hypot(dx,m.dy),ux=dx/n,uy=-m.dy/n,l=(40+150*m.s)*m.tam,X=x+ux*l,Y=y+uy*l,e=c.createLinearGradient(x,y,X,Y);
    e.addColorStop(0,'rgba(255,255,255,.95)');e.addColorStop(.25,'rgba(255,255,255,.4)');e.addColorStop(1,'rgba(255,255,255,0)');c.globalAlpha=Math.min(1,m.s*5);c.fillStyle=e;const a=5.5*m.tam;c.beginPath();c.moveTo(x-uy*a,y+ux*a);c.lineTo(x+uy*a,y-ux*a);c.lineTo(X,Y);c.closePath();c.fill();
-   c.save();c.translate(x,y);c.rotate(-.24+Math.sin(t*3+m.g)*.35);c.scale(m.tam*(.35+.65*Math.abs(Math.cos(t*5+m.g))),m.tam);c.fillStyle='#0B0C0F';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.rect(-8,-11.5,16,23);c.fill();c.stroke();c.fillStyle='#fff';c.beginPath();c.moveTo(-3,6);c.lineTo(-.5,-6);c.lineTo(3,-6);c.lineTo(.5,6);c.closePath();c.fill();c.restore()}
+   c.save();c.translate(x,y);c.rotate(-.24+Math.sin(t*3/calma+m.g)*.35);c.scale(m.tam*(.35+.65*Math.abs(Math.cos(t*5/calma+m.g))),m.tam);c.fillStyle='#0B0C0F';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.rect(-8,-11.5,16,23);c.fill();c.stroke();c.fillStyle='#fff';c.beginPath();c.moveTo(-3,6);c.lineTo(-.5,-6);c.lineTo(3,-6);c.lineTo(.5,6);c.closePath();c.fill();c.restore()}
 function pintaDelante(t){const v=delante()&&lluvia.some(m=>m.cerca);if(!v&&!sucio)return;c=ld;c.clearRect(0,0,W,H);if(v)lluvia.forEach(m=>m.cerca&&meteoro(m,t));c=lz;sucio=v}
 function meteoros(t,T,cerca){
- if(!cerca){c.fillStyle='#fff';for(let i=0;i<54;i++){const x=(i*91.7)%W,y=(i*149.3)%690;c.globalAlpha=Math.max(0,.2+.32*Math.sin(t*1.2+i*2.3));const z=i%9?1.2:2.2;c.fillRect(x+par*.3,y,z,z)}
+ if(!cerca){c.fillStyle='#fff';if(calma===1)for(let i=0;i<54;i++){const x=(i*91.7)%W,y=(i*149.3)%690;c.globalAlpha=Math.max(0,.2+.32*Math.sin(t*1.2+i*2.3));const z=i%9?1.2:2.2;c.fillRect(x+par*.3,y,z,z)}
   for(const m of lluvia)if(!(m.cerca&&delante()))meteoro(m,t);
   c.globalAlpha=1;return}
- arcos(t,T,true);
- for(const o of golpes){const y=alto(o.x,'neu',t),f=1-o.p,s=1-f**3,R=(26+70*s)*o.tam;
-  let g=c.createRadialGradient(o.x,y,0,o.x,y,R);g.addColorStop(0,`rgba(255,255,255,${.95*f*f})`);g.addColorStop(.3,`rgba(255,255,255,${.35*f*f})`);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(o.x-R,y-R,R*2,R*2);
+ arcos(t,T,true);chispas(t)}
+function chispas(t){
+ for(const o of golpes){c.save();const [px,py,giro]=piso(o.x,t),f=1-o.p,s=1-f**3,R=(26+70*s)*o.tam;c.translate(px,py);c.rotate(giro);
+  let g=c.createRadialGradient(0,0,0,0,0,R);g.addColorStop(0,`rgba(255,255,255,${.95*f*f})`);g.addColorStop(.3,`rgba(255,255,255,${.35*f*f})`);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(-R,-R,R*2,R*2);
   // Destello en cruz, onda sobre el globo y chispas
-  const d=Math.max(0,1-o.p*2.6);if(d){c.globalAlpha=d;c.fillStyle='#fff';const L=(30+34*(1-d))*o.tam;c.beginPath();for(let i=0;i<8;i++){const q=i%2?3:(i%4?L:L*.62),a=i*TAU/8;c.lineTo(o.x+q*Math.cos(a),y+q*Math.sin(a))}c.closePath();c.fill()}
-  c.strokeStyle='#fff';c.globalAlpha=f*.75;c.lineWidth=.6+2.4*f;c.beginPath();c.ellipse(o.x,y+3,104*s*o.tam,17*s*o.tam,(o.x-262)/1300,0,TAU);c.stroke();
-  c.fillStyle='#fff';for(let i=0;i<7;i++){const a=-TAU/4+(i-3)*.36+Math.sin(o.g+i)*.15,v=(46+18*Math.sin(i*2+o.g))*s*o.tam,z=2.6*f;c.globalAlpha=f;c.fillRect(o.x+v*Math.cos(a)-z/2,y+v*Math.sin(a)+34*o.p*o.p-z/2,z,z)}c.globalAlpha=1}}
+  const d=Math.max(0,1-o.p*2.6);if(d){c.globalAlpha=d;c.fillStyle='#fff';const L=(30+34*(1-d))*o.tam;c.beginPath();for(let i=0;i<8;i++){const q=i%2?3:(i%4?L:L*.62),a=i*TAU/8;c.lineTo(q*Math.cos(a),q*Math.sin(a))}c.closePath();c.fill()}
+  c.strokeStyle='#fff';c.globalAlpha=f*.75;c.lineWidth=.6+2.4*f;c.beginPath();c.ellipse(0,3,104*s*o.tam,17*s*o.tam,giro?0:(o.x-262)/1300,0,TAU);c.stroke();
+  c.fillStyle='#fff';for(let i=0;i<7;i++){const a=-TAU/4+(i-3)*.36+Math.sin(o.g+i)*.15,v=(46+18*Math.sin(i*2+o.g))*s*o.tam,z=2.6*f;c.globalAlpha=f;c.fillRect(v*Math.cos(a)-z/2,v*Math.sin(a)+34*o.p*o.p-z/2,z,z)}c.globalAlpha=1;c.restore()}}
 if(quieto){lluvia.push({cerca:true,x:236,s:.62,dur:1,dx:190,dy:640,tam:1.35,g:.3},{x:286,s:.93,dur:1,dx:190,dy:640,tam:1.1,g:1},{x:60,s:.8,dur:1,dx:210,dy:640,tam:.95,g:2});golpes.push({x:178,p:.2,tam:1.15,g:1})}
 // Guardado: un listón por cada noticia guardada, colgando del horizonte
 const cuelga=Array.from({length:12},()=>({a:0,v:0}));
