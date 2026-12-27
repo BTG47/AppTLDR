@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 val ktlint by configurations.creating
@@ -38,6 +39,7 @@ android {
     }
 
     testOptions.unitTests.isIncludeAndroidResources = true
+    testOptions.unitTests.all { it.maxParallelForks = 2 }
 }
 
 dependencies {
@@ -48,6 +50,8 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
 
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(platform(libs.compose.bom))

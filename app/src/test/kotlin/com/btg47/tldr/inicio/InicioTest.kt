@@ -1,5 +1,8 @@
 package com.btg47.tldr.inicio
 
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
@@ -24,15 +27,18 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.revision.Newsletter
 import com.btg47.tldr.revision.Noticia
 import com.btg47.tldr.revision.Revision
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class InicioTest {
@@ -44,7 +50,7 @@ class InicioTest {
     private var vibraciones = 0
 
     private fun noticia(id: Int, de: Newsletter, titulo: String) =
-        Noticia(id, de, "Quick Links", "2 min", titulo, "Resumen de $titulo")
+        Noticia(id, de, "Quick Links", "2 min", titulo, "Resumen de $titulo", "https://example.com/$id")
 
     private val revision = Revision(
         listOf(ai, dev),
@@ -56,14 +62,14 @@ class InicioTest {
         compose.mainClock.autoAdvance = false
     }
 
-    private fun muestra(de: Revision = revision) {
+    private fun muestra(de: Revision = revision, almacen: Almacen? = null) {
         val cuenta = object : HapticFeedback {
             override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
                 vibraciones++
             }
         }
         compose.setContent {
-            CompositionLocalProvider(LocalHapticFeedback provides cuenta) { Inicio(de) }
+            CompositionLocalProvider(LocalHapticFeedback provides cuenta) { Inicio(de, almacen = almacen) }
         }
         pasan(500)
     }
@@ -309,7 +315,7 @@ class InicioTest {
         pasan(2000)
         dedo { baja(); mueve(-170); detente(); up() }
         pasan(1500)
-        compose.onNodeWithContentDescription("AI, 3 por ver").assertIsDisplayed()
+        compose.onNodeWithContentDescription("AI, listo").assertIsDisplayed()
     }
 
     @Test
@@ -597,5 +603,350 @@ class InicioTest {
         compose.onNodeWithContentDescription("Dev, 1 por ver").performClick()
         pasan(1500)
         quedan(1, enFrente = "Delta")
+    }
+
+    // --- Deshacer ---
+
+    private fun guarda() = dedo { baja(); mueve(170); detente(); up() }
+
+    private fun elimina() = dedo { baja(); mueve(-170); detente(); up() }
+
+    private fun deshace(que: String) = compose.onNodeWithContentDescription("Deshacer $que").performClick()
+
+    private fun sinDeshacer() = compose.onAllNodesWithText("Deshacer").assertCountEquals(0)
+
+    @Test
+    fun `deshacer regresa la tarjeta al frente y vuelve a contarla`() {
+        muestra()
+        abreAI()
+        sinDeshacer()
+        guarda()
+        pasan(1000)
+        quedan(2, enFrente = "Beta")
+        deshace("guardar")
+        pasan(1000)
+        quedan(3, enFrente = "Alfa")
+        sinDeshacer()
+        elimina()
+        pasan(1000)
+        deshace("eliminar")
+        pasan(1000)
+        quedan(3, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `deshacer dura cinco segundos`() {
+        muestra()
+        abreAI()
+        guarda()
+        pasan(4700)
+        compose.onNodeWithText("Deshacer").assertIsDisplayed()
+        pasan(500)
+        sinDeshacer()
+        quedan(2, enFrente = "Beta")
+    }
+
+    @Test
+    fun `solo se deshace la última acción y cada una tiene sus cinco segundos`() {
+        muestra()
+        abreAI()
+        guarda()
+        pasan(4000)
+        elimina()
+        pasan(4000)
+        deshace("eliminar")
+        pasan(1000)
+        quedan(2, enFrente = "Beta")
+        sinDeshacer()
+    }
+
+    @Test
+    fun `Después no se deshace y deja firme lo anterior`() {
+        muestra()
+        abreAI()
+        guarda()
+        pasan(1000)
+        dedo { baja(); mueve(0, -200); detente(); up() }
+        pasan(1000)
+        sinDeshacer()
+        quedan(2, enFrente = "Gama")
+    }
+
+    @Test
+    fun `una tarjeta que todavía va saliendo regresa desde donde está`() {
+        muestra()
+        abreAI()
+        val reposo = izquierdaDe("Alfa")
+        guarda()
+        pasan(100)
+        deshace("guardar")
+        pasan(16)
+        // Ni en su lugar ni desde fuera de la pantalla, a 420 dp
+        assertTrue("brincó", izquierdaDe("Alfa") - reposo in 100.dp..400.dp)
+        pasan(1000)
+        quedan(3, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `se puede deshacer a medio relevo`() {
+        muestra()
+        abreAI()
+        acabaAI()
+        pasan(300)
+        deshace("guardar")
+        pasan(1500)
+        compose.onAllNodesWithText("Delta").assertCountEquals(0)
+        quedan(1, enFrente = "Gama")
+    }
+
+    @Test
+    fun `deshacer con el mazo siguiente ya abierto regresa al anterior`() {
+        muestra()
+        abreAI()
+        acabaAI()
+        pasan(2000)
+        deshace("guardar")
+        pasan(1500)
+        quedan(1, enFrente = "Gama")
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(1500)
+        compose.onNodeWithContentDescription("AI, 1 por ver").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Dev, 1 por ver").assertIsDisplayed()
+    }
+
+    @Test
+    fun `deshacer desde la mesa vuelve a abrir su mazo`() {
+        muestra()
+        abreAI()
+        guarda()
+        pasan(500)
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(1500)
+        deshace("guardar")
+        pasan(1500)
+        quedan(3, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `deshacer a medio regreso a la mesa trae la tarjeta correcta`() {
+        muestra()
+        abreAI()
+        guarda()
+        pasan(500)
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(100)
+        deshace("guardar")
+        pasan(1500)
+        quedan(3, enFrente = "Alfa")
+        guarda()
+        pasan(1000)
+        quedan(2, enFrente = "Beta")
+    }
+
+    @Test
+    fun `deshacer mientras se abre otro mazo regresa al suyo`() {
+        muestra()
+        abreAI()
+        guarda()
+        pasan(500)
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(1500)
+        compose.onNodeWithContentDescription("Dev, 1 por ver").performClick()
+        pasan(150)
+        deshace("guardar")
+        pasan(3000)
+        compose.onAllNodesWithText("Delta").assertCountEquals(0)
+        quedan(3, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `la última de todas también se puede deshacer`() {
+        muestra(Revision(listOf(ai), listOf(noticia(1, ai, "Alfa"))))
+        compose.onNodeWithContentDescription("AI, 1 por ver").performClick()
+        pasan(1500)
+        elimina()
+        pasan(1500)
+        compose.onNodeWithContentDescription("AI, listo").assertIsDisplayed()
+        deshace("eliminar")
+        pasan(1500)
+        quedan(1, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `sin animaciones deshacer también funciona y también vence`() {
+        Settings.Global.putFloat(
+            ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE, 0f,
+        )
+        muestra()
+        abreAI()
+        guarda()
+        pasan(100)
+        deshace("guardar")
+        pasan(100)
+        quedan(3, enFrente = "Alfa")
+        guarda()
+        pasan(4500)
+        compose.onNodeWithText("Deshacer").assertIsDisplayed()
+        pasan(600)
+        sinDeshacer()
+    }
+
+    @Test
+    fun `la tarjeta que regresa se puede atrapar, soltar y volver a decidir a medio camino`() {
+        muestra()
+        abreAI()
+        val reposo = izquierdaDe("Alfa")
+        guarda()
+        pasan(1000)
+        deshace("guardar")
+        pasan(100)
+        dedo { baja() }
+        pasan(16)
+        val atrapada = izquierdaDe("Alfa")
+        assertTrue("ya había llegado", atrapada - reposo > 20.dp)
+        pasan(200)
+        assertEquals(atrapada.value, izquierdaDe("Alfa").value, 1f)
+        dedo { cancel() }
+        pasan(1000)
+        assertEquals(reposo.value, izquierdaDe("Alfa").value, 1f)
+        guarda()
+        pasan(100)
+        deshace("guardar")
+        pasan(100)
+        compose.onNodeWithContentDescription("Eliminar Alfa").performClick()
+        pasan(100)
+        deshace("eliminar")
+        pasan(1000)
+        quedan(3, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `Inicio interrumpe el regreso al mazo anterior`() {
+        muestra()
+        abreAI()
+        acabaAI()
+        pasan(2000)
+        deshace("guardar")
+        pasan(100)
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(1500)
+        enLaMesa()
+        compose.onNodeWithContentDescription("AI, 1 por ver").performClick()
+        pasan(1500)
+        quedan(1, enFrente = "Gama")
+    }
+
+    @Test
+    fun `deshacer con un dedo sobre la tarjeta siguiente no la expande ni la mueve`() {
+        muestra(Revision(listOf(ai), larga.mazo(ai).reversed()))
+        compose.onNodeWithContentDescription("AI, 2 por ver").performClick()
+        pasan(1500)
+        guarda()
+        pasan(1000)
+        dedo { baja() }
+        pasan(100)
+        compose.onNodeWithContentDescription("Deshacer guardar").performSemanticsAction(SemanticsActions.OnClick)
+        pasan(100)
+        dedo { up() }
+        pasan(1000)
+        quedan(2, enFrente = "Corta")
+        guarda()
+        pasan(1000)
+        compose.onNodeWithText("Leer más").assertIsDisplayed()
+        quedan(1, enFrente = "Larga")
+    }
+
+    // --- Lo que se conserva, el artículo y el resumen largo ---
+
+    @Test
+    fun `lo decidido y lo deshecho en el mazo se conservan`() {
+        val almacen = Almacen(ApplicationProvider.getApplicationContext(), archivo = null)
+        fun lee() = runBlocking { almacen.lee(siVacio = revision) }
+        muestra(lee(), almacen)
+        abreAI()
+        guarda()
+        pasan(1000)
+        elimina()
+        pasan(1000)
+        deshace("eliminar")
+        pasan(1000)
+        dedo { baja(); mueve(0, -200); detente(); up() }
+        pasan(1000)
+        assertEquals(listOf("Gama", "Beta"), lee().mazo(ai).map { it.titulo })
+        almacen.cierra()
+    }
+
+    @Test
+    fun `abrir el artículo usa una pestaña del navegador y no decide`() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val web = IntentFilter(Intent.ACTION_VIEW).apply {
+            addCategory(Intent.CATEGORY_DEFAULT)
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            addDataScheme("http")
+        }
+        val navegador = ComponentName("navegador.de.prueba", "Pestana")
+        shadowOf(app.packageManager).run {
+            addActivityIfNotPresent(navegador)
+            addIntentFilterForActivity(navegador, web)
+        }
+        muestra()
+        abreAI()
+        compose.onAllNodesWithText("Abrir artículo")[0].performClick()
+        pasan(500)
+        val abierta = shadowOf(app).nextStartedActivity
+        assertEquals("https://example.com/1", abierta.dataString)
+        assertEquals("se la puede quedar otra app", "navegador.de.prueba", abierta.`package`)
+        assertTrue("no es una pestaña dentro de la app", abierta.hasExtra("android.support.customtabs.extra.SESSION"))
+        quedan(3, enFrente = "Alfa")
+        sinDeshacer()
+    }
+
+    private val larga = Revision(
+        listOf(ai),
+        listOf(noticia(1, ai, "Larga").copy(resumen = "Un resumen que no cabe en la tarjeta. ".repeat(40)), noticia(2, ai, "Corta")),
+    )
+
+    private fun abreLarga() {
+        muestra(larga)
+        compose.onNodeWithContentDescription("AI, 2 por ver").performClick()
+        pasan(1500)
+        compose.onNodeWithText("Leer más").performClick()
+        pasan(500)
+    }
+
+    @Test
+    fun `Leer más solo aparece si el resumen no cabe`() {
+        muestra(larga)
+        compose.onNodeWithContentDescription("AI, 2 por ver").performClick()
+        pasan(1500)
+        compose.onNodeWithText("Leer más").assertIsDisplayed()
+        guarda()
+        pasan(1000)
+        compose.onAllNodesWithText("Leer más").assertCountEquals(0)
+    }
+
+    @Test
+    fun `expandida, arriba y abajo recorren el texto y no deciden`() {
+        abreLarga()
+        val arriba = { compose.onNodeWithText("Larga").getUnclippedBoundsInRoot().top }
+        val antes = arriba()
+        dedo { baja(); mueve(0, -200); detente(); up() }
+        pasan(1000)
+        assertTrue("no se recorrió", antes - arriba() > 100.dp)
+        compose.onNodeWithText("2").assertIsDisplayed()
+    }
+
+    @Test
+    fun `expandida, deslizar a los lados y los botones deciden`() {
+        abreLarga()
+        guarda()
+        pasan(1000)
+        quedan(1, enFrente = "Corta")
+        deshace("guardar")
+        pasan(1000)
+        compose.onNodeWithContentDescription("Eliminar Larga").performClick()
+        pasan(1000)
+        quedan(1, enFrente = "Corta")
     }
 }

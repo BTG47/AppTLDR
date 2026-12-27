@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.fondo.Fondo
 import com.btg47.tldr.fondo.PintaFondo
 import com.btg47.tldr.fondo.PintaLuna
@@ -47,11 +48,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
-fun Inicio(inicial: Revision, enEspera: ResumenEnEspera? = null) {
+fun Inicio(inicial: Revision, enEspera: ResumenEnEspera? = null, almacen: Almacen? = null) {
     val quieto = animacionesDesactivadas()
     val haptica by rememberUpdatedState(LocalHapticFeedback.current)
     val estado = remember(inicial) {
-        EstadoInicio(inicial, Fondo(), quieto) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
+        EstadoInicio(inicial, Fondo(), quieto, almacen) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
     LaunchedEffect(estado, quieto) { estado.quieto = quieto }
     if (!quieto) Reloj(estado)

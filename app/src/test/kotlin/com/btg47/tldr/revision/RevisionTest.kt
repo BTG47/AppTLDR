@@ -12,7 +12,7 @@ class RevisionTest {
     private val dev = Newsletter("dev", "Dev")
     private val sec = Newsletter("sec", "InfoSec")
 
-    private fun noticia(id: Int, de: Newsletter) = Noticia(id, de, "Quick Links", "2 min", "Noticia $id", "Resumen")
+    private fun noticia(id: Int, de: Newsletter) = Noticia(id, de, "Quick Links", "2 min", "Noticia $id", "Resumen", "https://example.com/$id")
 
     private val revision = Revision(
         listOf(ai, dev, sec),
@@ -52,6 +52,12 @@ class RevisionTest {
         val una = noticia(1, ai)
         assertEquals(4, revision.decidir(una, Guardar).decidir(una, Guardar).porVer)
         assertEquals(listOf(2, 3), revision.decidir(una, Guardar).decidir(una, Despues).ids(ai))
+    }
+
+    @Test
+    fun `una noticia que regresa queda al frente de su mazo`() {
+        val otroOrden = revision.decidir(1, Despues)
+        assertEquals(listOf(2, 3, 1), otroOrden.decidir(2, Guardar).deshacer(noticia(2, ai)).ids(ai))
     }
 
     @Test

@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -115,7 +116,14 @@ internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, medidas: Medida
             val altoImagen by animateDpAsState(if (tarjeta.abierta) 84.dp else medidas.imagen, tween(340), label = "imagen")
             ImagenDeNoticia(tarjeta, estado, mundo, Modifier.fillMaxWidth().height(altoImagen))
             Texto(tarjeta, estado, mundo, Modifier.weight(1f))
-            LetraContenida { Acciones(tarjeta.noticia, mundo, alFrente) { estado.decide(tarjeta, it) } }
+            val contexto = LocalContext.current
+            LetraContenida {
+                Acciones(
+                    tarjeta.noticia, mundo, alFrente,
+                    abre = { if (estado.tarjetaALaVista) contexto.abreArticulo(tarjeta.noticia.url) },
+                    decide = { estado.decide(tarjeta, it) },
+                )
+            }
         }
         Box(
             Modifier.fillMaxSize()
@@ -248,15 +256,14 @@ private fun LeerMas(texto: String, mundo: Mundo, alTocar: () -> Unit) {
 }
 
 @Composable
-private fun Acciones(noticia: Noticia, mundo: Mundo, activas: Boolean, decide: (Decision) -> Unit) {
+private fun Acciones(noticia: Noticia, mundo: Mundo, activas: Boolean, abre: () -> Unit, decide: (Decision) -> Unit) {
     Row(
         Modifier.padding(start = 12.dp, end = 12.dp, bottom = 22.dp).height(48.dp),
         Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
         Accion("← Eliminar", "Eliminar ${noticia.titulo}", Iconos.Eliminar, activas) { decide(Decision.Eliminar) }
-        // Las noticias de prueba no tienen artículo: el botón se activa en #7
         Row(
-            Modifier.weight(1f).height(44.dp).background(mundo.acento, FormaBoton),
+            Modifier.weight(1f).boton(null, abre, activas).height(44.dp).background(mundo.acento, FormaBoton),
             Arrangement.Center, Alignment.CenterVertically,
         ) {
             BasicText("Abrir artículo", style = titular(19.sp).copy(color = mundo.sobreAcento), maxLines = 1)

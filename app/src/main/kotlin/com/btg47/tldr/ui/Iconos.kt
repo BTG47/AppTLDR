@@ -29,6 +29,7 @@ object Iconos {
     val Guardar = trazo("Guardar", "M6 3h12v18l-6-5-6 5z")
     val Despues = trazo("Después", "M12 20V5M5 12l7-7 7 7")
     val Abrir = trazo("Abrir", "M7 17L18 6M9 6h9v9")
+    val Regresar = trazo("Regresar", "M9 5L4 10l5 5M4 10h11v9")
     val Lista = trazo("Lista", "M4 6h16M4 12h16M4 18h16")
     val Config = trazo("Config", "M4 7h9M19 7h1M4 17h1M11 17h9", "M13 4h6v6h-6zM5 14h6v6H5z")
     val Inicio = trazo("Inicio", "M4 11l8-7 8 7v9H4z")
