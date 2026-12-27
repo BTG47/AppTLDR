@@ -1,0 +1,615 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta name="viewport" content="width=device-width"><meta name="x-apple-disable-message-reformatting"><title>TLDR AI</title><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style type="text/css">
+			:root {
+				color-scheme: light dark; supported-color-schemes: light dark;
+			}
+			*,
+			*:after,
+			*:before {
+				-webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;
+			}
+			* {
+				-ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%;
+			}
+			
+			html,
+			body,
+			.document {
+				width: 100% !important; height: 100% !important; margin: 0; padding: 0;
+			}
+			
+			body {
+				-webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
+			}
+			
+			div[style*="margin: 16px 0"] {
+				margin: 0 !important;
+			}
+			
+			table,
+			td {
+				mso-table-lspace: 0pt; mso-table-rspace: 0pt;
+			}
+			
+			table {
+				border-spacing: 0; border-collapse: collapse; table-layout: fixed; margin: 0 auto;
+			}
+			
+			img {
+				-ms-interpolation-mode: bicubic; max-width: 100%; border: 0;
+			}
+			
+			*[x-apple-data-detectors] {
+				color: inherit !important; text-decoration: none !important;
+			}
+			
+			.x-gmail-data-detectors,
+			.x-gmail-data-detectors *,
+			.aBn {
+				border-bottom: 0 !important; cursor: default !important;
+			}
+			
+			.btn {
+				-webkit-transition: all 200ms ease; transition: all 200ms ease;
+			}
+			
+			.btn:hover {
+				background-color: #f67575; border-color: #f67575;
+			}
+			
+			* {
+				font-family: Arial, Helvetica, sans-serif; font-size: 18px;
+			}
+			
+			@media screen and (max-width: 600px) {
+				.container {
+					width: 100%; margin: auto;
+				}
+				.stack {
+					display: block!important; width: 100%!important; max-width: 100%!important;
+				}
+				.btn {
+					display: block; width: 100%; text-align: center;
+				}
+			}
+			
+			body,
+			p,
+			td,
+			tr,
+			.body,
+			table,
+			h1,
+			h2,
+			h3,
+			h4,
+			h5,
+			h6,
+			div,
+			span {
+				background-color: #FEFEFE !important; color: #010101 !important;
+			}
+			
+			@media (prefers-color-scheme: dark) {
+				body,
+				p,
+				td,
+				tr,
+				.body,
+				table,
+				h1,
+				h2,
+				h3,
+				h4,
+				h5,
+				h6,
+				div,
+				span {
+					background-color: #27292D !important; color: #FEFEFE !important;
+				}
+			}
+			
+			a {
+				color: inherit !important; text-decoration: underline !important;
+			}
+
+		</style><!--[if mso | ie]>
+		<style type="text/css">
+			a {
+				background-color: #FEFEFE !important; color: #010101 !important;
+			}
+			@media (prefers-color-scheme: dark) {
+				a {
+					background-color: #27292D !important; color: #FEFEFE !important;
+				}
+			}
+	 </style>
+			<![endif]--></head><body class="">
+<div style="display: none; max-height: 0px; overflow: hidden;">Anthropic embedded two METR researchers between October 8 and December 11 to assess whether internal agents could get away with serious harm&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;</div>
+<div style="display: none; max-height: 0px; overflow: hidden;">
+<br>
+</div>
+
+<table align="center" class="document"><tbody><tr><td valign="top">
+<table align="center" border="0" cellpadding="0" cellspacing="0" class="container" width="600"><tbody><tr class="inner-body"><td>
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr class="header"><td bgcolor="" class="container">
+
+<table width="100%"><tbody><tr><td class="container">
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" style="margin-top: 0px;" width="100%"><tbody><tr><td style="padding: 0px;">
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;">
+<div style="text-align: center;">
+    <span style="margin-right: 0px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fai%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank"><span>Sign Up</span></a>
+  |<span style="margin-right: 2px; margin-left: 2px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fadvertise%2F%3Futm_source=tldrai%26utm_medium=newsletter%26utm_campaign=advertisetopnav/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank"><span>Advertise</span></a></span>|<span style="margin-left: 2px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fa.tldrnewsletter.com%2Fweb-version%3Fep=00000000%26lc=00000000%26p=00000000%26pt=00000000%26t=00000000%26s=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>View Online</span></a></span>
+<br>
+</span></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="text-align: center;"><span data-darkreader-inline-color="" style="--darkreader-inline-color:#3db3ff; color: rgb(51, 175, 255) !important; font-size: 30px;">T</span><span style="font-size: 30px;"><span data-darkreader-inline-color="" style="color: rgb(232, 192, 96) !important; --darkreader-inline-color:#e8c163; font-size:30px;">L</span><span data-darkreader-inline-color="" style="color: rgb(101, 195, 173) !important; --darkreader-inline-color:#6ec7b2; font-size:30px;">D</span></span><span data-darkreader-inline-color="" style="--darkreader-inline-color:#dd6e6e; color: rgb(220, 107, 107) !important; font-size: 30px;">R</span>
+<br>
+</td></tr></tbody></table>
+
+<br>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr id="together-with"><td align="center" height="20" style="vertical-align:middle !important;" valign="middle" width="100%"><strong style="vertical-align:middle !important; height: 100%;">Together With </strong><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Finfo.langchain.com%2Fguide%2Fstate-of-agent-engineering-2027%2F%3Futm_source=tldr%26utm_medium=paid-email%26utm_campaign=q4fy27_state-of-agent-eng-tldr_cv%26utm_content=header_security_num_1_blocker%26utm_term=2026-12-22_tldr/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><img src="https://images.tldr.tech/langchain2.png" valign="middle" style="vertical-align: middle !important; height: 100%;" alt="LangChain"></a></td></tr></tbody></table>
+
+
+<table style="table-layout: fixed; width:100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;">
+<div style="text-align: center;">
+
+<h1><strong>TLDR AI <span id="date">2026-12-23</span></strong></h1>
+</div>
+</td></tr></tbody></table>
+<table style="table-layout: fixed; width:100%;" width="100%"><tbody><tr id="sponsy-copy"><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Finfo.langchain.com%2Fguide%2Fstate-of-agent-engineering-2027%2F%3Futm_source=tldr%26utm_medium=paid-email%26utm_campaign=q4fy27_state-of-agent-eng-tldr_cv%26utm_content=header_security_num_1_blocker%26utm_term=2026-12-22_tldr/2/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Security is the #1 blocker to deploying agents into production (Sponsor)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    LangChain surveyed 1,100+ agent engineers and executives on how they're prioritizing engineering time and AI investments. It just published the results in the<a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Finfo.langchain.com%2Fguide%2Fstate-of-agent-engineering-2027%2F%3Futm_source=tldr%26utm_medium=paid-email%26utm_campaign=q4fy27_state-of-agent-eng-tldr_cv%26utm_content=Body_2027_state_agent_engineering%26utm_term=2026-12-22_tldr/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span> 2027 State of Agent Engineering.</span></a><p><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Finfo.langchain.com%2Fguide%2Fstate-of-agent-engineering-2027%2F%3Futm_source=tldr%26utm_medium=paid-email%26utm_campaign=q4fy27_state-of-agent-eng-tldr_cv%26utm_content=Body_here_key_findings%26utm_term=2026-12-22_tldr/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span>Here are the key findings:</span></a></p><p>Security is now the top blocker to production, surpassing agent quality for the first time</p><p>87% of teams run evaluations, yet only 12% are very confident they'll catch regressions in production</p><p>Knowledge work is now core to agent engineering with 55% of teams bringing subject-matter experts into agent evaluation</p><p><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Finfo.langchain.com%2Fguide%2Fstate-of-agent-engineering-2027%2F%3Futm_source=tldr%26utm_medium=paid-email%26utm_campaign=q4fy27_state-of-agent-eng-tldr_cv%26utm_content=cta_insights_you_need%26utm_term=2026-12-22_tldr/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span>Get the insights you need</span></a> to plan your agent engineering strategy for 2027.</p>
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr>
+<tr bgcolor=""><td class="container">
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td style="padding: 0px;">
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;"><span style="font-size:36px;">🚀</span></span></div></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Headlines &amp; Launches</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+<table style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fmetr.org%2Fblog%2F2026-12-22-anthropic-control-assessment%2F%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Independent Assessment of Anthropic's Agent Control and Monitoring Systems (4 hour read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Anthropic embedded two METR researchers between October 8 and December 11 to assess whether internal agents could get away with serious harm without being stopped by security and oversight measures. The researchers had access to a wide variety of internal data and the ability to inject attack trajectories into Anthropic's production end-to-end monitoring pipeline. On completion of the assessment, they believe that, if motivated to do so, Anthropic's internal agents (as of November) could plausibly seriously undermine internal agent oversight and future model development without getting caught. Such sabotage could meaningfully increase future catastrophic risks from model development.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.bloomberg.com%2Fnews%2Farticles%2F2026-12-22%2Fchina-s-scrappy-ai-industry-rewires-for-a-world-without-nvidia-chips%3FaccessToken=00000000%26utm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>China's Scrappy AI Industry Rewires for a World Without Nvidia Chips (9 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    US export controls are forcing Chinese companies to adapt by doing more with less. The country's edge is in making technology run leaner and work harder. Chinese developers are redesigning models and training systems to run on domestic alternatives. The industry is also betting on products that don't depend on technical breakthroughs or massive training budgets.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🧠</span></div>
+</div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Deep Dives &amp; Analysis</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+
+<table style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fepoch.ai%2Fdata-insights%2Flaptop-open-models-eci-gap%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Laptop-sized open models match frontier 11 months later (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Open models that fit on a 48GB MacBook Pro catch up with leading AI systems in about 11 months on average. They come closest in coding and science reasoning and lag furthest on recalling facts.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.vals.ai%2Fresearch%2Fhand-built-language-model%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>A Language Model Built by Hand (14 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    A team of 200 AI agents running OpenAI's GPT-Ada wrote a 100-million-parameter language model by hand in 73 hours, with no training. The model predicts Wikipedia text better than common compression programs and aced its arithmetic tests.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🧑‍💻</span></div>
+</div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Engineering &amp; Research</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+<table style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.crusoe.ai%2Fai-tokenomics%3Futm_source=newsletter_sponsor%26utm_medium=newsletter%26utm_campaign=pl_both_aw_tokenomics%26utm_content=tldrai_header/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>What actually drives your token cost (Sponsor)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Agents loop and call tools, so they can burn 10 to 100x more tokens than a chatbot. That makes inference economics hard to measure, especially when the real drivers sit below the surface: energy, infrastructure, software. See how Crusoe and NVIDIA collaborate to optimize every layer for better AI tokenomics. <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.crusoe.ai%2Fai-tokenomics%3Futm_source=newsletter_sponsor%26utm_medium=newsletter%26utm_campaign=pl_both_aw_tokenomics%26utm_content=tldrai_cta/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span>Explore the inference iceberg.</span></a>
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.primeintellect.ai%2Fpretraining%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>INTELLECT-5-mini: Automating Pretraining Research (12 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    INTELLECT-5-mini is an 87-billion-parameter language model that Prime Intellect trained from scratch in five and a half days. AI agents ran many of the experiments, and one kept the training cluster running without human help.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.anthropic.com%2Fresearch%2Foss-scanner-dec-2026%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>OSS Scanner: early results and updates (5 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Anthropic's free, opt-in OSS Scanner has enrolled 594 open-source projects since October, and maintainers have patched 21,337 issues it reported. Anthropic says models have improved at writing patches worth merging, not only at finding bugs, and points to Claude Mythos Preview as evidence that models can now chain vulnerabilities together. It ties the results to its Cyber Verification Program and to the patch rates it is tracking.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fblog.google%2Finnovation-and-ai%2Fmodels-and-research%2Fgoogle-deepmind%2Fgemini-post-training-qa-melvin-johnson%2F%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>How we got Gemini back to the frontier (6 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Google has been shipping new models at a fast clip since October. Paid Google AI Ultra subscriptions have more than doubled since Gemini Argon, Carbon, Hydrogen, and Neon began rolling out, and Gemini app usage has hit all-time highs. This post features an interview with Melvin Johnson, the VP leading Gemini post-training at Google DeepMind, where he discusses how his team builds reliable, safe agents, tests with 100,000 Google engineers, and uses daily feedback to stay at the frontier.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🎁</span></div></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><strong><h1>Miscellaneous</h1></strong></div>
+</div>
+</td></tr></tbody></table>
+
+<table bgcolor="" style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Flinks.tldrnewsletter.com%2FFYeaPD/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>An update on OpenAI's approach to safety cases (12 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    OpenAI has started requiring safety cases for novel research workloads since the Hugging Face incident. Every research job that involves inference must be covered by an approved safety case before it can run. The company uses a system to track model workloads across its research infrastructure that automatically enforces the requirement. Rolling out safety cases came at a high cost to the speed of research. This post looks at how OpenAI has put safety cases into practice and what the AI lab has learned so far.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.rameznaam.com%2Fp%2Fanthropics-new-ai-research-data-looks%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Anthropic's New AI Research Data Looks Remarkably Similar to OpenAI and Google's (5 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    OpenAI and Anthropic have now both published reports on how AI is changing research. The industry now has real-world data about the length of tasks that AI can accomplish inside OpenAI, Google DeepMind, and Anthropic. The data is remarkably similar between all three companies, and it is very different from traditional METR benchmarks and forecasts. It shows that the AI self-improvement feedback loop still needs to be much stronger for self-sustaining RSI.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">⚡</span></div></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Quick Links</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+<table bgcolor="" style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fmistral.ai%2Fnews%2Fmistral-discovery%2F%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Mistral Discovery (7 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Mistral Discovery is a research team that uses open models to tackle hard problems in physics, math, and materials science.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ffireworks.ai%2Fblog%2Fflex-spot-generally-available%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Fireworks makes Flex and Spot inference generally available (4 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Fireworks Flex and Spot, two inference modes for background and always-on agents, feature cost cuts of up to 75% and free cached input on DeepSeek V4.1 Flash 1214 Flex.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fblog.google%2Finnovation-and-ai%2Fmodels-and-research%2Fgoogle-deepmind%2Fsecurity-oversight-ai-agents%2F%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>DeepMind puts a security agent in front of agent actions (5 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Google DeepMind shared an early assessment of a built-in oversight agent that inspects what an agent is about to do before it runs.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fbair.berkeley.edu%2Fblog%2F2026%2F12%2F22%2Fhardening-intelligence%2F%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Hardening neural networks for space (5 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Two Berkeley astronomers describe what happens to models where the hardware is hard to protect: a high-energy particle flips bits in memory and silently changes a model's weights and behavior.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftechcrunch.com%2F2026%2F12%2F22%2Fcognition-brings-its-ai-coding-agent-devin-to-iphone-and-ipad%2F%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Cognition brings Devin to the iPhone and iPad (3 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    A developer can now start a coding session from a phone, get pinged when Devin needs attention, then review and merge the pull request without opening a computer.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fclaude.com%2Fchangelog%2Fprojects-can-message-each-other%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Claude projects can now message each other (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    On Pro, Max and Ultra plans, a Claude project can now message your other projects, a feature in beta across the Claude apps.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fvercel.com%2Fchangelog%2Fbatch-processing-now-available-on-ai-gateway%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Vercel AI Gateway adds batch processing in beta (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    AI Gateway now handles batch processing in beta for asynchronous text jobs such as evaluations, classification, and bulk extraction.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+
+    
+    <table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td align="left" style="word-break: break-word; vertical-align: top; padding: 5px 10px;">   
+
+                <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+                  Love TLDR? Tell your friends and get rewards!
+                </p>
+              </td></tr>
+            <tr><td class="container" style="padding: 0px 10px 15px;">
+               <div class="text-block">
+                  Share your referral link below with friends to get free TLDR swag!
+                </div>
+              </td></tr>
+            <tr><td align="left" style="padding: 10px;">
+                <div class="text-block">
+                  <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Frefer.tldr.tech%2F00000000%2F2/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="color: #464ba4; text-decoration: underline;">https://refer.tldr.tech/00000000/2</a>
+                </div>
+              </td></tr>
+            <tr></tr>
+            <tr><td align="left" style="padding:5px 10px;">
+                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fhub.sparklp.co%2Fsub_00000000%2F2/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="font-size: 16px; line-height: 1.6;  padding: 10px 0; display: inline-block;  text-decoration: underline;"><span style="mso-text-raise:13pt; text-decoration: underline;">Track your referrals here.</span></a>
+        </td></tr></tbody></table>
+
+      
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td align="left" style="word-break: break-word; vertical-align: top; padding: 5px 10px;">
+        <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+          Want to advertise in TLDR? 📰
+        </p>
+        <div class="text-block" style="margin-top: 10px;">
+          If your company is interested in reaching an audience of AI professionals and decision makers, you may want to <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fadvertise%2F%3Futm_source=tldrai%26utm_medium=newsletter%26utm_campaign=advertisecta/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><strong><span>advertise with us</span></strong></a>.
+        </div>
+        <br>
+
+        <!-- New "Want to work at TLDR?" section -->
+        <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+          Want to work at TLDR? 💼
+        </p>
+        <div class="text-block" style="margin-top: 10px;">
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fjobs.ashbyhq.com%2Ftldr.tech/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" style="color: #0000EE; text-decoration: underline;" target="_blank"><strong>Apply here</strong></a>, 
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fjobs.ashbyhq.com%2Ftldr.tech%2Fc227b917-a6a4-40ce-8950-d3e165357871/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" style="color: #0000EE; text-decoration: underline;" target="_blank"><strong>create your own role</strong></a> 
+          or send a friend's resume to <a href="mailto:jobs@tldr.tech" style="color: #0000EE; text-decoration: underline;">jobs@tldr.tech</a> 
+          and get $1k if we hire them! TLDR is one of <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Ffeed%2Fupdate%2Furn:li:activity:7401699691039830016%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" style="color: #0000EE; text-decoration: underline;" target="_blank"><strong>Inc.'s Best Bootstrapped businesses</strong></a> of 2025.
+        </div>
+        <br>
+
+        <div class="text-block">
+          If you have any comments or feedback, just respond to this email!
+          <br>
+          <br>
+          Thanks for reading,
+          <br>
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftwitter.com%2Fandrewztan/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Andrew Tan</span></a>, <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Fin%2Faliiaminian%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Ali Aminian</span></a>, &amp; <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Fin%2Fmeetwudi%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Di Wu</span></a>
+          <br>
+          <br>
+        </div>
+        <br>
+      </td></tr></tbody></table>
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;">
+            <div class="text-block" id="testing-id">
+              <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fai%2Fmanage%3Fem-tldr=00000000%26sync=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">Manage your subscriptions</a> to our other newsletters on tech, startups, and programming.
+              Or if TLDR AI isn't for you, please <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Funsubscribe%2Fai%3Fem-tldr=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">unsubscribe</a>.
+              <br>
+              <br> &nbsp;
+            </div>
+          </td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+
+
+
+<img alt="" src="http://tracking.tldrnewsletter.com/CI0/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="display: none; width: 1px; height: 1px;">
+</body></html>

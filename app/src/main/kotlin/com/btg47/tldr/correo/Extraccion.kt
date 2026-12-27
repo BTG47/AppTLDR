@@ -1,0 +1,127 @@
+package com.btg47.tldr.correo
+
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.TextNode
+import java.net.URLDecoder
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
+
+data class Edicion(val newsletter: String, val fecha: LocalDate, val noticias: List<NoticiaExtraida>)
+
+data class Seccion(val emoji: String, val titulo: String)
+
+/** Una noticia como viene en el correo. El patrocinio principal va antes de cualquier sección, así que no tiene. */
+data class NoticiaExtraida(
+    val titulo: String,
+    val etiqueta: String,
+    val resumen: String,
+    val url: String,
+    val seccion: Seccion?,
+) {
+    val esPatrocinio get() = etiqueta == "Sponsor"
+}
+
+/** El correo no tiene la estructura esperada o le falta algo a una noticia. */
+class CorreoIlegible(motivo: String) : Exception(motivo)
+
+private val LineaDeEdicion = Regex("""TLDR.* (\d{4}-\d{2}-\d{2})""")
+private val DireccionWeb = Regex("^https?://[^/?#]+")
+private val TituloConEtiqueta = Regex("""(.+) \(([^()]+)\)""")
+
+/**
+ * Las noticias de un correo, según la estructura descrita en la spec. Todo lo que hay entre la línea de edición y el
+ * pie tiene que reconocerse: si algo no se entiende lanza [CorreoIlegible], para no perder una noticia sin avisar.
+ */
+fun extrae(remitente: String, html: String): Edicion {
+    if (!"$remitente ".startsWith("TLDR ")) falla("Remitente desconocido: $remitente")
+    // El newsletter original se llama solo “TLDR”
+    val newsletter = remitente.removePrefix("TLDR").trim().ifEmpty { "TLDR" }
+    val bloques = Jsoup.parse(html).bloques()
+    val inicio = bloques.indexOfFirst { LineaDeEdicion.matches(it.text()) }
+    val fin = bloques.indexOfFirst { it.text().startsWith("Love TLDR?") }
+    if (inicio < 0) falla("Sin línea de edición")
+    if (fin < inicio) falla("Sin pie")
+
+    val noticias = mutableListOf<NoticiaExtraida>()
+    var emoji: String? = null
+    var seccion: Seccion? = null
+    for (bloque in bloques.subList(inicio + 1, fin)) {
+        val texto = bloque.text()
+        when {
+            bloque.selectFirst("h1") != null -> {
+                seccion = Seccion(emoji ?: falla("Sección sin emoji: $texto"), texto)
+                emoji = null
+            }
+            emoji != null -> falla("Sección sin título: $emoji")
+            texto.none(Char::isLetterOrDigit) -> emoji = texto
+            else -> noticias += noticia(bloque, seccion)
+        }
+    }
+    if (emoji != null) falla("Sección sin título: $emoji")
+    if (noticias.isEmpty()) falla("Sin noticias")
+    return Edicion(newsletter, fecha(bloques[inicio].text()), noticias)
+}
+
+private fun falla(motivo: String): Nothing = throw CorreoIlegible(motivo)
+
+private fun fecha(linea: String) = try {
+    LocalDate.parse(linea.takeLast(10))
+} catch (_: DateTimeParseException) {
+    falla("Fecha inválida: $linea")
+}
+
+/** Las celdas con texto propio, en orden: cada una es un emoji, el título de una sección o una noticia. */
+private fun Element.bloques() = nodeStream(TextNode::class.java).iterator().asSequence()
+    .filter { it.text().isNotBlank() }
+    .mapNotNull { it.parent()?.closest("td") }
+    .distinct()
+    .toList()
+
+private fun noticia(bloque: Element, seccion: Seccion?): NoticiaExtraida {
+    val texto = bloque.text()
+    // El resumen también puede traer links en negrita; con dos títulos, uno se perdería en el resumen del otro
+    val enlace = bloque.select("a:has(strong)").singleOrNull { TituloConEtiqueta.matches(it.text()) }
+    if (enlace == null || !texto.startsWith(enlace.text())) falla("Bloque sin un título reconocible: $texto")
+    val (titulo, etiqueta) = TituloConEtiqueta.matchEntire(enlace.text())!!.destructured
+    enlace.remove()
+    val noticia = NoticiaExtraida(titulo, etiqueta, bloque.parrafos(), destino(enlace.attr("href")), seccion)
+    if (noticia.resumen.isEmpty()) falla("Noticia sin resumen: $titulo")
+    if (seccion == null && !noticia.esPatrocinio) falla("Noticia sin sección: $titulo")
+    return noticia
+}
+
+/** El texto con un renglón por párrafo, y los puntos de las listas marcados con •. */
+private fun Element.parrafos(): String {
+    select("br, p, ul, ol, li").forEach {
+        it.before(TextNode(CORTE + if (it.normalName() == "li") "• " else ""))
+        it.after(TextNode(CORTE))
+    }
+    return text().split(CORTE).map(String::trim).filter(String::isNotEmpty).joinToString("\n")
+}
+
+/** Separador de párrafos de Unicode: jsoup lo respeta al juntar los espacios. */
+private const val CORTE = "\u2029"
+
+private const val RASTREO = "https://tracking.tldrnewsletter.com/CL0/"
+
+/** El link de rastreo lleva dentro el destino, codificado y sin diagonales, así que no hace falta abrirlo. */
+private fun destino(link: String): String {
+    if (!link.startsWith(RASTREO)) falla("Link desconocido: $link")
+    val codificado = link.removePrefix(RASTREO).substringBefore('/')
+    val url = try {
+        // URLDecoder cambia los + por espacios, y en un link pueden ser parte de la dirección
+        URLDecoder.decode(codificado.replace("+", "%2B"), Charsets.UTF_8)
+    } catch (_: IllegalArgumentException) {
+        falla("Link mal codificado: $link")
+    }
+    if (!DireccionWeb.containsMatchIn(url)) falla("El link no lleva a una página: $url")
+    return sinUtm(url)
+}
+
+private fun sinUtm(url: String): String {
+    val base = url.substringBefore('#')
+    val ancla = url.removePrefix(base)
+    val parametros = base.substringAfter('?', "").split('&').filter { it.isNotEmpty() && !it.startsWith("utm_") }
+    return base.substringBefore('?') + (if (parametros.isEmpty()) "" else parametros.joinToString("&", "?")) + ancla
+}

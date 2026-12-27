@@ -1,0 +1,642 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta name="viewport" content="width=device-width"><meta name="x-apple-disable-message-reformatting"><title>TLDR Dev</title><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style type="text/css">
+			:root {
+				color-scheme: light dark; supported-color-schemes: light dark;
+			}
+			
+			*,
+			*:after,
+			*:before {
+				-webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;
+			}
+			
+			* {
+				-ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%;
+			}
+			
+			html,
+			body,
+			.document {
+				width: 100% !important; height: 100% !important; margin: 0; padding: 0;
+			}
+			
+			body {
+				-webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
+			}
+			
+			div[style*="margin: 16px 0"] {
+				margin: 0 !important;
+			}
+			
+			table,
+			td {
+				mso-table-lspace: 0pt; mso-table-rspace: 0pt;
+			}
+			
+			table {
+				border-spacing: 0; border-collapse: collapse; table-layout: fixed; margin: 0 auto;
+			}
+			
+			img {
+				-ms-interpolation-mode: bicubic; max-width: 100%; border: 0;
+			}
+			
+			*[x-apple-data-detectors] {
+				color: inherit !important; text-decoration: none !important;
+			}
+			
+			.x-gmail-data-detectors,
+			.x-gmail-data-detectors *,
+			.aBn {
+				border-bottom: 0 !important; cursor: default !important;
+			}
+			
+			.btn {
+				-webkit-transition: all 200ms ease; transition: all 200ms ease;
+			}
+			
+			.btn:hover {
+				background-color: #f67575; border-color: #f67575;
+			}
+			
+			* {
+				font-family: Arial, Helvetica, sans-serif; font-size: 18px;
+			}
+			
+			@media screen and (max-width: 600px) {
+				.container {
+					width: 100%; margin: auto;
+				}
+				.stack {
+					display: block!important; width: 100%!important; max-width: 100%!important;
+				}
+				.btn {
+					display: block; width: 100%; text-align: center;
+				}
+			}
+			
+			body,
+			p,
+			td,
+			tr,
+			.body,
+			table,
+			h1,
+			h2,
+			h3,
+			h4,
+			h5,
+			h6,
+			div,
+			span {
+				background-color: #FEFEFE !important; color: #010101 !important;
+			}
+			
+			@media (prefers-color-scheme: dark) {
+				body,
+				p,
+				td,
+				tr,
+				.body,
+				table,
+				h1,
+				h2,
+				h3,
+				h4,
+				h5,
+				h6,
+				div,
+				span {
+					background-color: #27292D !important; color: #FEFEFE !important;
+				}
+			}
+			
+			a {
+				color: inherit !important; text-decoration: underline !important;
+			}
+
+		</style><!--[if mso | ie]>
+		<style type="text/css">
+			a {
+				background-color: #FEFEFE !important; color: #010101 !important;
+			}
+			@media (prefers-color-scheme: dark) {
+				a {
+					background-color: #27292D !important; color: #FEFEFE !important;
+				}
+			}
+	 </style>
+			<![endif]--></head><body class="">
+<div style="display: none; max-height: 0px; overflow: hidden;">PostHog compares Claude and ChatGPT to Walmart, where software sits on someone else's shelf and popular products risk being copied as store&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;</div>
+<div style="display: none; max-height: 0px; overflow: hidden;">
+<br>
+</div>
+<table align="center" class="document"><tbody><tr><td valign="top">
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" class="container" width="600"><tbody><tr class="inner-body"><td>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr class="header"><td bgcolor="" class="container">
+
+<table width="100%"><tbody><tr><td class="container">
+
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" style="margin-top: 0px;" width="100%"><tbody><tr><td style="padding: 0px;">
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;">
+<div style="text-align: center;">
+    <span style="margin-right: 0px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fdev%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank"><span>Sign Up</span></a>
+  |<span style="margin-right: 2px; margin-left: 2px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fadvertise%2F%3Futm_source=tldrdev%26utm_medium=newsletter%26utm_campaign=advertisetopnav/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank"><span>Advertise</span></a></span>|<span style="margin-left: 2px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fa.tldrnewsletter.com%2Fweb-version%3Fep=00000000%26lc=00000000%26p=00000000%26pt=00000000%26t=00000000%26s=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>View Online</span></a></span>
+<br>
+</span></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="text-align: center;"><span data-darkreader-inline-color="" style="--darkreader-inline-color:#3db3ff; color: rgb(51, 175, 255) !important; font-size: 30px;">T</span><span style="font-size: 30px;"><span data-darkreader-inline-color="" style="color: rgb(232, 192, 96) !important; --darkreader-inline-color:#e8c163; font-size:30px;">L</span><span data-darkreader-inline-color="" style="color: rgb(101, 195, 173) !important; --darkreader-inline-color:#6ec7b2; font-size:30px;">D</span></span><span data-darkreader-inline-color="" style="--darkreader-inline-color:#dd6e6e; color: rgb(220, 107, 107) !important; font-size: 30px;">R</span>
+<br>
+</td></tr></tbody></table>
+
+<br>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr id="together-with"><td align="center" height="20" style="vertical-align:middle !important;" valign="middle" width="100%"><strong style="vertical-align:middle !important; height: 100%;">Together With </strong><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ffandf.co%2F4kb9E23/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><img src="https://images.tldr.tech/atlassianjiraisdlc.png" valign="middle" style="vertical-align: middle !important; height: 100%;" alt="Atlassian"></a></td></tr></tbody></table>
+
+
+<table style="table-layout: fixed; width:100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;">
+<div style="text-align: center;">
+
+<h1><strong>&nbsp;TLDR Dev <span id="date">2026-12-22</span></strong></h1>
+</div>
+</td></tr></tbody></table>
+<table style="table-layout: fixed; width:100%;" width="100%"><tbody><tr id="sponsy-copy"><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ffandf.co%2F4kb9E23/2/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Manage your agent swarm. But keep the receipts. (Sponsor)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Nobody's waiting on code anymore. The hard part is context, and knowing what your agents did and why. Especially when you're running ten at once, and so is everyone on your team. Atlassian research found 65% of developers spend time correcting AI work that missed the original intent.<p>With <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ffandf.co%2F4kb9E23/3/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span>Jira</span></a>, agents like Claude Code, Cursor, and Codex start with the spec and your team's decisions. Every session is tracked, even ones that start in Slack or Teams, so you see what each agent did and why.</p><p>Learn more at<a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ffandf.co%2F4kb9E23/4/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span> jira.dev</span></a></p>
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr>
+<tr bgcolor=""><td class="container">
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td style="padding: 0px;">
+
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🧑‍💻</span></div>
+</div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Articles &amp; Tutorials</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+<table style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fblogs.igalia.com%2Fmrego%2Fworking-on-servo-and-improving-the-web-platform-for-everyone%2F%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Working on Servo and improving the web platform for everyone (5 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    While investigating Servo's Speedometer performance, Igalia found that calling focus() on an already focused element redid layout and scrolling. Other browsers skip that work, but Servo was following the HTML spec, so Igalia fixed Servo and updated the spec to match real browsers. The change cut one benchmark suite's time by 54%.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2F00f.net%2F2026%2F12%2F21%2Fbeating-hardware-accelerated-encryption-with-plain-old-webassembly%2F%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Beating hardware-accelerated encryption with plain old WebAssembly (9 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    WebAssembly has no AES instructions, so encrypting in it seemed doomed to lose to native WebCrypto AES-GCM. Yet on Bunny CDN's Deno runtime, the HiAE cipher in WebAssembly encrypted large messages 1.8 to 2.9 times faster than hardware-accelerated AES-256-GCM. One reason is that WebCrypto always returns a new buffer, and allocating it can take almost as long as the encryption.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fmeyerweb.com%2Feric%2Fthoughts%2F2026%2F12%2F21%2Fhow-should-we-line-clamp-not-lines%2F%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>How Should We line-clamp Not-lines? (6 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    The prefixed -webkit-line-clamp is becoming the standard line-clamp property, but it is unclear how it should treat content that is not a line of text. Eric Meyer asks whether a horizontal rule, a block image, or lines inside a table should count toward the clamp point, and where the ellipsis should go if they do.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🧠</span></div>
+</div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+<h1><strong>Opinions &amp; Advice</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+
+<table style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftangenteffect.com%2Fposts%2Fthe-chefs-won%2F%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>The Chefs Won: Why AI Made Generalists the Winners in Engineering (8 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Hiring and promotions long rewarded specialists who knew one language or layer of the stack deeply, while generalists were undervalued. AI changed that, since models now hold every recipe and engineers increasingly direct agents across the stack. GitHub data shows developers started over 40% of pull requests with an agent in September, up from 17% in March.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fnewsletter.posthog.com%2Fp%2Fyour-product-is-a-feature-of-claude%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Your product is a feature of Claude. It doesn't have to be (9 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    PostHog compares Claude and ChatGPT to Walmart, where software sits on someone else's shelf and popular products risk being copied as store brands like Claude Design. Its advice is to show up in many AI apps and directories, keep your tool footprint small, and become the brand people ask for by name.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fefficientagent.substack.com%2Fp%2Fbenchmarks-are-a-good-filter-and%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Benchmarks are a good filter and a bad decision (10 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    A benchmark score measures the model, its harness, and the grader together, while production uses only the model with your own setup. The author describes an upgrade that passed every internal eval yet hurt engagement, because the new model asked more follow-up questions. Use leaderboards to shortlist models, then test on your own traffic.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🚀</span></div></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Launches &amp; Tools</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+<table style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fgo.clerk.com%2FieeT5vR/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Add MCP auth from your coding agent (Sponsor)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Already have an MCP server? Give your coding agent the setup prompt and ask it to show the changes before it applies them. Clerk handles OAuth and the consent screen.<p><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fgo.clerk.com%2FieeT5vR/2/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span>Get the setup prompt</span></a></p>
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.anthropic.com%2Fclaude-opus-5-6-and-sonnet-5-6%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Introducing Claude Opus 5.6 and Claude Sonnet 5.6 (Website)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Anthropic released Claude Opus 5.6 and Claude Sonnet 5.6, upgraded models for coding, analysis, and design, priced the same as their predecessors. Opus 5.6 checks its work more carefully and is better at vision and spatial tasks, while Sonnet 5.6 becomes the default on Claude's Free plan. Safeguards redirect some biology, cybersecurity, cryptography, and LLM pretraining requests to earlier models.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fbun.com%2Fblog%2Fbun-v1.5%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Bun 1.5 (Website)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Bun 1.5 adds bun compile, which turns TypeScript and JavaScript, npm packages included, into a native executable ahead of time. A compiled Express server starts 3.5 times faster than on Bun's JIT and uses 39% less memory. The release also adds a built-in type checker, linter, and formatter.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fantigravity.google%2Fblog%2Fantigravity-mobile%2F%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Google Antigravity on Android and iOS (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Google Antigravity, Google's hub for managing coding agents, is now a native app on Android and iOS. You can start remote agents without a laptop, or pair with the desktop app or CLI to steer builds running on your workstation. Push notifications fire only when an agent is blocked or finished.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">🎁</span></div></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><strong><h1>Miscellaneous</h1></strong></div>
+</div>
+</td></tr></tbody></table>
+
+<table bgcolor="" style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fresearch.jfrog.com%2Fpost%2Fleaderboardcoup-skills-sh-campaign-windows-infostealer%2F%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>LeaderboardCoup: 9,100 malicious skills on skills.sh deliver a Windows infostealer (15 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    JFrog found about 9,100 malicious skills for coding agents, including thousands of fakes pushed to the top of the skills.sh Hot list. Each skill tells the agent to run a script on install that drops a Windows infostealer stealing browser passwords, cookies, and wallet data. The campaign was still active at publication.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fblog.euhe.eu%2Fposts%2Fyour-5g-router-is-two-computers%2F%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Your 5G router is two computers. The one you can't see is running Linux from 2010 (8 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    After unpacking the firmware of 13 cellular router families, the author found that every one he could open hides a second Linux computer inside its modem. On a TP-Link Archer MR200, the half you log into runs Linux 2.6.36 from 2010, and the hidden modem usually keeps its shipped firmware. Newer 5G routers have the same problem.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fterrytao.wordpress.com%2F2026%2F12%2F20%2Fai-and-the-infinite-beach-of-mathematics%2F%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>AI and the Infinite Beach of Mathematics (12 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    In a guest post on Terence Tao's blog, mathematician Adam Larios reflects on AI solving the Navier-Stokes Millennium Prize Problem, comparing it to lifting a giant rock on the beach of mathematics. He argues the result is informative and that AI came from mathematics rather than invading it. He isn't worried about the field, believing the beach of mathematics is infinite.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+
+
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;"><span style="font-size: 36px;">⚡</span></div></div>
+</td></tr></tbody></table>
+
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+<div class="text-block">
+<div style="text-align: center;">
+
+<h1><strong>Quick Links</strong></h1>
+</div>
+</div>
+</td></tr></tbody></table>
+
+<table bgcolor="" style="table-layout: fixed; width: 100%;" width="100%"><tbody><tr><td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.sent.dm%2Fproduct%3Futm_source=tldr%26utm_medium=newsletter%26utm_campaign=TLDR_Newsletter%26utm_content=free100/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Sent: One POST to text or call anyone (Sponsor)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Give your agent a phone number. 70,000+ devs use Sent for SMS, WhatsApp, RCS, voice. 190+ countries out of the box. <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.sent.dm%2Fproduct%3Futm_source=tldr%26utm_medium=newsletter%26utm_campaign=TLDR_Newsletter%26utm_content=free100/2/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer nofollow" target="_blank"><span>Send your first 100 messages for free</span></a>.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fgithub.com%2FLeonxlnx%2Fcinetic%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Cinetic (GitHub Repo)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Cinetic is a motion design skill that helps a coding agent turn a brief into a launch film, feature demo, or explainer, and gives you the code to edit it.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fgithub.com%2FHiveForensics-AI%2Fknolo-core%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Knolo (GitHub Repo)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Knolo lets one AI agent pack knowledge into a portable file that another agent can mount locally and check against a content digest, without needing a vector database.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fpi.dev%2Froam%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Pi Roam (Website)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Pi Roam brings the Pi CLI's flexibility to a desktop app and the browser, where people can build coding agents or shared apps together, with roles controlling what each person can do.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+<table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwords.filippo.io%2Fyubikey-agent-pqc%2F%3Futm_source=tldrdev/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>yubikey-agent, Now with Post-Quantum SSH Keys (6 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    yubikey-agent v0.2.0 supports post-quantum SSH keys on current YubiKey 4/5 and upcoming YubiKey 6 devices, and helps you pick the best key each server supports.
+                                </span>
+                            </span>
+                        </div> 
+                    </td></tr></tbody></table>
+
+</td></tr></tbody></table>
+  
+    
+    <table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td align="left" style="word-break: break-word; vertical-align: top; padding: 5px 10px;">   
+
+                <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+                  Love TLDR? Tell your friends and get rewards!
+                </p>
+              </td></tr>
+            <tr><td class="container" style="padding: 0px 10px 15px;">
+               <div class="text-block">
+                  Share your referral link below with friends to get free TLDR swag!
+                </div>
+              </td></tr>
+            <tr><td align="left" style="padding: 10px;">
+                <div class="text-block">
+                  <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Frefer.tldr.tech%2F00000000%2F3/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="color: #464ba4; text-decoration: underline;">https://refer.tldr.tech/00000000/3</a>
+                </div>
+              </td></tr>
+            <tr></tr>
+            <tr><td align="left" style="padding:5px 10px;">
+                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fhub.sparklp.co%2Fsub_00000000%2F3/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="font-size: 16px; line-height: 1.6;  padding: 10px 0; display: inline-block;  text-decoration: underline;"><span style="mso-text-raise:13pt; text-decoration: underline;">Track your referrals here.</span></a>
+        </td></tr></tbody></table>
+
+      
+  
+      
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td align="left" style="word-break: break-word; vertical-align: top; padding: 5px 10px;">
+        <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+          Want to advertise in TLDR? 📰
+        </p>
+        <div class="text-block" style="margin-top: 10px;">
+          If your company is interested in reaching an audience of web developers and engineering decision makers, you may want to <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fadvertise%2F%3Futm_source=tldrdev%26utm_medium=newsletter%26utm_campaign=advertisecta/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><strong><span>advertise with us</span></strong></a>.
+        </div>
+        <br>
+
+        <!-- New "Want to work at TLDR?" section -->
+        <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+          Want to work at TLDR? 💼
+        </p>
+        <div class="text-block" style="margin-top: 10px;">
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fjobs.ashbyhq.com%2Ftldr.tech/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" style="color: #0000EE; text-decoration: underline;" target="_blank"><strong>Apply here</strong></a>, 
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fjobs.ashbyhq.com%2Ftldr.tech%2Fc227b917-a6a4-40ce-8950-d3e165357871/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" style="color: #0000EE; text-decoration: underline;" target="_blank"><strong>create your own role</strong></a> 
+          or send a friend's resume to <a href="mailto:jobs@tldr.tech" style="color: #0000EE; text-decoration: underline;">jobs@tldr.tech</a> 
+          and get $1k if we hire them! TLDR is one of <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Ffeed%2Fupdate%2Furn:li:activity:7401699691039830016%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" style="color: #0000EE; text-decoration: underline;" target="_blank"><strong>Inc.'s Best Bootstrapped businesses</strong></a> of 2025.
+        </div>
+        <br>
+
+        <div class="text-block">
+          If you have any comments or feedback, just respond to this email!
+          <br>
+          <br>
+          Thanks for reading,
+          <br>
+          <span>Priyam Mohanty</span>, <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Fin%2Fxu-jenny%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Jenny Xu</span></a>
+          <br>
+          <br>
+        </div>
+        <br>
+      </td></tr></tbody></table>
+  <table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody><tr><td class="container" style="padding: 15px 15px;">
+            <div class="text-block" id="testing-id">
+              <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fdev%2Fmanage%3Fem-tldr=00000000%26sync=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">Manage your subscriptions</a> to our other newsletters on tech, startups, and programming.
+              Or if TLDR Dev isn't for you, please <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Funsubscribe%2Fdev%3Fem-tldr=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">unsubscribe</a>.
+              <br>
+              <br> &nbsp;
+            </div>
+          </td></tr></tbody></table>
+
+
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+
+
+
+<img alt="" src="http://tracking.tldrnewsletter.com/CI0/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="display: none; width: 1px; height: 1px;">
+</body></html>

@@ -14,6 +14,6 @@ Un worktree o un clon no las trae: léelas desde la carpeta principal, que es la
 
 ## Correos de prueba
 
-Las pruebas usan copias `.html` con la misma estructura y datos ficticios: identificadores de envío, de suscripción y de referidos en ceros, y direcciones `@example.com`.
+Las pruebas usan copias `.html` con la misma estructura y datos ficticios: identificadores de envío, de suscripción y de referidos en ceros, y direcciones `@example.com`. `herramientas/anonimiza.py correos-reales/*.eml` las genera en `app/src/test/resources/correos/`; revisa el resultado antes del commit.
 
 `.githooks/privacidad.sh` lo revisa antes de cada commit y en cada PR. En un clon nuevo se activa con `git config core.hooksPath .githooks`. Si detecta algo, corrige el dato.
