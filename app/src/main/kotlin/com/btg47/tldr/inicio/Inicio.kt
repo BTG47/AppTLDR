@@ -16,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -41,6 +43,7 @@ import com.btg47.tldr.ui.Colores
 import com.btg47.tldr.ui.LetraContenida
 import com.btg47.tldr.ui.mundo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -141,6 +144,27 @@ private fun Delante(estado: EstadoInicio, medidas: Medidas) {
 internal inline fun DrawScope.enUnidades(medidas: Medidas, crossinline dibuja: DrawScope.() -> Unit) =
     scale(medidas.escala * density, Offset.Zero) { dibuja() }
 
+private const val ENSAYO_MS = 900L
+
+/**
+ * La primera tarjeta cuesta unos 30 ms: carga las letras y mide los textos. Se arma una al iniciar, sin que se vea,
+ * para que ese costo no caiga a media transición la primera vez que se abre un mazo.
+ */
+@Composable
+private fun Ensayo(estado: EstadoInicio, medidas: Medidas) {
+    var pendiente by remember(estado) { mutableStateOf(true) }
+    if (!pendiente || estado.abierto != null) return
+    val muestra = remember(estado) {
+        val revision = estado.revision
+        revision.newsletters.firstNotNullOfOrNull { revision.mazo(it).firstOrNull() }?.let { TarjetaViva(it, turno = -1) }
+    }
+    LaunchedEffect(estado) {
+        delay(ENSAYO_MS)
+        pendiente = false
+    }
+    if (muestra != null) Tarjeta(muestra, estado, medidas, ENSAYO)
+}
+
 /** Las tarjetas del mazo abierto y las que van saliendo, de atrás hacia adelante. */
 @Composable
 private fun Tablero(estado: EstadoInicio, medidas: Medidas) {
@@ -151,6 +175,7 @@ private fun Tablero(estado: EstadoInicio, medidas: Medidas) {
             .size(medidas.tarjetaAncho, medidas.tarjetaAlto)
             .then(if (frente != null) Modifier.gestoDeTarjeta(estado) else Modifier),
     ) {
+        Ensayo(estado, medidas)
         for (i in estado.mano.indices.reversed()) {
             val tarjeta = estado.mano[i]
             key(tarjeta.turno) { Tarjeta(tarjeta, estado, medidas, lugar = i) }

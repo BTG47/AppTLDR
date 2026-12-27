@@ -178,6 +178,8 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
         val chico = min(alto * .84f, (LARGO - 76 - alto * .5f) / ancho)
         val grande = min(170f, 296 / ancho)
         val tamano = mezcla(chico, grande, e.crece)
+        // Los nombres grandes se preparan al iniciar, uno por cuadro
+        if (vuelta == e.indice + 2) letreros[e.indice].grande.escribe(texto, grande, Colores.Texto, escala)
         val enMesa = e.crece < .1f
         letrero(
             if (enMesa) letreros[e.indice].chico else letreros[e.indice].grande,
@@ -194,13 +196,7 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
     private fun DrawScope.letrero(
         letrero: Letrero, texto: String, nitido: Float, tamano: Float, color: Color, x: Float, y: Float, giro: Float, alfa: Float, escala: Float,
     ) {
-        val imagen = letrero.imagen.takeIf { letrero.texto == texto && letrero.nitido == nitido && letrero.escala == escala }
-            ?: escribe(texto, nitido, color, escala).also {
-                letrero.imagen = it
-                letrero.texto = texto
-                letrero.nitido = nitido
-                letrero.escala = escala
-            }
+        val imagen = letrero.escribe(texto, nitido, color, escala)
         val mide = tamano / nitido / escala
         withTransform({
             translate(x, y)
@@ -211,7 +207,7 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
 
     private fun estilo(tamano: Float, color: Color) = titular(tamano.sp).copy(color = color, letterSpacing = (-.02).em)
 
-    private fun escribe(texto: String, tamano: Float, color: Color, escala: Float): ImageBitmap {
+    private fun imagenDe(texto: String, tamano: Float, color: Color, escala: Float): ImageBitmap {
         val medido = letras.measure(texto, estilo(tamano, color), softWrap = false, maxLines = 1, density = Density(escala, 1f))
         // La cursiva se sale un poco de su ancho
         val aire = ceil(tamano * escala * .1f)
@@ -220,6 +216,15 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
         CanvasDrawScope().draw(Density(escala, 1f), LayoutDirection.Ltr, Canvas(imagen), lado) { drawText(medido, topLeft = Offset(aire, aire)) }
         imagen.prepareToDraw()
         return imagen
+    }
+
+    /** La imagen de la palabra; solo la vuelve a dibujar si algo cambió. */
+    private fun Letrero.escribe(texto: String, nitido: Float, color: Color, escala: Float): ImageBitmap {
+        imagen?.let { if (this.texto == texto && this.nitido == nitido && this.escala == escala) return it }
+        this.texto = texto
+        this.nitido = nitido
+        this.escala = escala
+        return imagenDe(texto, nitido, color, escala).also { imagen = it }
     }
 
     // --- Formas ---

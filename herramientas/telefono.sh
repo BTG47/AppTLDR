@@ -13,6 +13,10 @@ etiquetas=(730 1130 1540) # altura de AI, Dev e InfoSec
 fuera=1960               # soltar aquí cancela
 
 abre() {
+  if adb shell dumpsys window | grep -q 'mDreamingLockscreen=true'; then
+    echo "El teléfono está bloqueado: desbloquéalo y deja la pantalla encendida" >&2
+    exit 1
+  fi
   adb shell am start -S -W -n $app/.MainActivity "$@" | grep TotalTime
   sleep 2
 }

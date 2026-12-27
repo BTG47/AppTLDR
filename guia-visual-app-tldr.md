@@ -101,6 +101,7 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 - **Agrupar.** La malla va en dos llamadas de líneas (apagada y encendida), y el halo es una imagen que se tiñe. La burbuja y la estrella son formas hechas una vez que se mueven y escalan.
 - **Las etiquetas van en un solo lienzo**, sin recomponer ni medir: su nombre y su número son imágenes, y su mundo se repinta por turnos.
 - **Sin crear objetos por cuadro:** trazados, pinceles y degradados se reutilizan, como en `PintaFondo.kt`.
+- **La primera apertura se ensaya al iniciar:** se arma una tarjeta sin que se vea y se dibujan los nombres grandes, para que ese costo no caiga a media transición.
 - **Con la luna tapada se apaga:** dentro de un mazo o en otra pantalla no se calcula.
 - **Si aun así no alcanza**, se recorta en este orden, sin cambiar el diseño: malla de 25 a 32 dp, halo de cuatro a dos hileras, y olas calculadas cada 12 dp en lugar de 6.
 
