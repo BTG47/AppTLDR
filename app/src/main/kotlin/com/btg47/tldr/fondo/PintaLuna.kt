@@ -22,7 +22,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.btg47.tldr.fondo.Fondo.Companion.ANCHO
 import com.btg47.tldr.ui.Atmosfera
+import com.btg47.tldr.ui.Colores
 import com.btg47.tldr.ui.Mundo
+import com.btg47.tldr.ui.MundoTerminado
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -51,7 +53,7 @@ private const val ESTRELLAS = 170
  * del mazo enfocado. En reposo la luna es una sola imagen; el océano y el halo solo se calculan con [Marea.nivel] sobre cero.
  */
 class PintaLuna {
-    private class Imagenes(val luna: ImageBitmap, val halo: ImageBitmap)
+    private class Imagenes(val escala: Float, val luna: ImageBitmap, val halo: ImageBitmap)
 
     @Volatile
     private var imagenes: Imagenes? = null
@@ -61,7 +63,7 @@ class PintaLuna {
     private val agua = Path()
     private val formaEstrella = puntas(10, .48f)
     private val formaDestello = puntas(8, .16f)
-    private val oceanos = Atmosfera.entries.associateWith(::Oceano)
+    private val oceanos = HashMap<Mundo, Oceano>()
 
     private val puntos = Paint().apply { color = android.graphics.Color.WHITE }
     private val hilos = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -74,7 +76,8 @@ class PintaLuna {
 
     /** Prepara las imágenes fijas; tarda unos cuadros, así que va fuera del hilo principal. [escala]: pixeles por unidad. */
     fun prepara(escala: Float) {
-        if (imagenes == null) imagenes = Imagenes(
+        if (imagenes?.escala != escala) imagenes = Imagenes(
+            escala,
             imagen(LADO_LUNA, escala) { lunaQuieta() },
             imagen(LADO_HALO, min(escala, 2f)) { haloCompleto() },
         )
@@ -109,7 +112,7 @@ class PintaLuna {
             }
             if (luz > 0) drawCircle(TRAMA, min(5.4f, luz * 6.4f), Offset(x, y))
         }
-        drawArc(FILO_LUNA, -97.4f, 111.7f, false, Offset(1.5f - R, 1.5f - R), Size(2 * R - 3, 2 * R - 3), style = Stroke(3f))
+        drawArc(Colores.Gris, -97.4f, 111.7f, false, Offset(1.5f - R, 1.5f - R), Size(2 * R - 3, 2 * R - 3), style = Stroke(3f))
     }
 
     /** Cuatro hileras de puntos blancos que se achican al alejarse; al dibujarlas se tiñen. */
@@ -191,7 +194,7 @@ class PintaLuna {
             }
             for (i in mareas.indices) {
                 val nivel = mareas[i].nivel.valor.coerceIn(0f, 1f)
-                if (nivel > SECO) ORILLA.forEach { (trazo, alfa) -> drawCircle(mareas[i].mundo.acento, R, Offset.Zero, nivel * alfa, trazo) }
+                if (nivel > SECO) ORILLA.forEach { (trazo, alfa) -> drawCircle(encendido(mareas[i].mundo), R, Offset.Zero, nivel * alfa, trazo) }
             }
         }
     }
@@ -205,8 +208,11 @@ class PintaLuna {
         val nivel = marea.nivel.valor.coerceIn(0f, 1f)
         if (nivel <= SECO) return
         // Las hileras salen de detrás de la luna
-        fija(imagen, LADO_HALO * mezcla(.9f, 1f, nivel), nivel, tintes.getOrPut(marea.mundo) { ColorFilter.tint(marea.mundo.acento) })
+        fija(imagen, LADO_HALO * mezcla(.9f, 1f, nivel), nivel, tintes.getOrPut(marea.mundo) { ColorFilter.tint(encendido(marea.mundo)) })
     }
+
+    /** Un mazo terminado enciende la luna en gris claro: con el de su etiqueta casi no se vería. */
+    private fun encendido(mundo: Mundo) = if (mundo === MundoTerminado) mundo.luz else mundo.acento
 
     private val tintes = HashMap<Mundo, ColorFilter>()
 
@@ -221,7 +227,7 @@ class PintaLuna {
             }
             if (sigue == null) return
             anterior = sigue.nivel.valor
-            oceano(sigue.mundo.atmosfera, min(anterior, 1.06f), t)
+            oceano(sigue.mundo, min(anterior, 1.06f), t)
         }
     }
 
@@ -252,15 +258,15 @@ class PintaLuna {
         }
     }
 
-    private fun DrawScope.oceano(atmosfera: Atmosfera, lleno: Float, t: Float) {
-        val mar = oceanos.getValue(atmosfera)
+    private fun DrawScope.oceano(mundo: Mundo, lleno: Float, t: Float) {
+        val mar = oceanos.getOrPut(mundo) { oceanoDe(mundo) }
         val alfa = (lleno * 2.2f).coerceAtMost(1f)
         val nivel = R - lleno * R * 1.62f
         trazaOla(-15f, nivel, t, cierra = true)
         drawPath(agua, mar.ola, alfa)
         trazaOla(0f, nivel, t, cierra = true, guarda = true)
         drawPath(agua, mar.agua, alfa)
-        when (atmosfera) {
+        when (mundo.atmosfera) {
             Atmosfera.Agua -> burbujas(mar, alfa, t)
             Atmosfera.Noche -> estrellas(mar, alfa, t)
             Atmosfera.Malla -> malla(mar, alfa, t)
@@ -306,8 +312,8 @@ class PintaLuna {
     /** Hilos cruzados que ondean. Van en dos grupos: apagados y los que enciende el destello que los recorre. */
     private fun DrawScope.malla(mar: Oceano, alfa: Float, t: Float) {
         val radio = t * 95 % (R * 2.6f)
-        var a = 0
-        var b = 0
+        var sinLuz = 0
+        var conLuz = 0
         var y = -R - PASO_MALLA
         while (y < R + PASO_MALLA) {
             var x = -R - PASO_MALLA
@@ -315,15 +321,15 @@ class PintaLuna {
                 val cx = x + PASO_MALLA / 2
                 val cy = y + PASO_MALLA / 2
                 if (hypot(cx, cy) < R + PASO_MALLA && cy + PASO_MALLA > superficie(cx)) {
-                    if (abs(hypot(x - R * .55f, y - R * .7f) - radio) < 20) b = cuadroDeMalla(encendidos, b, x, y, t)
-                    else a = cuadroDeMalla(apagados, a, x, y, t)
+                    if (abs(hypot(x - R * .55f, y - R * .7f) - radio) < 20) conLuz = cuadroDeMalla(encendidos, conLuz, x, y, t)
+                    else sinLuz = cuadroDeMalla(apagados, sinLuz, x, y, t)
                 }
                 x += PASO_MALLA
             }
             y += PASO_MALLA
         }
-        hilos(apagados, a, mar.adorno, 1.4f, alfa * .62f)
-        hilos(encendidos, b, mar.cresta, 2.2f, alfa * .75f)
+        hilos(apagados, sinLuz, mar.adorno, 1.4f, alfa * .62f)
+        hilos(encendidos, conLuz, mar.cresta, 2.2f, alfa * .75f)
     }
 
     private fun cuadroDeMalla(hilos: FloatArray, desde: Int, x: Float, y: Float, t: Float): Int {
@@ -350,20 +356,28 @@ class PintaLuna {
         drawContext.canvas.nativeCanvas.drawLines(coordenadas, 0, cuantas, hilos)
     }
 
-    private class Oceano(atmosfera: Atmosfera) {
-        private val colores = when (atmosfera) {
-            Atmosfera.Agua -> longArrayOf(0xFF0B1C7A, 0xFF050A34, 0xFF0A1458, 0xFF59C8FF, 0xFF2A4BE0, 0xFF0B1C7A)
-            Atmosfera.Noche -> longArrayOf(0xFF0C3A44, 0xFF03141A, 0xFF08272F, 0xFFCFF5C4, 0xFFB08F14, 0xFF6B5708)
-            Atmosfera.Malla -> longArrayOf(0xFF5A0412, 0xFF1A0207, 0xFF33030C, 0xFFFF4A5E, 0xFFB30A24, 0xFFB30A24)
-            else -> longArrayOf(0xFF2A2C34, 0xFF0B0C0F, 0xFF1B1D24, 0xFFD5D6DD, 0xFF6A6D7B, 0xFF6A6D7B)
-        }
-        val agua = Brush.verticalGradient(listOf(Color(colores[0]), Color(colores[1])), startY = -.62f * R, endY = R)
-        val ola = Color(colores[2])
-        val cresta = Color(colores[3])
-        val adorno = Color(colores[4])
+    /** [dentro]: segundo color del adorno, el interior de las burbujas o las estrellas apagadas. */
+    private class Oceano(arriba: Color, abajo: Color, val ola: Color, val cresta: Color, val adorno: Color, val dentro: Color = adorno) {
+        val agua = Brush.verticalGradient(listOf(arriba, abajo), startY = -.62f * R, endY = R)
+    }
 
-        /** Segundo color del adorno: el interior de las burbujas o las estrellas apagadas. */
-        val dentro = Color(colores[5])
+    private fun oceanoDe(mundo: Mundo) = when (mundo.atmosfera) {
+        Atmosfera.Agua -> Oceano(
+            arriba = Color(0xFF0B1C7A), abajo = Color(0xFF050A34), ola = Color(0xFF0A1458),
+            cresta = mundo.luz, adorno = Color(0xFF2A4BE0), dentro = Color(0xFF0B1C7A),
+        )
+        Atmosfera.Noche -> Oceano(
+            arriba = Color(0xFF0C3A44), abajo = mundo.horizonteAbajo, ola = Color(0xFF08272F),
+            cresta = mundo.luz, adorno = Color(0xFFB08F14), dentro = Color(0xFF6B5708),
+        )
+        Atmosfera.Malla -> Oceano(
+            arriba = Color(0xFF5A0412), abajo = mundo.horizonteAbajo, ola = Color(0xFF33030C),
+            cresta = mundo.luz, adorno = Color(0xFFB30A24),
+        )
+        else -> Oceano(
+            arriba = mundo.hondo, abajo = mundo.horizonteAbajo, ola = Color(0xFF1B1D24),
+            cresta = Colores.Icono, adorno = Color(0xFF6A6D7B),
+        )
     }
 
     private companion object {
@@ -376,7 +390,6 @@ class PintaLuna {
         val LUNA = Color(0xFF15171D)
         val CRATER = Color(0xFF0E0F14)
         val TRAMA = Color(0xFF4A4D59)
-        val FILO_LUNA = Color(0xFF8C8E9A)
         val NOCHE = Color(0xFF030305)
         val POLVO = Color(0xFFC9D3FF)
         val ORILLA = listOf(Stroke(16f) to .16f, Stroke(8f) to .3f, Stroke(3f) to 1f)

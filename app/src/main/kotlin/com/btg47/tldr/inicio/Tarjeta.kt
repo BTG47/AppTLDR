@@ -79,7 +79,7 @@ private val filoHasta = floatArrayOf(.01f, .03f, 1f, .024f, .99f, .99f, 0f, .986
 
 /** [lugar]: 0 enfrente, 1 detrás, 2 preparada y todavía invisible, -1 saliendo. */
 @Composable
-internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, lugar: Int) {
+internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, medidas: Medidas, lugar: Int) {
     val mundo = tarjeta.noticia.newsletter.mundo
     val alFrente = lugar == 0
     Box(
@@ -104,7 +104,7 @@ internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, lugar: Int) {
         )
         Filo(estado, mundo)
         Column(Modifier.fillMaxSize().graphicsLayer().clip(FormaTarjeta).background(Colores.Tarjeta)) {
-            val altoImagen by animateDpAsState(if (tarjeta.abierta) 84.dp else estado.llavero.medidas.imagen, tween(340), label = "imagen")
+            val altoImagen by animateDpAsState(if (tarjeta.abierta) 84.dp else medidas.imagen, tween(340), label = "imagen")
             ImagenDeNoticia(tarjeta, estado, mundo, Modifier.fillMaxWidth().height(altoImagen))
             Texto(tarjeta, estado, mundo, Modifier.weight(1f))
             LetraContenida { Acciones(tarjeta.noticia, mundo, alFrente) { estado.decide(tarjeta, it) } }

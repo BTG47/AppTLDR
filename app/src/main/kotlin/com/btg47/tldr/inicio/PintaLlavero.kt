@@ -52,8 +52,9 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
     private val forma = Path()
     private val grupo = Paint()
     private val filos = Array(17) { Stroke(3.5f + it * .25f) }
-    private val letreros = HashMap<String, ImageBitmap>()
+    private val letreros = List(ventanas.size) { Letreros() }
     private val anchos = HashMap<String, Float>()
+    private val pintados = arrayOfNulls<Mundo>(ventanas.size)
     private var vuelta = 0
 
     fun DrawScope.pinta(llavero: Llavero, fondo: Fondo, escala: Float) {
@@ -64,7 +65,7 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
         }
         for (plano in 0..2) for (i in etiquetas.indices) {
             val e = etiquetas[i]
-            if (e.plano == plano) liston(e, fondo)
+            if (e.plano == plano) liston(e, llavero, fondo)
         }
         vuelta++
     }
@@ -97,7 +98,7 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
         val b = e.alto
         val f = e.foco.valor.coerceIn(0f, 1.2f)
         val centro = Offset(l / 2, b / 2)
-        val acento = colorDe(e).acento
+        val acento = e.colores.acento
         if (f > .01f) {
             withTransform({
                 translate(15 * f, 25 * f)
@@ -131,7 +132,7 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
     private fun DrawScope.frente(e: Etiqueta, llavero: Llavero, fondo: Fondo, escala: Float) {
         val l = e.largo
         val b = e.alto
-        val mundo = colorDe(e)
+        val mundo = e.colores
         recorte(e, llavero.medidas)
         clipPath(forma) {
             drawRect(Color.Black, size = Size(l, b))
@@ -143,9 +144,8 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
             if (desde < l) {
                 cuadrilatero(desde + b * .36f, 0f, l, 0f, l, b, desde, b)
                 drawPath(forma, mundo.acento)
-                val porVer = if (e.porVer > 0) "${e.porVer}" else "Listo"
                 val tamano = (if (e.porVer > 0) 46 else 26) * min(1f, llavero.altoEtiqueta / 92)
-                letrero(porVer, tamano, tamano, mundo.sobreAcento, l - corte / 2 - 2 + corre, b * .54f, -e.crece * e.giro, 1f, escala)
+                letrero(letreros[e.indice].cuenta, e.cuenta, tamano, tamano, mundo.sobreAcento, l - corte / 2 - 2 + corre, b * .54f, -e.crece * e.giro, 1f, escala)
             }
             nombre(e, llavero.altoEtiqueta, escala)
             if (e.apagon.valor > 0) drawRect(Color.Black, size = Size(l, b), alpha = (.42f * e.apagon.valor).coerceIn(0f, 1f))
@@ -155,8 +155,9 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
     /** El mundo del mazo siempre se ve derecho, aunque la etiqueta se incline. */
     private fun DrawScope.ventana(e: Etiqueta, mundo: Mundo, fondo: Fondo) {
         val capa = ventanas[e.indice]
-        // Se repinta por turnos: a su tamaño no se nota y ahorra casi todo su costo
-        if (vuelta < 2 || e.plano == 2 && e.crece > 0 || vuelta % ventanas.size == e.indice) {
+        // En reposo se repinta por turnos: a su tamaño no se nota y ahorra casi todo su costo
+        if (pintados[e.indice] !== mundo || e.plano == 2 || vuelta % ventanas.size == e.indice) {
+            pintados[e.indice] = mundo
             capa.record(size = IntSize(Fondo.ANCHO.toInt(), Fondo.ALTO.toInt())) {
                 with(mundos) { pintaVentana(mundo, fondo.tiempo + e.indice * 9) }
             }
@@ -177,8 +178,10 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
         val chico = min(alto * .84f, (LARGO - 76 - alto * .5f) / ancho)
         val grande = min(170f, 296 / ancho)
         val tamano = mezcla(chico, grande, e.crece)
+        val enMesa = e.crece < .1f
         letrero(
-            texto, if (e.crece < .1f) chico * 1.17f else grande, tamano, Colores.Texto,
+            if (enMesa) letreros[e.indice].chico else letreros[e.indice].grande,
+            texto, if (enMesa) chico * 1.17f else grande, tamano, Colores.Texto,
             mezcla(44 + ancho * chico / 2, e.largo / 2, e.crece), e.alto / 2, e.giroNombre,
             alfa * if (e.porVer > 0) 1f else .5f, escala,
         )
@@ -189,9 +192,15 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
      * preparar cada letra cuando gira o cambia de tamaño.
      */
     private fun DrawScope.letrero(
-        texto: String, nitido: Float, tamano: Float, color: Color, x: Float, y: Float, giro: Float, alfa: Float, escala: Float,
+        letrero: Letrero, texto: String, nitido: Float, tamano: Float, color: Color, x: Float, y: Float, giro: Float, alfa: Float, escala: Float,
     ) {
-        val imagen = letreros.getOrPut("$texto $nitido $color $escala") { escribe(texto, nitido, color, escala) }
+        val imagen = letrero.imagen.takeIf { letrero.texto == texto && letrero.nitido == nitido && letrero.escala == escala }
+            ?: escribe(texto, nitido, color, escala).also {
+                letrero.imagen = it
+                letrero.texto = texto
+                letrero.nitido = nitido
+                letrero.escala = escala
+            }
         val mide = tamano / nitido / escala
         withTransform({
             translate(x, y)
@@ -245,14 +254,14 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
     // --- Listón ---
 
     /** Sale por la ranura de la etiqueta y rodea el globo, en un color plano. Su sombra siempre cae hacia abajo. */
-    private fun DrawScope.liston(e: Etiqueta, fondo: Fondo) {
+    private fun DrawScope.liston(e: Etiqueta, llavero: Llavero, fondo: Fondo) {
         val alfa = e.alfa * if (e.crece > 0) 1 - tramo(e.crece, .93f, 1f) else 1f
         if (alfa <= .01f) return
         val f = e.foco.valor.coerceIn(0f, 1.2f)
         val apaga = .42f * e.apagon.valor.coerceIn(0f, 1f)
-        val mundo = colorDe(e)
+        val mundo = e.colores
         val color = lerp(mundo.acento, Color.Black, apaga)
-        val medio = min(e.alto, 145f) / 2
+        val medio = min(e.alto, llavero.altoEtiqueta * 1.25f) / 2
         // El borde del globo se enciende donde está cada etiqueta
         val globo = fondo.globo
         val abarca = medio * (.42f + .4f * f) / globo.radio * GRADOS
@@ -294,8 +303,6 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
         forma.close()
     }
 
-    private fun colorDe(e: Etiqueta) = if (e.porVer > 0) e.mundo else MundoTerminado
-
     private fun sombraDelListon(mundo: Mundo) = when {
         mundo === MundoTerminado -> SOMBRA_TERMINADO
         mundo.atmosfera == Atmosfera.Agua -> SOMBRA_AI
@@ -304,11 +311,26 @@ class PintaLlavero(private val letras: TextMeasurer, private val ventanas: List<
         else -> SOMBRA_NEUTRA
     }
 
+    /** Una palabra ya dibujada y con qué se dibujó. */
+    private class Letrero {
+        var imagen: ImageBitmap? = null
+        var texto = ""
+        var nitido = 0f
+        var escala = 0f
+    }
+
+    /** Lo que lleva escrito una etiqueta: su nombre en la mesa y al abrirse, y cuántas faltan. */
+    private class Letreros {
+        val chico = Letrero()
+        val grande = Letrero()
+        val cuenta = Letrero()
+    }
+
     private companion object {
         val SOMBRA_AI = Color(0xFF101C96)
         val SOMBRA_DEV = Color(0xFF8F7208)
         val SOMBRA_INFOSEC = Color(0xFF7C0415)
-        val SOMBRA_NEUTRA = Color(0xFF8C8E9A)
+        val SOMBRA_NEUTRA = Colores.Gris
         val SOMBRA_TERMINADO = Color(0xFF33353E)
     }
 }

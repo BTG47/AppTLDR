@@ -71,7 +71,7 @@ El globo es la argolla de un llavero y los mazos son sus etiquetas. Posiciones s
 | 4 | 98 dp | 116 dp |
 | 5 o más | 80 dp | 92 dp |
 
-- **Unión:** un listón plano en el acento sale por una ranura de la etiqueta y rodea el globo. Debajo, una sombra de 5 dp en un tono más oscuro: #101C96, #8F7208, #7C0415 y #8C8E9A en neutro. El borde del globo se enciende ahí.
+- **Unión:** un listón plano en el acento sale por una ranura de la etiqueta y rodea el globo. Debajo, una sombra de 5 dp, 7 al enfocar, en un tono más oscuro: #101C96, #8F7208, #7C0415 y #8C8E9A en neutro. El borde del globo se enciende ahí.
 - **Mazo terminado:** etiqueta, listón y océano en gris, y “Listo” en lugar del número.
 - **Enfocar:** al presionar, o al pasar el ratón, la etiqueta crece 17 % con rebote (rigidez 520, amortiguación 25). Saca una sombra dura en el acento, a 11 y 14 dp, y un eco a media tinta. Las demás se oscurecen y se hacen a un lado.
 - **Elegir:** un toque abre. Con el dedo presionado se puede pasar a otra etiqueta; se abre al soltar, y soltar fuera cancela. Con más de cinco, mover el dedo antes de 180 ms gira el globo. Pasar de una etiqueta a otra sin soltar da una vibración corta.

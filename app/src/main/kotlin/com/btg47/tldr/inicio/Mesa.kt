@@ -92,7 +92,8 @@ private fun Accesos(estado: EstadoInicio, medidas: Medidas) {
     val gira = if (llavero.tope == 0f) Modifier else Modifier.semantics {
         verticalScrollAxisRange = ScrollAxisRange({ -llavero.rollo }, { llavero.tope })
         scrollBy { _, y ->
-            estado.gira((llavero.rollo - y / density / medidas.escala).coerceIn(-llavero.tope, 0f))
+            llavero.tomaGiro()
+            estado.gira((-y / density / medidas.escala).coerceIn(-llavero.tope - llavero.rollo, -llavero.rollo))
             estado.sueltaGiro(0f)
             true
         }
@@ -142,23 +143,25 @@ internal fun Etiquetas(estado: EstadoInicio, medidas: Medidas) {
     // Si no caben todas, se desvanecen al acercarse al encabezado y al pie
     val orilla = remember(medidas) {
         val u = medidas.escala
+        val centro = medidas.centroMesa
         Brush.verticalGradient(
-            0f to Color.Transparent, 28 / 562f to Color.Black, 508 / 562f to Color.Black, 1f to Color.Transparent,
-            startY = 132 * u, endY = 694 * u,
+            0f to Color.Black, 28 / 562f to Color.Transparent, 508 / 562f to Color.Transparent, 1f to Color.Black,
+            startY = (centro - 270) * u, endY = (centro + 292) * u,
         )
     }
+    // Al abrir una, deja de desvanecerlas poco a poco
+    fun desvanece() = if (estado.llavero.tope > 0) 1 - tramo(estado.llavero.avance, 0f, .3f) else 0f
     Canvas(
         Modifier.fillMaxSize().graphicsLayer {
             estado.cuadro
-            val corta = estado.llavero.tope > 0 && estado.llavero.enMesa
-            compositingStrategy = if (corta) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+            compositingStrategy = if (desvanece() > 0) CompositingStrategy.Offscreen else CompositingStrategy.Auto
         },
     ) {
         estado.cuadro
         if (estado.llavero.abierto) return@Canvas
         enUnidades(medidas) { with(pinta) { pinta(estado.llavero, estado.fondo, medidas.escala * density) } }
-        if (estado.llavero.tope > 0 && estado.llavero.enMesa) {
-            scale(density, Offset.Zero) { drawRect(orilla, size = size, blendMode = BlendMode.DstIn) }
+        if (desvanece() > 0) {
+            scale(density, Offset.Zero) { drawRect(orilla, size = size, alpha = desvanece(), blendMode = BlendMode.DstOut) }
         }
     }
 }

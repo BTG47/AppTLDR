@@ -101,7 +101,7 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         llavero.coloca()
     }
 
-    private fun cuentaPorVer() = llavero.etiquetas.forEach { it.porVer = revision.mazo(it.newsletter).size }
+    private fun cuentaPorVer() = llavero.etiquetas.forEach { it.cuenta(revision.mazo(it.newsletter).size) }
 
     fun cuna(decision: Decision) = cunas[decision.ordinal]
 
@@ -138,7 +138,7 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         cuentaPorVer()
         fondo.abre(MundoMesa, x, y, quieto)
         // La etiqueta vuelve a cubrir la tarjeta; si todavía no se veía, no hay qué cubrir
-        mano.firstOrNull()?.takeIf { tarjetaALaVista && !(it.repartida && it.y > 1) }?.let {
+        mano.firstOrNull()?.takeIf { tarjetaALaVista }?.let {
             cubierta = it
             salientes += it
         }
@@ -155,8 +155,8 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
         asienta()
     }
 
-    fun gira(hasta: Float) {
-        llavero.gira(hasta)
+    fun gira(recorrido: Float) {
+        llavero.gira(recorrido)
         asienta()
     }
 
@@ -209,7 +209,7 @@ class EstadoInicio(private val inicial: Revision, val fondo: Fondo, quieto: Bool
 
     fun decide(tarjeta: TarjetaViva, decision: Decision) {
         val newsletter = abierto ?: return
-        if (tarjeta !== mano.firstOrNull() || porRepartir) return
+        if (tarjeta !== mano.firstOrNull() || porRepartir || !tarjetaALaVista) return
         val conDedo = tomada === tarjeta
         if (!pasoElPunto) vibra()
         tomada = null

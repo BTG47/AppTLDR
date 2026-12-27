@@ -4,6 +4,9 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 
@@ -16,7 +19,10 @@ private enum class Modo { Toque, Elige, Gira }
  * Presionar enfoca una etiqueta, con el dedo abajo se puede pasar a otra y se abre al soltar; soltar fuera cancela.
  * Si no caben todas, mover el dedo pronto gira el globo.
  */
-internal fun Modifier.gestoDeLlavero(estado: EstadoInicio, medidas: Medidas) = pointerInput(estado, medidas) {
+internal fun Modifier.gestoDeLlavero(estado: EstadoInicio, medidas: Medidas) =
+    pasaElRaton(estado, medidas).pointerInput(estado, medidas) { atiende(estado, medidas) }
+
+private suspend fun PointerInputScope.atiende(estado: EstadoInicio, medidas: Medidas) {
     val unidad = medidas.escala * density
     val llavero = estado.llavero
     awaitEachGesture {
@@ -29,12 +35,13 @@ internal fun Modifier.gestoDeLlavero(estado: EstadoInicio, medidas: Medidas) = p
         }
         estado.enfoca(primera)
         val velocidad = Velocidad()
-        val desde = llavero.rollo
+        llavero.tomaGiro()
         var modo = Modo.Toque
         while (true) {
             val cambio = awaitPointerEvent(PointerEventPass.Main).changes.firstOrNull { it.id == inicio.id }
-            if (cambio == null || cambio.isConsumed) {
-                if (modo == Modo.Gira) estado.sueltaGiro(0f)
+            // También termina si mientras tanto se abrió un mazo que esperaba su turno
+            if (cambio == null || cambio.isConsumed || estado.abierto != null) {
+                estado.sueltaGiro(0f)
                 estado.enfoca(null)
                 return@awaitEachGesture
             }
@@ -47,6 +54,7 @@ internal fun Modifier.gestoDeLlavero(estado: EstadoInicio, medidas: Medidas) = p
                     estado.sueltaGiro(velocidad.y)
                     return@awaitEachGesture
                 }
+                estado.sueltaGiro(0f)
                 val elegida = llavero.bajo(x, y)
                 if (elegida != null && elegida === llavero.enfocada) estado.abre(elegida.newsletter)
                 estado.enfoca(null)
@@ -62,8 +70,25 @@ internal fun Modifier.gestoDeLlavero(estado: EstadoInicio, medidas: Medidas) = p
             if (modo == Modo.Elige) estado.enfoca(llavero.bajo(x, y), vibracion = true)
             if (modo == Modo.Gira) {
                 estado.enfoca(null)
-                estado.gira(desde + recorrido.y / unidad)
+                estado.gira(recorrido.y / unidad)
                 velocidad.anota(cambio.uptimeMillis, 0f, llavero.rollo)
+            }
+        }
+    }
+}
+
+/** Con ratón, la etiqueta que está debajo se enfoca sin presionar. */
+private fun Modifier.pasaElRaton(estado: EstadoInicio, medidas: Medidas) = pointerInput(estado, medidas) {
+    val unidad = medidas.escala * density
+    awaitPointerEventScope {
+        while (true) {
+            val evento = awaitPointerEvent()
+            val raton = evento.changes.first()
+            if (raton.type != PointerType.Mouse || raton.pressed || !estado.llavero.enMesa) continue
+            when (evento.type) {
+                PointerEventType.Enter, PointerEventType.Move ->
+                    estado.enfoca(estado.llavero.bajo(raton.position.x / unidad, raton.position.y / unidad))
+                PointerEventType.Exit -> estado.enfoca(null)
             }
         }
     }

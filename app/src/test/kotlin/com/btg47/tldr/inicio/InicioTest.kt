@@ -511,4 +511,91 @@ class InicioTest {
         pasan(32)
         compose.onNodeWithText("Alfa").assertIsDisplayed()
     }
+
+    @Test
+    fun `volver a la primera etiqueta sin soltar la abre, y cancelar después de cambiar no abre ninguna`() {
+        muestra()
+        val enAI = centro("AI, 3 por ver")
+        val enDev = centro("Dev, 1 por ver")
+        dedo { down(en(enAI)); advanceEventTime(250) }
+        dedo { moveTo(en(enDev)) }
+        pasan(120)
+        dedo { cancel() }
+        pasan(1500)
+        enLaMesa()
+        dedo { down(en(enAI)); advanceEventTime(250) }
+        dedo { moveTo(en(enDev)) }
+        pasan(120)
+        dedo { moveTo(en(enAI)); up() }
+        pasan(1500)
+        quedan(3, enFrente = "Alfa")
+    }
+
+    private fun alturaDeN1() = centro("N1, 1 por ver").y.value
+
+    @Test
+    fun `el dedo detiene el globo que venía girando y lo sigue desde ahí`() {
+        muestra(ocho)
+        dedo { down(Offset(200.dp.toPx(), 500.dp.toPx())); mueve(0, -60, pasos = 4, cada = 8); up() }
+        pasan(64)
+        dedo { down(Offset(200.dp.toPx(), 400.dp.toPx())) }
+        pasan(16)
+        val detenido = alturaDeN1()
+        pasan(400)
+        assertEquals("siguió girando", detenido, alturaDeN1(), .5f)
+        dedo { cancel() }
+        pasan(1500)
+        enLaMesa()
+    }
+
+    @Test
+    fun `el globo atrapado mientras regresa del límite no brinca`() {
+        muestra(ocho)
+        dedo { down(Offset(200.dp.toPx(), 300.dp.toPx())); mueve(0, 200, pasos = 6, cada = 8); detente(); up() }
+        pasan(32)
+        dedo { down(Offset(200.dp.toPx(), 400.dp.toPx())) }
+        pasan(16)
+        val atrapado = alturaDeN1()
+        dedo { mueve(0, 20, pasos = 1) }
+        pasan(16)
+        assertEquals(atrapado + 6, alturaDeN1(), 2f)
+        dedo { cancel() }
+        pasan(1500)
+        assertEquals("regresa a su límite", 218f, alturaDeN1(), 30f)
+    }
+
+    @Test
+    fun `tocar el globo no abre ni enfoca nada`() {
+        muestra()
+        dedo { down(Offset(10.dp.toPx(), 330.dp.toPx())); up() }
+        pasan(3000)
+        enLaMesa()
+        abreAI()
+        quedan(3, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `los botones de la tarjeta no deciden mientras no se ve`() {
+        muestra()
+        compose.onNodeWithContentDescription("AI, 3 por ver").performClick()
+        pasan(150)
+        compose.onNodeWithContentDescription("Guardar Alfa").performClick()
+        compose.onNodeWithText("Después").performClick()
+        pasan(1500)
+        quedan(3, enFrente = "Alfa")
+    }
+
+    @Test
+    fun `se puede regresar mientras se reparte la tarjeta y volver a abrir su mazo`() {
+        muestra()
+        abreAI()
+        acabaAI()
+        pasan(740)
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(1500)
+        enLaMesa()
+        compose.onNodeWithContentDescription("Dev, 1 por ver").performClick()
+        pasan(1500)
+        quedan(1, enFrente = "Delta")
+    }
 }

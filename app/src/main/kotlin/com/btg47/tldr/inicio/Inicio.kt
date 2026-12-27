@@ -153,8 +153,8 @@ private fun Tablero(estado: EstadoInicio, medidas: Medidas) {
     ) {
         for (i in estado.mano.indices.reversed()) {
             val tarjeta = estado.mano[i]
-            key(tarjeta.turno) { Tarjeta(tarjeta, estado, lugar = i) }
+            key(tarjeta.turno) { Tarjeta(tarjeta, estado, medidas, lugar = i) }
         }
-        estado.salientes.forEach { key(it.turno) { Tarjeta(it, estado, lugar = -1) } }
+        estado.salientes.forEach { key(it.turno) { Tarjeta(it, estado, medidas, lugar = -1) } }
     }
 }

@@ -15,6 +15,7 @@ object Colores {
     val Tinta = Color(0xFF0A0A0A)
     val Hoja = Color(0xFF3A3C46)
     val Icono = Color(0xFFD5D6DD)
+    val Gris = Color(0xFF8C8E9A)
     val Navegacion = Color(0xFFD0D1DA)
 }
 
@@ -75,7 +76,7 @@ val MundoTerminado = Mundo(
     nombre = "Listo",
     acento = Color(0xFF565967), sobreAcento = Color.White, textoAcento = Color(0xFFF1F1F4),
     tinte = Color(0xFFA9ABB5), hondo = Color(0xFF2A2C34),
-    horizonteArriba = Color(0xFF22232A), horizonteAbajo = Color(0xFF0B0C0F), luz = Color(0xFF8C8E9A),
+    horizonteArriba = Color(0xFF22232A), horizonteAbajo = Color(0xFF0B0C0F), luz = Colores.Gris,
     adorno = Color(0xFF3A3C46), adornoHondo = Color(0xFF3A3C46), atmosfera = Atmosfera.Arcos,
 )
 

@@ -46,7 +46,20 @@ class Etiqueta(val newsletter: Newsletter, val indice: Int) {
     val marea = Marea(Resorte(rigidez = 70f, amortiguacion = 15f))
     val empuje = Resorte(rigidez = 380f, amortiguacion = 28f)
     val meneo = Resorte(rigidez = 80f, amortiguacion = 5f)
+
+    /** Noticias por ver, y lo que dice su corte diagonal. */
     var porVer by mutableStateOf(0)
+        private set
+    var cuenta = ""
+        private set
+
+    /** Terminado, el mazo pierde su color. */
+    val colores get() = if (porVer > 0) mundo else MundoTerminado
+
+    fun cuenta(porVer: Int) {
+        this.porVer = porVer
+        cuenta = if (porVer > 0) "$porVer" else "Listo"
+    }
 
     var x = 0f
     var y = 0f
@@ -98,6 +111,7 @@ class Llavero(newsletters: List<Newsletter>, private val fondo: Fondo) {
         private set
     private var impulso = 0f
     private var enDedo = false
+    private var tomado = 0f
 
     val altoEtiqueta = when (etiquetas.size) { in 0..3 -> 116f; 4 -> 98f; else -> 80f }
     val separacion = when (etiquetas.size) { in 0..3 -> 146f; 4 -> 116f; else -> 92f }
@@ -141,7 +155,7 @@ class Llavero(newsletters: List<Newsletter>, private val fondo: Fondo) {
 
     /** La etiqueta que está bajo el dedo, o null. */
     fun bajo(px: Float, py: Float): Etiqueta? {
-        if (tope > 0 && (py < 140 || py > 660)) return null
+        if (tope > 0 && (py < medidas.centroMesa - 262 || py > medidas.centroMesa + 258)) return null
         for (plano in 2 downTo 0) for (i in etiquetas.indices.reversed()) {
             val e = etiquetas[i]
             if (e.plano != plano || e.alfa < .3f) continue
@@ -158,11 +172,19 @@ class Llavero(newsletters: List<Newsletter>, private val fondo: Fondo) {
         enfocada = etiqueta
     }
 
-    fun gira(hasta: Float) {
+    /** El dedo detiene el globo donde esté, aunque venga girando o de regreso. */
+    fun tomaGiro() {
         enDedo = true
         impulso = 0f
+        val limite = rollo.coerceIn(-tope, 0f)
+        tomado = limite + (rollo - limite) / RESISTE
+    }
+
+    /** [recorrido]: cuánto se ha movido el dedo desde que lo tomó. Pasado el límite, el globo se resiste. */
+    fun gira(recorrido: Float) {
+        val hasta = tomado + recorrido
         val limite = hasta.coerceIn(-tope, 0f)
-        rollo = limite + (hasta - limite) * .3f
+        rollo = limite + (hasta - limite) * RESISTE
     }
 
     fun sueltaGiro(velocidad: Float) {
@@ -302,12 +324,15 @@ class Llavero(newsletters: List<Newsletter>, private val fondo: Fondo) {
                 elegida != null -> 1 - tramo(avance, .3f, .5f)
                 else -> 1f
             }
-            e.marea.mundo = if (e.porVer > 0) e.mundo else MundoTerminado
+            e.marea.mundo = e.colores
         }
     }
 
     private companion object {
         /** Cuánto se inclina una etiqueta según su lugar en el globo. */
         const val CAIDA = .32f
+
+        /** Lo que avanza el globo por cada unidad del dedo, pasado el límite. */
+        const val RESISTE = .3f
     }
 }
