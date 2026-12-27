@@ -6,7 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.btg47.tldr.inicio.Inicio
 import com.btg47.tldr.prueba.EnEsperaDePrueba
 import com.btg47.tldr.prueba.NoticiasConNewsletterNuevo
@@ -31,11 +33,12 @@ class MainActivity : ComponentActivity() {
             setContent { Inicio(deMuestra, EnEsperaDePrueba) }
             return
         }
-        val almacen = (application as App).almacen
+        val app = application as App
+        val sincronizador = app.sincronizador
         lifecycleScope.launch {
-            // shortcut: sin Nuevas vuelven las de prueba, hasta que #8 traiga las reales
-            val revision = almacen.lee(siVacio = NoticiasDePrueba)
-            setContent { Inicio(revision, EnEsperaDePrueba, almacen) }
+            val revision = app.almacen.lee(sincronizador.hoy())
+            setContent { Inicio(revision, almacen = app.almacen, sincronizador = sincronizador, alConectar = { sincronizador.conecta(this@MainActivity) }) }
+            repeatOnLifecycle(Lifecycle.State.STARTED) { sincronizador.actualiza() }
         }
     }
 }

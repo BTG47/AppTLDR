@@ -9,7 +9,7 @@ private val AI = Newsletter("ai", "AI")
 private val Dev = Newsletter("dev", "Dev")
 private val InfoSec = Newsletter("infosec", "InfoSec")
 
-/** Las mismas noticias del prototipo, para ajustar el movimiento. Las reales llegan con #8. */
+/** Las mismas noticias del prototipo, para ajustar el movimiento. Solo se ven con herramientas/telefono.sh. */
 val NoticiasDePrueba = Revision(
     listOf(AI, Dev, InfoSec),
     listOf(

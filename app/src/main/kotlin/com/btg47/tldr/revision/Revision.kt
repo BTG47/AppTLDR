@@ -17,6 +17,11 @@ data class Revision(val newsletters: List<Newsletter>, private val porRevisar: L
     /** Deshace Guardar o Eliminar: la noticia vuelve al frente de su mazo. */
     fun deshacer(noticia: Noticia) = copy(porRevisar = listOf(noticia) + porRevisar)
 
+    /** Agrega al final las de [otra] con id mayor que [id]: las demás ya estaban, o ya se decidieron. */
+    fun conPosteriores(otra: Revision, id: Int) = copy(porRevisar = porRevisar + otra.porRevisar.filter { it.id > id })
+
+    val ultimoId: Int get() = porRevisar.maxOfOrNull { it.id } ?: 0
+
     /** El mazo que sigue después de [terminado]; al llegar al último, vuelve a empezar por el primero. */
     fun relevo(terminado: Newsletter): Newsletter? {
         val lugar = newsletters.indexOf(terminado)

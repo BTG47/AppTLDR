@@ -1,0 +1,10 @@
+{
+  "client_id": "f99388e4-d280-46a8-9e44-95e0687cd18d",
+  "redirect_uri": "msauth://com.btg47.tldr/301SpVl6XI2LFwAu%2Fqm6tOmZwNs%3D",
+  "broker_redirect_uri_registered": false,
+  "account_mode": "SINGLE",
+  "authorization_user_agent": "DEFAULT",
+  "authorities": [
+    { "type": "AAD", "audience": { "type": "PersonalMicrosoftAccount" }, "default": true }
+  ]
+}
