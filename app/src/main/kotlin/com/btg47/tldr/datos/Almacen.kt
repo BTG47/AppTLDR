@@ -47,6 +47,8 @@ data class FilaNoticia(
     val cambio: Long? = null,
     /** Ya se siguió su link y se buscó su imagen: no hay nada que reintentar. */
     val completa: Boolean = false,
+    /** Cuándo se guardó, en milisegundos. Sigue aquí si después se elimina, para que Deshacer la regrese a su lugar. */
+    val guardada: Long? = null,
 )
 
 @Entity(tableName = "newsletter", primaryKeys = ["id"])
@@ -70,10 +72,15 @@ interface Consultas {
     @Query("SELECT * FROM noticia WHERE estado = 'Nueva' AND fecha < :hoy AND fecha >= :desde AND NOT patrocinio ORDER BY fecha, id")
     fun enEspera(hoy: String, desde: String): List<FilaNoticia>
 
+    /** Con las de newsletters apagados. */
+    @Query("SELECT * FROM noticia WHERE estado = 'Guardada' ORDER BY guardada DESC, id DESC")
+    fun guardadas(): List<FilaNoticia>
+
     @Query("SELECT EXISTS(SELECT 1 FROM noticia WHERE fecha >= :hoy AND NOT patrocinio)")
     fun llegaron(hoy: String): Boolean
 
-    @Query("SELECT EXISTS(SELECT 1 FROM noticia WHERE estado != 'Nueva' AND cambio >= :desde)")
+    /** Eliminar una que se guardó antes no cuenta: no era parte de lo que había por revisar. */
+    @Query("SELECT EXISTS(SELECT 1 FROM noticia WHERE estado != 'Nueva' AND IFNULL(guardada, cambio) >= :desde)")
     fun seDecidio(desde: Long): Boolean
 
     /** La última noticia se queda aunque haya caducado: de su id sale el de la siguiente, y no debe repetirse. */
@@ -118,8 +125,22 @@ interface Consultas {
         )
     }
 
-    @Query("UPDATE noticia SET estado = :estado, cambio = :cambio WHERE id = :id")
-    fun cambia(id: Int, estado: Estado, cambio: Long = System.currentTimeMillis())
+    @Query("UPDATE noticia SET estado = 'Guardada', cambio = :ahora, guardada = :ahora WHERE id = :id")
+    fun guarda(id: Int, ahora: Long = System.currentTimeMillis())
+
+    @Query("UPDATE noticia SET estado = 'Eliminada', cambio = :ahora WHERE id = :id")
+    fun elimina(id: Int, ahora: Long = System.currentTimeMillis())
+
+    /** Una Guardada que se eliminó vuelve a serlo; cualquier otra vuelve a ser Nueva. */
+    @Query(
+        """
+        UPDATE noticia SET cambio = :ahora,
+            estado = CASE WHEN estado = 'Eliminada' AND guardada IS NOT NULL THEN 'Guardada' ELSE 'Nueva' END,
+            guardada = CASE WHEN estado = 'Eliminada' THEN guardada END
+        WHERE id = :id
+        """,
+    )
+    fun deshace(id: Int, ahora: Long = System.currentTimeMillis())
 
     @Query("UPDATE noticia SET posicion = (SELECT MAX(posicion) + 1 FROM noticia) WHERE id = :id")
     fun mandaAlFinal(id: Int)
@@ -140,7 +161,14 @@ private val De2A3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE noticia ADD COLUMN completa INTEGER NOT NULL DEFAULT 0")
 }
 
-@Database(entities = [FilaNoticia::class, FilaNewsletter::class, FilaCorreo::class], version = 3, exportSchema = false)
+private val De3A4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE noticia ADD COLUMN guardada INTEGER")
+        db.execSQL("UPDATE noticia SET guardada = cambio WHERE estado = 'Guardada'")
+    }
+}
+
+@Database(entities = [FilaNoticia::class, FilaNewsletter::class, FilaCorreo::class], version = 4, exportSchema = false)
 abstract class Base : RoomDatabase() {
     abstract fun consultas(): Consultas
 }
@@ -150,7 +178,7 @@ class Almacen(context: Context, archivo: String?) {
     private val base = when (archivo) {
         null -> Room.inMemoryDatabaseBuilder(context, Base::class.java)
         // La versión 1 solo tuvo noticias de prueba
-        else -> Room.databaseBuilder(context, Base::class.java, archivo).addMigrations(De2A3).fallbackToDestructiveMigrationFrom(true, 1)
+        else -> Room.databaseBuilder(context, Base::class.java, archivo).addMigrations(De2A3, De3A4).fallbackToDestructiveMigrationFrom(true, 1)
     }.build()
     private val consultas by lazy { base.consultas() }
 
@@ -169,6 +197,7 @@ class Almacen(context: Context, archivo: String?) {
                 .map { EnEspera(it.noticia, diasQueQuedan(LocalDate.parse(it.fecha), dia)) },
             consultas.llegaron("$dia"),
             consultas.seDecidio(desde = dia.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()),
+            consultas.guardadas().map { it.noticia },
         )
     }
 
@@ -184,14 +213,14 @@ class Almacen(context: Context, archivo: String?) {
 
     fun decide(noticia: Noticia, decision: Decision) = enOrden.execute {
         when (decision) {
-            Decision.Guardar -> consultas.cambia(noticia.id, Estado.Guardada)
-            Decision.Eliminar -> consultas.cambia(noticia.id, Estado.Eliminada)
+            Decision.Guardar -> consultas.guarda(noticia.id)
+            Decision.Eliminar -> consultas.elimina(noticia.id)
             Decision.Despues -> consultas.mandaAlFinal(noticia.id)
         }
     }
 
-    /** Conserva la posición que tenía, que era la primera de su mazo. */
-    fun deshace(noticia: Noticia) = enOrden.execute { consultas.cambia(noticia.id, Estado.Nueva) }
+    /** Conserva la posición que tenía en su mazo o en Guardado. */
+    fun deshace(noticia: Noticia) = enOrden.execute { consultas.deshace(noticia.id) }
 
     /** Las que siguen sin link final o sin imagen, de las ediciones a partir de [desde]. */
     suspend fun incompletas(desde: LocalDate): List<Noticia> = withContext(enOrden.asCoroutineDispatcher()) {

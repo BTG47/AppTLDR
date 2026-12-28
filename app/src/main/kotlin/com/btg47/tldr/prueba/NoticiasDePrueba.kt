@@ -159,3 +159,31 @@ val EnEsperaDePrueba = listOf(
         dias = 6,
     ),
 )
+
+/** También del prototipo, para que Guardado no se vea vacío. */
+val GuardadasDePrueba = listOf(
+    Noticia(
+        41, Dev, "Opinions & Advice", "17 min",
+        "I Audited 36 Apps Across 6 AI Coding Platforms. Which Held Up?",
+        "An audit of 36 full-stack apps across Claude Code, Codex CLI, Cursor CLI, Lovable, Replit, and Base44 found zero one-shot apps safe to host. Even after each platform's built-in security check and a fix prompt, only 1 of 36 passed.",
+        "https://tldr.tech/dev",
+    ),
+    Noticia(
+        42, AI, "Deep Dives & Analysis", "12 min",
+        "INTELLECT-5-mini: Automating Pretraining Research",
+        "INTELLECT-5-mini is an 87-billion-parameter language model that Prime Intellect trained from scratch in five and a half days. AI agents ran many of the experiments, and one kept the training cluster running without human help.",
+        "https://tldr.tech/ai",
+    ),
+    Noticia(
+        43, InfoSec, "Attacks & Vulnerabilities", "2 min",
+        "ClickDimensions Takes Platform Offline as Hackers Abuse App Secrets Across 18 Tenants",
+        "Click, formerly ClickDimensions, has taken its platform offline. Huntress saw customer application secrets abused in 18 Microsoft 365 or Google Workspace tenants. Attackers used the secrets to get tokens for Dataverse, Azure Resource Manager, and Microsoft Graph.",
+        "https://tldr.tech/infosec",
+    ),
+    Noticia(
+        44, AI, "Quick Links", "7 min",
+        "Mistral Discovery",
+        "Mistral Discovery is a research team that uses open models to tackle hard problems in physics, math, and materials science.",
+        "https://tldr.tech/ai",
+    ),
+)

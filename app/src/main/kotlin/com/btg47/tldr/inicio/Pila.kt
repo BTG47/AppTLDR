@@ -23,6 +23,9 @@ class FilaViva(val noticia: Noticia, val espera: EnEspera? = null) {
     var x = 0f
     var vx = 0f
     var tomada = false
+
+    /** Dónde estaba al tomarla: puede venir de regreso. */
+    var tomadaX = 0f
     var pasoElPunto = false
 
     /** Hacia dónde sale: 1 derecha, -1 izquierda, 0 si no se ha decidido. Es estado para que deje de atender el dedo. */
@@ -58,7 +61,7 @@ class FilaViva(val noticia: Noticia, val espera: EnEspera? = null) {
     }
 }
 
-/** Las filas en pantalla, de la pila de En espera o de la Lista. Las que se deciden siguen aquí hasta que terminan de salir. */
+/** Las filas en pantalla, de la pila de En espera, la Lista o Guardado. Las que se deciden siguen aquí hasta que terminan de salir. */
 class Pila {
     val filas = mutableStateListOf<FilaViva>()
 

@@ -18,9 +18,12 @@ import com.btg47.tldr.revision.EnEspera
 import com.btg47.tldr.revision.Newsletter
 import com.btg47.tldr.revision.Noticia
 import com.btg47.tldr.revision.Revision
+import com.btg47.tldr.revision.de
+import com.btg47.tldr.revision.secciones
 import com.btg47.tldr.ui.LISTO
 import com.btg47.tldr.ui.Mundo
 import com.btg47.tldr.ui.MundoEnEspera
+import com.btg47.tldr.ui.MundoGuardado
 import com.btg47.tldr.ui.MundoLista
 import com.btg47.tldr.ui.MundoMesa
 import com.btg47.tldr.ui.mundo
@@ -43,6 +46,9 @@ internal const val FUERA_ABAJO = 760f
 /** Lo más que baja la cinta al jalar la mesa. */
 private const val BAJA_LA_CINTA = 46f
 
+/** Cuánto sigue al dedo una Guardada hacia la derecha, donde no hace nada. */
+private const val SE_RESISTE = .15f
+
 /** Desde dónde regresa a los lados una tarjeta que ya había salido. */
 private const val FUERA_AL_LADO = 420f
 
@@ -54,18 +60,18 @@ private const val AL_PIE = 690f
 
 /**
  * Lo último que se guardó o eliminó, mientras se puede deshacer. [espera]: si salió de la pila de En espera.
- * [lugar]: el que tenía entre las Nuevas. [enLista]: si se decidió en la Lista.
+ * [lugar]: el que tenía entre las Nuevas o las Guardadas. [donde]: la pantalla en que se decidió.
  */
-class PorDeshacer(val noticia: Noticia, val decision: Decision, val espera: EnEspera?, val lugar: Int, val enLista: Boolean)
+class PorDeshacer(val noticia: Noticia, val decision: Decision, val espera: EnEspera?, val lugar: Int, val donde: Pantalla)
 
-/** Lo que se eligió ver en la Lista: el id de un newsletter y una de sus secciones. */
+/** Lo que se eligió ver en la Lista o en Guardado: el id de un newsletter y una de sus secciones. */
 data class Filtros(val newsletter: String? = null, val seccion: String? = null) : Serializable
 
 /** [Fin] es "Terminaste por hoy". */
-enum class Pantalla { Mesa, Lista, Mazo, EnEspera, Fin }
+enum class Pantalla { Mesa, Lista, Mazo, EnEspera, Fin, Guardado }
 
 /**
- * Lo que pasa en Inicio: la mesa, la Lista, el mazo abierto y sus tarjetas en movimiento, y la pila de En espera.
+ * Lo que pasa en Inicio: la mesa, la Lista, el mazo abierto y sus tarjetas en movimiento, la pila de En espera y Guardado.
  *
  * La física vive en variables normales y [cuadro] avisa que cambió: quien dibuja lo lee y se repinta,
  * sin recomponer. Solo lo que cambia la estructura de la pantalla es estado de Compose.
@@ -82,13 +88,19 @@ class EstadoInicio(
     /** Recibe [enLista] cuando cambia, para la próxima vez que se abra la app. */
     private val recuerda: (Boolean) -> Unit = {},
     /** Viven fuera para que duren hasta cerrar la app, aunque la pantalla se vuelva a armar. */
-    private val filtros: MutableState<Filtros> = mutableStateOf(Filtros()),
+    private val filtrosDeLista: MutableState<Filtros> = mutableStateOf(Filtros()),
+    private val filtrosDeGuardado: MutableState<Filtros> = mutableStateOf(Filtros()),
     private val vibra: () -> Unit,
 ) {
     var cuadro by mutableIntStateOf(0)
         private set
-    var revision by mutableStateOf(inicial)
-        private set
+    private val actual = mutableStateOf(inicial)
+    var revision
+        get() = actual.value
+        private set(valor) {
+            actual.value = valor
+            cuelgaGuardadas()
+        }
     var pantalla by mutableStateOf(
         when {
             inicial.terminada -> Pantalla.Fin
@@ -102,16 +114,26 @@ class EstadoInicio(
     var abierto by mutableStateOf<Newsletter?>(null)
         private set
 
-    /** Las filas de la pila de En espera o de la Lista: solo se ve una de las dos. */
+    /** Las filas de la pila de En espera, la Lista o Guardado: solo se ve una de las tres. */
     val pila = Pila()
 
     /** La fila que se abrió como tarjeta. */
     var detalle by mutableStateOf<FilaViva?>(null)
         private set
 
-    /** El newsletter y la sección que se eligieron ver en la Lista. */
-    val filtro get() = revision.newsletters.firstOrNull { it.id == filtros.value.newsletter }
-    val seccion get() = filtros.value.seccion
+    /** La Lista y Guardado comparten filas y filtros, y cada una recuerda los suyos. */
+    val conFiltros get() = pantalla == Pantalla.Lista || pantalla == Pantalla.Guardado
+    private val filtros get() = if (pantalla == Pantalla.Guardado) filtrosDeGuardado else filtrosDeLista
+    private val sinFiltrar get() = if (pantalla == Pantalla.Guardado) revision.guardadas else revision.lista()
+    val filtrables get() = if (pantalla == Pantalla.Guardado) revision.newslettersConGuardadas else revision.newsletters
+
+    /** El newsletter y la sección que se eligieron ver. */
+    val filtro get() = filtrables.firstOrNull { it.id == filtros.value.newsletter }
+    val seccion get() = filtros.value.seccion.takeIf { filtro != null }
+    val filtradas get() = sinFiltrar.de(filtro, seccion)
+
+    /** Las secciones entre las que se puede elegir. */
+    val secciones get() = filtro?.let { sinFiltrar.de(it, null).secciones() }.orEmpty()
 
     /** Cuánto se han ido las etiquetas para dejar su lugar a otra pantalla, de 0 a 1. */
     var fuera = if (pantalla == Pantalla.Mesa) 0f else 1f
@@ -173,6 +195,7 @@ class EstadoInicio(
 
     init {
         cuentaPorVer()
+        cuelgaGuardadas()
         if (pantalla == Pantalla.Fin) {
             fondo.terminado = true
             fondo.abre(MundoEnEspera, Fondo.INICIO_X, Fondo.INICIO_Y, inmediato = true, letrero = LISTO, avisa = true)
@@ -199,6 +222,10 @@ class EstadoInicio(
 
     private fun cuentaPorVer() = llavero.etiquetas.forEach { it.cuenta(revision.mazo(it.newsletter).size) }
 
+    private fun cuelgaGuardadas() {
+        fondo.guardadas = revision.guardadas.take(Fondo.LISTONES).map { it.newsletter.mundo.acento }
+    }
+
     /** El link y la imagen de [noticia], que pueden llegar cuando su tarjeta ya se ve. */
     fun vista(noticia: Noticia) = vistas[noticia.id] ?: Vista(noticia.url, noticia.imagen)
 
@@ -219,7 +246,7 @@ class EstadoInicio(
             Pantalla.EnEspera -> pila.acomoda(filas())
             Pantalla.Lista -> if (pila.filas.isEmpty()) pila.abre(filas()) else pila.acomoda(filas())
             Pantalla.Fin -> if (!revision.terminada) aSuVista()
-            Pantalla.Mesa -> Unit
+            Pantalla.Mesa, Pantalla.Guardado -> Unit
         }
         asienta()
         repinta()
@@ -307,7 +334,7 @@ class EstadoInicio(
         asienta()
     }
 
-    // --- La Lista, En espera y el final del día ---
+    // --- La Lista, En espera, Guardado y el final del día ---
 
     /** Lo que se ve deja su lugar a [otra]. El llavero regresa a la mesa sin que se note. */
     private fun deja(otra: Pantalla) {
@@ -353,22 +380,39 @@ class EstadoInicio(
 
     /** Lo que va en las filas de la pantalla que se ve. */
     private fun filas() =
-        if (pantalla == Pantalla.EnEspera) revision.enEspera.map(::FilaViva) else revision.lista(filtro, seccion).map { FilaViva(it) }
+        if (pantalla == Pantalla.EnEspera) revision.enEspera.map(::FilaViva) else filtradas.map { FilaViva(it) }
 
-    val mundoDeLista get() = filtro?.mundo ?: MundoLista
+    /** El de la pantalla con filas que se ve, sin filtrar. */
+    private val suMundo
+        get() = when (pantalla) {
+            Pantalla.Lista -> MundoLista
+            Pantalla.Guardado -> MundoGuardado
+            else -> MundoEnEspera
+        }
+
+    /** El de la Lista o Guardado, según su filtro. */
+    val mundoDeLista get() = filtro?.mundo ?: suMundo
 
     /** El mundo de la pantalla con filas que se ve. */
     private fun abreSuMundo(x: Float, y: Float) {
-        fondo.abre(if (pantalla == Pantalla.Lista) mundoDeLista else MundoEnEspera, x, y, quieto, letrero = suLetrero, avisa = true)
+        fondo.abre(if (conFiltros) mundoDeLista else suMundo, x, y, quieto, letrero = suMundo.nombre, avisa = pantalla != Pantalla.Guardado)
     }
-
-    private val suLetrero get() = (if (pantalla == Pantalla.Lista) MundoLista else MundoEnEspera).nombre
 
     /** Cambia la mesa por la Lista, con el círculo desde ([x], [y]). */
     fun abreLista(x: Float, y: Float) {
         if (pantalla == Pantalla.Lista) return
-        deja(Pantalla.Lista)
         cambiaDeVista(aLista = true)
+        abreConFiltros(Pantalla.Lista, x, y)
+    }
+
+    /** Abre Guardado, con el círculo desde ([x], [y]). Si ya se ve, cierra la noticia abierta. */
+    fun abreGuardado(x: Float, y: Float) {
+        if (pantalla == Pantalla.Guardado) return cierraDetalle()
+        abreConFiltros(Pantalla.Guardado, x, y)
+    }
+
+    private fun abreConFiltros(otra: Pantalla, x: Float, y: Float) {
+        deja(otra)
         sueltaSeccionAcabada()
         pila.abre(filas())
         abreSuMundo(x, y)
@@ -377,13 +421,14 @@ class EstadoInicio(
 
     /** Pudo acabarse en su mazo, o al cambiar el día. */
     private fun sueltaSeccionAcabada() {
-        if (revision.lista(filtro, seccion).isEmpty()) filtros.value = Filtros(filtro?.id)
+        if (filtradas.isEmpty()) filtros.value = Filtros(filtro?.id)
     }
 
-    /** Deja en la Lista solo las de [newsletter] y [seccion]; sin ellos, todas. */
+    /** Deja en la Lista o en Guardado solo las de [newsletter] y [seccion]; sin ellos, todas. */
     fun filtra(newsletter: Newsletter?, seccion: String? = null, x: Float = ANCHO / 2, y: Float = AL_PIE) {
-        if (pantalla != Pantalla.Lista || detalle != null || newsletter == filtro && seccion == this.seccion) return
-        filtros.value = Filtros(newsletter?.id, seccion)
+        val elegidos = Filtros(newsletter?.id, seccion)
+        if (!conFiltros || detalle != null || elegidos == filtros.value) return
+        filtros.value = elegidos
         val ibanSaliendo = pila.filas.isNotEmpty()
         pila.abre(filas())
         abreSuMundo(x, y)
@@ -403,7 +448,10 @@ class EstadoInicio(
 
     private fun atiende(fila: FilaViva) = conFilas && detalle == null && !fila.saliendo
 
-    private val conFilas get() = pantalla == Pantalla.EnEspera || pantalla == Pantalla.Lista
+    private val conFilas get() = pantalla == Pantalla.EnEspera || conFiltros
+
+    /** Lo guardado no se puede volver a guardar. */
+    val soloElimina get() = pantalla == Pantalla.Guardado
 
     /** La noticia de [fila] se abre como tarjeta, desde donde se tocó. */
     fun abreDetalle(fila: FilaViva, x: Float, y: Float) {
@@ -413,12 +461,12 @@ class EstadoInicio(
         elegido = noticia.newsletter
         val medidas = llavero.medidas
         mano.clear()
-        mano += TarjetaViva(noticia, turno++, deFila = true, dias = fila.espera?.dias).also {
-            it.seExpande = pantalla == Pantalla.Lista
+        mano += TarjetaViva(noticia, turno++, deFila = true, dias = fila.espera?.dias, guardada = soloElimina).also {
+            it.seExpande = conFiltros
             it.y = y * medidas.escala - (medidas.tarjetaArriba + medidas.tarjetaAlto / 2).value
             it.entrada = 0f
         }
-        fondo.abre(noticia.newsletter.mundo, x, y, quieto, letrero = suLetrero)
+        fondo.abre(noticia.newsletter.mundo, x, y, quieto, letrero = suMundo.nombre)
         asienta()
     }
 
@@ -448,14 +496,15 @@ class EstadoInicio(
     fun tomaFila(fila: FilaViva): Boolean {
         if (!atiende(fila)) return false
         fila.tomada = true
+        fila.tomadaX = fila.x
         fila.pasoElPunto = false
         fila.vx = 0f
         return true
     }
 
     fun arrastraFila(fila: FilaViva, x: Float) {
-        fila.x = x
-        val paso = abs(x) > PUNTO_FILA
+        fila.x = if (soloElimina) resiste(x, fila.tomadaX) else x
+        val paso = abs(fila.x) > PUNTO_FILA
         if (paso && !fila.pasoElPunto) vibra()
         fila.pasoElPunto = paso
         repinta()
@@ -474,7 +523,7 @@ class EstadoInicio(
     }
 
     fun decideFila(fila: FilaViva, decision: Decision) {
-        if (!atiende(fila) || decision == Decision.Despues) return
+        if (!atiende(fila) || decision == Decision.Despues || soloElimina && decision == Decision.Guardar) return
         if (!fila.pasoElPunto) vibra()
         resuelve(fila.noticia, decision, fila.espera)
         fila.lanza(decision.salida.x)
@@ -482,8 +531,13 @@ class EstadoInicio(
         siSalioLaUltima()
     }
 
-    /** Ya no queda nada en la pantalla con filas que se ve, sin contar los filtros. */
-    private val seAcabaron get() = if (pantalla == Pantalla.EnEspera) revision.enEspera.isEmpty() else revision.porVer == 0
+    /** Ya no queda nada por revisar en la pantalla con filas que se ve, sin contar los filtros. En Guardado no hay nada que siga. */
+    private val seAcabaron
+        get() = when (pantalla) {
+            Pantalla.EnEspera -> revision.enEspera.isEmpty()
+            Pantalla.Guardado -> false
+            else -> revision.porVer == 0
+        }
 
     /** Se espera a que salga la última, por si se deshace. */
     private fun siSalioLaUltima() {
@@ -501,20 +555,32 @@ class EstadoInicio(
     /** A la mesa o a la Lista: la última que se usó. */
     private fun aSuVista() = if (enLista) abreLista(ANCHO / 2, AL_PIE) else aLaMesa(ANCHO / 2, AL_PIE)
 
-    /** La noticia vuelve a su fila, en la pila o en la Lista. */
+    /** La noticia vuelve a su fila, en la pila, en la Lista o en Guardado. */
     private fun deshaceEnFila(accion: PorDeshacer) {
         val noticia = accion.noticia
-        val suya = if (accion.espera != null) Pantalla.EnEspera else Pantalla.Lista
-        revision = if (accion.espera != null) revision.deshacer(accion.espera) else revision.deshacer(noticia, accion.lugar)
+        val suya = when {
+            accion.espera != null -> Pantalla.EnEspera
+            accion.donde == Pantalla.Guardado -> Pantalla.Guardado
+            else -> Pantalla.Lista
+        }
+        revision = when {
+            accion.espera != null -> revision.deshacer(accion.espera)
+            suya == Pantalla.Guardado -> revision.deshacerGuardada(noticia, accion.lugar)
+            else -> revision.deshacer(noticia, accion.lugar)
+        }
         almacen?.deshace(noticia)
         val lado = accion.decision.salida.x
         val x = ANCHO / 2 * (1 + lado)
         // Con otra abierta, la que regresa quedaría escondida detrás
         cierraDetalle()
         val estaba = pantalla == suya
-        if (suya == Pantalla.EnEspera) abreEnEspera(x, 420f) else abreLista(x, 420f)
+        when (suya) {
+            Pantalla.EnEspera -> abreEnEspera(x, 420f)
+            Pantalla.Guardado -> abreGuardado(x, 420f)
+            else -> abreLista(x, 420f)
+        }
         // Los filtros no deben esconderla
-        val cabe = suya == Pantalla.EnEspera || noticia in revision.lista(filtro, seccion)
+        val cabe = suya == Pantalla.EnEspera || noticia in filtradas
         if (!cabe) filtra(filtro?.takeIf { it == noticia.newsletter }, x = x, y = 420f)
         if (!estaba || !cabe) pila.filas.removeAll { it.noticia == noticia }
         // Si se decidió como tarjeta y todavía va saliendo, la fila regresa desde ahí
@@ -591,13 +657,13 @@ class EstadoInicio(
         val lugar = revision.lugar(noticia)
         revision = revision.decidir(noticia, decision)
         almacen?.decide(noticia, decision)
-        porDeshacer = if (decision == Decision.Despues) null else PorDeshacer(noticia, decision, espera, lugar, enLista = pantalla == Pantalla.Lista)
+        porDeshacer = if (decision == Decision.Despues) null else PorDeshacer(noticia, decision, espera, lugar, pantalla)
         fondo.empuja(decision.salida.x)
     }
 
     fun decide(tarjeta: TarjetaViva, decision: Decision) {
         if (tarjeta !== mano.firstOrNull() || porRepartir || !seVe(tarjeta)) return
-        if (decision == Decision.Despues && tarjeta.deFila) return
+        if (decision == Decision.Despues && tarjeta.deFila || decision == Decision.Guardar && tarjeta.guardada) return
         val conDedo = tomada === tarjeta
         if (!pasoElPunto) vibra()
         tomada = null
@@ -630,7 +696,8 @@ class EstadoInicio(
     fun deshace() {
         val accion = porDeshacer ?: return
         porDeshacer = null
-        if (accion.espera != null || accion.enLista || pantalla == Pantalla.Lista) return deshaceEnFila(accion)
+        val enFila = accion.espera != null || accion.donde == Pantalla.Lista || accion.donde == Pantalla.Guardado
+        if (enFila || pantalla == Pantalla.Lista) return deshaceEnFila(accion)
         val noticia = accion.noticia
         val salida = accion.decision.salida
         val suyo = noticia.newsletter
@@ -689,10 +756,10 @@ class EstadoInicio(
         return frente
     }
 
-    /** [dx], [dy]: cuánto se ha movido el dedo. La tarjeta se resiste hacia donde no hace nada: abajo, o arriba si se abrió desde una fila. */
+    /** [dx], [dy]: cuánto se ha movido el dedo. La tarjeta se resiste hacia donde no hace nada: abajo, o arriba si se abrió desde una fila; y a la derecha si ya está guardada. */
     fun arrastra(dx: Float, dy: Float) {
         val tarjeta = tomada ?: return
-        tarjeta.x = tomadaX + dx
+        tarjeta.x = if (tarjeta.guardada) resiste(tomadaX + dx, tomadaX) else tomadaX + dx
         tarjeta.y = tomadaY + when {
             tarjeta.abierta && !tarjeta.deFila -> 0f
             abs(tarjeta.x) > abs(dy) -> dy * .12f
@@ -720,12 +787,18 @@ class EstadoInicio(
         val px = tarjeta.x + tarjeta.vx * .12f
         val py = -subida(tarjeta) + tarjeta.vy * .12f
         when {
-            abs(px) > PUNTO && abs(px) > abs(py) && px * tarjeta.x > 0 ->
+            abs(px) > PUNTO && abs(px) > abs(py) && px * tarjeta.x > 0 && !(tarjeta.guardada && px > 0) ->
                 decide(tarjeta, if (px > 0) Decision.Guardar else Decision.Eliminar)
             !tarjeta.deFila && py < -PUNTO && subida(tarjeta) > 0 -> decide(tarjeta, Decision.Despues)
             tarjeta.deFila && py > PUNTO && subida(tarjeta) < 0 -> cierraDetalle()
             else -> cancela()
         }
+    }
+
+    /** Una Guardada apenas pasa a la derecha de su lugar, o de donde se atrapó: así no brinca si venía de regreso. */
+    private fun resiste(x: Float, tomadaEn: Float): Float {
+        val tope = max(0f, tomadaEn)
+        return if (x > tope) tope + (x - tope) * SE_RESISTE else x
     }
 
     fun cancela() {
@@ -737,6 +810,11 @@ class EstadoInicio(
     fun tocaGlobo(x: Float, y: Float) {
         if (!quieto && pantalla == Pantalla.Mesa) llavero.tocaGlobo(x, y)
     }
+
+    /** Los listones se ven y se pueden mecer. */
+    val conListones get() = pantalla == Pantalla.Guardado && filtro == null && detalle == null && !quieto
+
+    fun mece(desde: Float, hasta: Float) = fondo.mece(desde, hasta)
 
     // --- El tiempo ---
 
@@ -805,7 +883,7 @@ class EstadoInicio(
     }
 
     private fun avanceDelDedo(tarjeta: TarjetaViva, decision: Decision) = when (decision) {
-        Decision.Guardar -> tarjeta.x / PUNTO
+        Decision.Guardar -> if (tarjeta.guardada) 0f else tarjeta.x / PUNTO
         Decision.Eliminar -> -tarjeta.x / PUNTO
         Decision.Despues -> if (!tarjeta.deFila && abs(tarjeta.x) < 50) subida(tarjeta) / PUNTO else 0f
     }.coerceIn(0f, 1f)

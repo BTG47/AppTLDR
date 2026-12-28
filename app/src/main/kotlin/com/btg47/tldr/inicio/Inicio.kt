@@ -57,6 +57,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import kotlin.math.abs
 
 @Composable
 fun Inicio(
@@ -74,12 +75,14 @@ fun Inicio(
     // Al rearmar, lo leído puede ser igual a lo que había al abrir
     var armada by remember { mutableIntStateOf(0) }
     val filtros = rememberSaveable { mutableStateOf(Filtros()) }
+    val filtrosDeGuardado = rememberSaveable { mutableStateOf(Filtros()) }
     val estado = remember(inicial, armada) {
         EstadoInicio(
             inicial, Fondo(), quieto, almacen, vistas,
             enLista = preferencias?.getBoolean(EN_LISTA, false) == true,
             recuerda = { preferencias?.edit { putBoolean(EN_LISTA, it) } },
-            filtros = filtros,
+            filtrosDeLista = filtros,
+            filtrosDeGuardado = filtrosDeGuardado,
         ) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
     LaunchedEffect(estado, quieto) { estado.quieto = quieto }
@@ -111,7 +114,7 @@ fun Inicio(
             if (estado.detalle != null) estado.cierraDetalle() else estado.regresa(Fondo.INICIO_X, Fondo.INICIO_Y)
         }
 
-        Box(Modifier.fillMaxSize().anotaToques(estado, toque, medidas)) {
+        Box(Modifier.fillMaxSize().anotaToques(estado, toque, medidas).meceListones(estado, medidas)) {
             Escenario(estado, medidas)
             LetraContenida {
                 val vacia = vacia(estado.revision, aviso, buscando = sincronizador?.vueltas == 0)
@@ -119,8 +122,8 @@ fun Inicio(
                 Lista(estado, medidas, vacia, toque, quieto)
                 Fin(estado, medidas, aviso, hoy)
                 PilaEnEspera(estado, medidas, toque, quieto)
-                val enTarjeta = estado.abierto != null || estado.detalle != null
-                if (aviso != null && !enTarjeta) CintaDeAviso(aviso, medidas, alConectar)
+                val sinAviso = estado.abierto != null || estado.detalle != null || estado.pantalla == Pantalla.Guardado
+                if (aviso != null && !sinAviso) CintaDeAviso(aviso, medidas, alConectar)
             }
             estado.relevo?.let { NombreQueCruza(it.mundo, estado.revision.mazo(it).size, estado, medidas) }
             Tablero(estado, medidas)
@@ -204,6 +207,37 @@ private fun Modifier.anotaToques(estado: EstadoInicio, toque: Toque, medidas: Me
         toque.y = abajo.position.y / unidad
         // El toque que salta el relevo no hace nada más, salvo en la navegación
         if (estado.saltaRelevo() && abajo.position.y / density < medidas.linea.value) abajo.consume()
+    }
+}
+
+/** Dónde se tocan los listones de Guardado, en las medidas del fondo. */
+private val ZonaDeListones = 610f..730f
+
+/**
+ * A los lados, el dedo mece los listones; arriba y abajo, el gesto es de la lista. Va antes que las filas porque
+ * ahí ya casi no se ven, y jugar con los listones no debe eliminar una.
+ */
+private fun Modifier.meceListones(estado: EstadoInicio, medidas: Medidas) = pointerInput(estado, medidas) {
+    val unidad = medidas.escala * density
+    awaitEachGesture {
+        val inicio = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (!estado.conListones || inicio.position.y / unidad - medidas.bajaFondo !in ZonaDeListones) return@awaitEachGesture
+        var x = inicio.position.x
+        var mece = false
+        while (true) {
+            val cambio = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == inicio.id }
+            if (cambio == null || !cambio.pressed) return@awaitEachGesture
+            val recorrido = cambio.position - inicio.position
+            // Se decide antes de que una fila lo tome como suyo
+            if (!mece && recorrido.getDistance() > viewConfiguration.touchSlop / 2) {
+                if (abs(recorrido.y) > abs(recorrido.x)) return@awaitEachGesture
+                mece = true
+            }
+            if (!mece) continue
+            cambio.consume()
+            estado.mece(x / unidad, cambio.position.x / unidad)
+            x = cambio.position.x
+        }
     }
 }
 

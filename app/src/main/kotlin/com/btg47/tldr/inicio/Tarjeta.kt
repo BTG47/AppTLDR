@@ -120,7 +120,7 @@ internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, medidas: Medida
             val contexto = LocalContext.current
             LetraContenida {
                 Acciones(
-                    tarjeta.noticia, mundo, alFrente,
+                    tarjeta.noticia, mundo, alFrente, conGuardar = !tarjeta.guardada,
                     abre = { if (estado.seVe(tarjeta)) contexto.abreArticulo(estado.vista(tarjeta.noticia).url) },
                     decide = { estado.decide(tarjeta, it) },
                 )
@@ -266,7 +266,7 @@ private fun LeerMas(texto: String, mundo: Mundo, alTocar: () -> Unit) {
 }
 
 @Composable
-private fun Acciones(noticia: Noticia, mundo: Mundo, activas: Boolean, abre: () -> Unit, decide: (Decision) -> Unit) {
+private fun Acciones(noticia: Noticia, mundo: Mundo, activas: Boolean, conGuardar: Boolean, abre: () -> Unit, decide: (Decision) -> Unit) {
     Row(
         Modifier.padding(start = 12.dp, end = 12.dp, bottom = 22.dp).height(48.dp),
         Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
@@ -280,7 +280,7 @@ private fun Acciones(noticia: Noticia, mundo: Mundo, activas: Boolean, abre: () 
             Spacer(Modifier.width(6.dp))
             Icono(Iconos.Abrir, mundo.sobreAcento, 18.dp)
         }
-        Accion("Guardar →", "Guardar ${noticia.titulo}", Iconos.Guardar, activas) { decide(Decision.Guardar) }
+        if (conGuardar) Accion("Guardar →", "Guardar ${noticia.titulo}", Iconos.Guardar, activas) { decide(Decision.Guardar) }
     }
 }
 

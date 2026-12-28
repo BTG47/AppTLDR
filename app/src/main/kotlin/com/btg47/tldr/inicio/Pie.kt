@@ -54,7 +54,8 @@ internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
     ) {
         when (estado.pantalla) {
             Pantalla.Mesa -> Cuantas(estado.revision.porVer, "por ver")
-            Pantalla.Lista -> Cuantas(estado.revision.lista(estado.filtro, estado.seccion).size, "por ver")
+            Pantalla.Lista -> Cuantas(estado.filtradas.size, "por ver")
+            Pantalla.Guardado -> estado.filtradas.size.let { Cuantas(it, if (it == 1) "guardada" else "guardadas") }
             Pantalla.Mazo -> Cuantas(abierto?.let { estado.revision.mazo(it).size } ?: 0, "por ver")
             Pantalla.EnEspera -> Cuantas(enEspera.size, "en espera")
             Pantalla.Fin -> Unit
@@ -71,7 +72,7 @@ internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
         val x = if (conPlaca) (-46).dp else 0.dp
         key(it) { Deshacer(it, estado, Modifier.offset(x, medidas.linea).fillMaxWidth().wrapContentWidth()) }
     }
-    Navegacion(medidas, resaltaInicio = estado.pantalla != Pantalla.Lista) { estado.regresa(toque.x, toque.y) }
+    Navegacion(medidas, estado.pantalla, { estado.regresa(toque.x, toque.y) }, { estado.abreGuardado(toque.x, toque.y) })
 }
 
 private const val DURA_DESHACER = 5000
@@ -92,7 +93,7 @@ private fun Deshacer(accion: PorDeshacer, estado: EstadoInicio, modifier: Modifi
         delay(DURA_DESHACER.toLong())
         estado.vence(accion)
     }
-    val deLista = if (estado.pantalla == Pantalla.Lista) estado.mundoDeLista else MundoMesa
+    val deLista = if (estado.conFiltros) estado.mundoDeLista else MundoMesa
     val color = ((estado.abierto ?: estado.detalle?.noticia?.newsletter)?.mundo ?: deLista).textoAcento
     Row(
         modifier.boton("Deshacer ${accion.decision.name.lowercase()}", estado::deshace).height(48.dp)
@@ -148,25 +149,24 @@ internal fun BoxScope.Discreto(texto: String, icono: ImageVector, alTocar: () ->
 }
 
 @Composable
-internal fun Navegacion(medidas: Medidas, resaltaInicio: Boolean, alInicio: () -> Unit) {
+internal fun Navegacion(medidas: Medidas, pantalla: Pantalla, alInicio: () -> Unit, alGuardado: () -> Unit) {
     Row(
         Modifier.offset(y = medidas.alto - medidas.abajo - 88.dp).fillMaxWidth().height(64.dp).padding(horizontal = 24.dp),
         Arrangement.SpaceAround, Alignment.CenterVertically,
     ) {
-        val color = if (resaltaInicio) Color.White else Colores.Navegacion
-        Destino("Inicio", Iconos.Inicio, color, if (resaltaInicio) FontWeight.Black else FontWeight.Bold, Modifier.boton(null, alInicio))
-        // Su pantalla llega en #14
-        Destino("Guardado", Iconos.Guardar, Colores.Navegacion, FontWeight.Bold, Modifier)
+        Destino("Inicio", Iconos.Inicio, pantalla != Pantalla.Lista && pantalla != Pantalla.Guardado, alInicio)
+        Destino("Guardado", Iconos.Guardar, pantalla == Pantalla.Guardado, alGuardado)
     }
 }
 
 @Composable
-private fun Destino(nombre: String, icono: ImageVector, color: Color, peso: FontWeight, modifier: Modifier) {
+private fun Destino(nombre: String, icono: ImageVector, resalta: Boolean, alTocar: () -> Unit) {
+    val color = if (resalta) Color.White else Colores.Navegacion
     Row(
-        modifier.height(48.dp).padding(horizontal = 18.dp),
+        Modifier.boton(null, alTocar).height(48.dp).padding(horizontal = 18.dp),
         Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
     ) {
         Icono(icono, color, 20.dp)
-        BasicText(nombre, style = titular(17.sp, peso = peso).copy(color = color), maxLines = 1)
+        BasicText(nombre, style = titular(17.sp, peso = if (resalta) FontWeight.Black else FontWeight.Bold).copy(color = color), maxLines = 1)
     }
 }

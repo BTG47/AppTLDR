@@ -233,4 +233,79 @@ class AlmacenTest {
         assertEquals(listOf(dev), lee().newsletters)
         assertEquals(listOf("1", "2"), lee().titulos())
     }
+
+    private fun Revision.guardadas() = guardadas.map { it.titulo }
+
+    @Test
+    fun `las Guardadas se conservan sin caducar, la más reciente primero`() {
+        val (uno, dos, tres) = llena()
+        almacen.decide(dos, Decision.Guardar)
+        espera()
+        almacen.decide(uno, Decision.Guardar)
+        almacen.decide(tres, Decision.Eliminar)
+        assertEquals(listOf("1", "2"), reabre().guardadas())
+        val enUnAno = hoy.plusYears(1)
+        almacen.borraCaducadas(enUnAno)
+        assertEquals(listOf("1", "2"), lee(enUnAno).guardadas())
+    }
+
+    @Test
+    fun `deshacer una Guardada que se eliminó la regresa a su lugar`() {
+        val (uno, dos, tres) = llena()
+        for (noticia in listOf(uno, dos, tres)) {
+            almacen.decide(noticia, Decision.Guardar)
+            espera()
+        }
+        almacen.decide(dos, Decision.Eliminar)
+        assertEquals(listOf("3", "1"), lee().guardadas())
+        almacen.deshace(dos)
+        assertEquals(listOf("3", "2", "1"), reabre().guardadas())
+    }
+
+    @Test
+    fun `deshacer Guardar la regresa a su mazo, y eliminarla después no la vuelve Guardada`() {
+        val uno = llena().first()
+        almacen.decide(uno, Decision.Guardar)
+        almacen.deshace(uno)
+        assertEquals(emptyList<String>(), lee().guardadas())
+        almacen.decide(uno, Decision.Eliminar)
+        almacen.deshace(uno)
+        assertEquals(emptyList<String>(), lee().guardadas())
+        assertEquals(listOf("1", "2", "3"), lee().titulos())
+    }
+
+    /** Lo guardado se ordena por milisegundo. */
+    private fun espera() {
+        lee()
+        Thread.sleep(2)
+    }
+
+    /** Una base de la versión 3, con lo que se decidió en 1970. */
+    private fun versionAnterior() {
+        app.openOrCreateDatabase("prueba.db", 0, null).use { db ->
+            db.execSQL("CREATE TABLE `noticia` (`posicion` INTEGER NOT NULL, `fecha` TEXT NOT NULL, `patrocinio` INTEGER NOT NULL, `emoji` TEXT NOT NULL, `correo` TEXT NOT NULL, `estado` TEXT NOT NULL, `cambio` INTEGER, `completa` INTEGER NOT NULL, `id` INTEGER NOT NULL, `seccion` TEXT NOT NULL, `etiqueta` TEXT NOT NULL, `titulo` TEXT NOT NULL, `resumen` TEXT NOT NULL, `url` TEXT NOT NULL, `imagen` TEXT, `newsletter_id` TEXT NOT NULL, `newsletter_nombre` TEXT NOT NULL, PRIMARY KEY(`id`))")
+            db.execSQL("CREATE TABLE `newsletter` (`posicion` INTEGER NOT NULL, `id` TEXT NOT NULL, `nombre` TEXT NOT NULL, PRIMARY KEY(`id`))")
+            db.execSQL("CREATE TABLE `correo` (`id` TEXT NOT NULL, PRIMARY KEY(`id`))")
+            for ((id, estado, cambio) in listOf(Triple(1, "Guardada", 200), Triple(2, "Guardada", 300), Triple(3, "Eliminada", 400), Triple(4, "Guardada", 100))) {
+                db.execSQL("INSERT INTO noticia VALUES ($id, '2020-01-02', 0, '⚡', 'a', '$estado', $cambio, 1, $id, 'Quick Links', '2 min', '$id', 'Resumen', 'https://example.com', NULL, 'dev', 'Dev')")
+            }
+            db.execSQL("INSERT INTO newsletter VALUES (1, 'dev', 'Dev')")
+            db.version = 3
+        }
+    }
+
+    @Test
+    fun `lo guardado con la versión anterior sigue en Guardado, en orden`() {
+        versionAnterior()
+        assertEquals(listOf("2", "1", "4"), lee().guardadas())
+    }
+
+    @Test
+    fun `eliminar una Guardada de otro día no da este por terminado`() {
+        versionAnterior()
+        almacen.decide(lee().guardadas.first(), Decision.Eliminar)
+        val leida = lee(LocalDate.now())
+        assertEquals(listOf("1", "4"), leida.guardadas())
+        assertFalse(leida.terminada)
+    }
 }

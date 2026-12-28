@@ -4,6 +4,7 @@
 #   herramientas/telefono.sh deshacer           lo mismo, solo de Deshacer
 #   herramientas/telefono.sh espera             lo mismo, solo de la pila de En espera
 #   herramientas/telefono.sh lista              lo mismo, solo de la Lista
+#   herramientas/telefono.sh guardado           lo mismo, solo de Guardado
 #   herramientas/telefono.sh capturas [neutro]  hoja en build/capturas/; "neutro" cambia InfoSec por un newsletter nuevo
 #   herramientas/telefono.sh muchos             abre la app con ocho newsletters, para girar el globo
 # Con varios dispositivos, elige con ANDROID_SERIAL. Las coordenadas son del S24+ (1080x2340).
@@ -91,6 +92,17 @@ lista() {
   fase "decidir una fila x2" "for i in 1 2; do input swipe 400 520 900 520 180; sleep .9; done"
 }
 
+guardado() {
+  abre
+  local boton="input tap 745 2070" cerrar="input keyevent 4"
+  fase "abrir Guardado y volver x3" "for i in 1 2 3; do $boton; sleep 1.2; $cerrar; sleep 1; done"
+  adb shell "$boton; sleep 1.5"
+  fase "Guardado quieto" "sleep 3"
+  fase "mecer los listones x4" "for i in 1 2 3 4; do input swipe 300 1850 1000 1850 400; input swipe 1000 1850 300 1850 400; done"
+  fase "abrir una y cerrar x3" "for i in 1 2 3; do input tap 700 520; sleep 1; $cerrar; sleep .8; done"
+  fase "eliminar una x2" "for i in 1 2; do input swipe 800 520 300 520 180; sleep .9; done"
+}
+
 foto() { adb exec-out screencap -p > "$salida/$1.png"; }
 
 capturas() {
@@ -111,11 +123,12 @@ capturas() {
 }
 
 case "${1:-}" in
-  mide) mide; deshacer; espera; lista ;;
+  mide) mide; deshacer; espera; lista; guardado ;;
   lista) lista ;;
+  guardado) guardado ;;
   espera) espera ;;
   deshacer) deshacer ;;
   capturas) capturas "${2:-}" ;;
   muchos) abre --ez muchos true ;;
-  *) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  *) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
