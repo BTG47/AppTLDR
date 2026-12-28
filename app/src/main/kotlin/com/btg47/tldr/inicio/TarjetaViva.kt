@@ -1,5 +1,6 @@
 package com.btg47.tldr.inicio
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,9 +23,10 @@ val Decision.salida
 /**
  * Una tarjeta en pantalla: su posición respecto al reposo, en dp, y su velocidad.
  * [turno] la distingue de otra de la misma noticia, porque Después la repite mientras la anterior sale.
- * [dias]: los que le quedan si está En espera; entonces no pertenece a un mazo ni se manda a Después.
+ * [deFila]: se abrió desde la pila o la Lista; entonces no pertenece a un mazo ni se manda a Después.
+ * [dias]: los que le quedan si está En espera.
  */
-class TarjetaViva(val noticia: Noticia, val turno: Int, val dias: Int? = null) {
+class TarjetaViva(val noticia: Noticia, val turno: Int, val deFila: Boolean = false, val dias: Int? = null) {
     var x = 0f
     var y = 0f
     var vx = 0f
@@ -36,6 +38,12 @@ class TarjetaViva(val noticia: Noticia, val turno: Int, val dias: Int? = null) {
 
     /** El resumen no cabe completo: solo entonces se puede expandir. */
     var seCorta by mutableStateOf(false)
+
+    /** Las de la Lista se expanden solas en cuanto se sabe que [seCorta]. */
+    var seExpande = false
+
+    /** Cuánto se ha recorrido el texto expandido. */
+    val desliza = ScrollState(0)
 
     /** Segundos desde que se abrió su mazo; el contenido entra escalonado. */
     var entrada = 9f

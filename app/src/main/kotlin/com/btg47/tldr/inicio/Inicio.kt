@@ -1,5 +1,6 @@
 package com.btg47.tldr.inicio
 
+import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -35,6 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -61,6 +63,8 @@ fun Inicio(
     almacen: Almacen? = null,
     sincronizador: Sincronizador? = null,
     vistas: Map<Int, Vista> = emptyMap(),
+    /** Recuerda si la última vista fue la Lista. */
+    preferencias: SharedPreferences? = null,
     alConectar: () -> Unit = {},
 ) {
     var inicial by remember(alAbrir) { mutableStateOf(alAbrir) }
@@ -69,7 +73,11 @@ fun Inicio(
     // Al rearmar, lo leído puede ser igual a lo que había al abrir
     var armada by remember { mutableIntStateOf(0) }
     val estado = remember(inicial, armada) {
-        EstadoInicio(inicial, Fondo(), quieto, almacen, vistas) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
+        EstadoInicio(
+            inicial, Fondo(), quieto, almacen, vistas,
+            enLista = preferencias?.getBoolean(EN_LISTA, false) == true,
+            recuerda = { preferencias?.edit { putBoolean(EN_LISTA, it) } },
+        ) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
     LaunchedEffect(estado, quieto) { estado.quieto = quieto }
     if (!quieto) Reloj(estado)
@@ -79,9 +87,9 @@ fun Inicio(
             armada++
         }
     }
-    // La pila solo cede su cinta para volver a conectar; los demás avisos se resuelven desde la mesa
+    // La pila y la Lista solo ceden su cinta para volver a conectar; los demás avisos se resuelven donde se puede jalar
     val hoy = remember(estado) { sincronizador?.hoy?.invoke() ?: LocalDate.now() }
-    val aviso = sincronizador?.aviso?.takeIf { estado.pantalla != Pantalla.EnEspera || it.conecta || it == Aviso.Conectando }
+    val aviso = sincronizador?.aviso?.takeIf { estado.seJala || it.conecta || it == Aviso.Conectando }
     SideEffect {
         estado.avisa(aviso?.texto)
         estado.alJalar = { sincronizador?.actualiza(aMano = true) }
@@ -96,14 +104,16 @@ fun Inicio(
             Medidas(maxWidth, maxHeight, barraArriba, barraAbajo, densidad.fontScale).also(estado::acomoda)
         }
         val toque = remember { Toque() }
-        BackHandler(enabled = !estado.seJala) {
+        BackHandler(enabled = !estado.enInicio) {
             if (estado.detalle != null) estado.cierraDetalle() else estado.regresa(Fondo.INICIO_X, Fondo.INICIO_Y)
         }
 
         Box(Modifier.fillMaxSize().anotaToques(estado, toque, medidas)) {
             Escenario(estado, medidas)
             LetraContenida {
-                Mesa(estado, medidas, aviso, buscando = sincronizador?.vueltas == 0)
+                val vacia = vacia(estado.revision, aviso, buscando = sincronizador?.vueltas == 0)
+                Mesa(estado, medidas, vacia, toque)
+                Lista(estado, medidas, vacia, toque, quieto)
                 Fin(estado, medidas, aviso, hoy)
                 PilaEnEspera(estado, medidas, toque, quieto)
                 val enTarjeta = estado.abierto != null || estado.detalle != null
@@ -118,6 +128,8 @@ fun Inicio(
         }
     }
 }
+
+private const val EN_LISTA = "enLista"
 
 /** Con la hora a la vista también sirve si cambia la zona horaria. */
 private const val REVISA_EL_DIA_MS = 5_000L
@@ -242,7 +254,7 @@ private fun Ensayo(estado: EstadoInicio, medidas: Medidas) {
     if (muestra != null) Tarjeta(muestra, estado, medidas, ENSAYO)
 }
 
-/** Las tarjetas del mazo abierto, o la de la pila, y las que van saliendo, de atrás hacia adelante. */
+/** Las tarjetas del mazo abierto, o la de una fila, y las que van saliendo, de atrás hacia adelante. */
 @Composable
 private fun Tablero(estado: EstadoInicio, medidas: Medidas) {
     val frente = estado.mano.firstOrNull()

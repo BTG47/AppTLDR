@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
     val abierto = estado.abierto
     val enEspera = estado.revision.enEspera
-    val conPlaca = estado.pantalla == Pantalla.Mesa && enEspera.isNotEmpty()
+    val conPlaca = estado.seJala && enEspera.isNotEmpty()
     Box(
         Modifier.offset(y = medidas.linea).fillMaxWidth().height(48.dp).graphicsLayer {
             estado.cuadro
@@ -54,6 +54,7 @@ internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
     ) {
         when (estado.pantalla) {
             Pantalla.Mesa -> Cuantas(estado.revision.porVer, "por ver")
+            Pantalla.Lista -> Cuantas(estado.revision.lista(estado.filtro, estado.seccion).size, "por ver")
             Pantalla.Mazo -> Cuantas(abierto?.let { estado.revision.mazo(it).size } ?: 0, "por ver")
             Pantalla.EnEspera -> Cuantas(enEspera.size, "en espera")
             Pantalla.Fin -> Unit
@@ -66,11 +67,11 @@ internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
     }
     // Fuera de la línea porque también se puede deshacer mientras corre el relevo
     estado.porDeshacer?.let {
-        // En la mesa cede lugar a la placa de En espera
+        // Cede lugar a la placa de En espera
         val x = if (conPlaca) (-46).dp else 0.dp
         key(it) { Deshacer(it, estado, Modifier.offset(x, medidas.linea).fillMaxWidth().wrapContentWidth()) }
     }
-    Navegacion(medidas) { estado.regresa(toque.x, toque.y) }
+    Navegacion(medidas, enInicio = estado.pantalla != Pantalla.Lista) { estado.regresa(toque.x, toque.y) }
 }
 
 private const val DURA_DESHACER = 5000
@@ -91,7 +92,8 @@ private fun Deshacer(accion: PorDeshacer, estado: EstadoInicio, modifier: Modifi
         delay(DURA_DESHACER.toLong())
         estado.vence(accion)
     }
-    val color = ((estado.abierto ?: estado.detalle?.noticia?.newsletter)?.mundo ?: MundoMesa).textoAcento
+    val deLista = if (estado.pantalla == Pantalla.Lista) estado.mundoDeLista else MundoMesa
+    val color = ((estado.abierto ?: estado.detalle?.noticia?.newsletter)?.mundo ?: deLista).textoAcento
     Row(
         modifier.boton("Deshacer ${accion.decision.name.lowercase()}", estado::deshace).height(48.dp)
             .graphicsLayer {
@@ -146,12 +148,13 @@ internal fun BoxScope.Discreto(texto: String, icono: ImageVector, alTocar: () ->
 }
 
 @Composable
-internal fun Navegacion(medidas: Medidas, alInicio: () -> Unit) {
+internal fun Navegacion(medidas: Medidas, enInicio: Boolean, alInicio: () -> Unit) {
     Row(
         Modifier.offset(y = medidas.alto - medidas.abajo - 88.dp).fillMaxWidth().height(64.dp).padding(horizontal = 24.dp),
         Arrangement.SpaceAround, Alignment.CenterVertically,
     ) {
-        Destino("Inicio", Iconos.Inicio, Color.White, FontWeight.Black, Modifier.boton(null, alInicio))
+        val color = if (enInicio) Color.White else Colores.Navegacion
+        Destino("Inicio", Iconos.Inicio, color, if (enInicio) FontWeight.Black else FontWeight.Bold, Modifier.boton(null, alInicio))
         // Su pantalla llega en #14
         Destino("Guardado", Iconos.Guardar, Colores.Navegacion, FontWeight.Bold, Modifier)
     }

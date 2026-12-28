@@ -131,7 +131,8 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 - **Curva:** las filas se corren hasta unos 16 dp siguiendo el horizonte y se desvanecen al llegar a él.
 - **Fila tocada:** franja blanca con texto negro y eco del acento.
 - **Deslizar:** las cuñas del mazo en pequeño. En Guardado solo hacia la izquierda.
-- **Abrir:** la fila se vuelve tarjeta y el mundo de su newsletter se abre en círculo desde el toque. Se cierra con “Cerrar” o deslizando hacia abajo.
+- **Abrir:** la fila se vuelve tarjeta y el mundo de su newsletter se abre en círculo desde el toque. Se cierra con “Cerrar” o deslizando hacia abajo; expandida, desde el principio del texto.
+- **Lista sin filas:** título a 72 sp y explicación. Con un newsletter acabado, “Terminaste AI”, cuántas quedan en los otros y la luna; sin ninguna Nueva, lo que dice la mesa, y la placa de En espera si hay.
 
 ## En espera
 
@@ -150,9 +151,9 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 ## Casos especiales
 
 - **Patrocinio:** etiqueta blanca inclinada con texto negro, antes de la sección, en tarjetas y filas. Sin imagen, su bloque va en gris (#2A2C34 con #5E616E) y no en el acento.
-- **Outlook desconectado:** la cinta de la mesa, En espera y “Terminaste por hoy” crece a 46 dp y dice “Outlook se desconectó /// Volver a conectar”. Al tocarla reconecta. Config ofrece lo mismo; dentro de un mazo la cinta no cambia.
+- **Outlook desconectado:** la cinta de la mesa, la Lista, En espera y “Terminaste por hoy” crece a 46 dp y dice “Outlook se desconectó /// Volver a conectar”. Al tocarla reconecta. Config ofrece lo mismo; dentro de un mazo la cinta no cambia.
 - **La cinta de la mesa avisa:** con la misma forma de 46 dp, blanca y con texto negro de 28 sp, dice “Conectar Outlook” la primera vez, “Conectando con Outlook…”, “Actualizando…” al jalar, “Sin internet /// Jala para reintentar”, “No se pudo revisar tu correo /// Jala para reintentar”, “No se pudo leer un correo de TLDR /// Sigue en tu bandeja”, “No se pudo conectar Outlook /// Toca para reintentar” o “Sin internet para conectar Outlook /// Toca para reintentar”. Se toca solo cuando pide conectar. Al abrir la app se actualiza sin avisar.
-- **Jalar para actualizar:** hacia abajo desde cualquier lugar de la mesa que no sea una etiqueta ni la cinta cuando pide conectar. La cinta y el encabezado bajan con el dedo, hasta 46 dp y con resistencia (35 %). Vibra al pasar 110 dp y actualiza al soltar; si no, regresa con resorte.
+- **Jalar para actualizar:** hacia abajo desde cualquier lugar de la mesa que no sea una etiqueta ni la cinta cuando pide conectar, y desde la Lista si no hay Nuevas. La cinta y el encabezado bajan con el dedo, hasta 46 dp y con resistencia (35 %). Vibra al pasar 110 dp y actualiza al soltar; si no, regresa con resorte.
 - **Mesa sin newsletters:** el encabezado dice “Buscando noticias…”, “Hoy no han llegado noticias” o, si algo falta o falló, “Aún no hay noticias”. Debajo, a 15.5 sp, qué hacer. El título se encoge si no cabe.
 - **Mesa sin nada por ver:** con noticias En espera, el encabezado dice “No hay noticias por ver”; si hoy no llegó nada, lo mismo que la mesa sin newsletters.
 - **Más de tres newsletters:** en la mesa caben cinco etiquetas; desde la sexta se gira el globo y la siguiente asoma. Los newsletters nuevos usan el tema neutro.

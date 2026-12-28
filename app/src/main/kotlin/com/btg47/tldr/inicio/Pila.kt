@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.btg47.tldr.fondo.tramo
 import com.btg47.tldr.revision.EnEspera
+import com.btg47.tldr.revision.Noticia
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -15,8 +16,10 @@ internal const val PUNTO_FILA = 90f
 /** Lo que tarda la pila en hacerse atrás al abrir una de sus noticias, en segundos. */
 private const val HACIA_ATRAS = .3f
 
-/** Una noticia de la pila: cuánto se ha corrido a los lados, en dp, y su velocidad. */
-class FilaViva(val espera: EnEspera) {
+/** Una noticia en una fila: cuánto se ha corrido a los lados, en dp, y su velocidad. [espera]: si es de la pila de En espera. */
+class FilaViva(val noticia: Noticia, val espera: EnEspera? = null) {
+    constructor(espera: EnEspera) : this(espera.noticia, espera)
+
     var x = 0f
     var vx = 0f
     var tomada = false
@@ -55,7 +58,7 @@ class FilaViva(val espera: EnEspera) {
     }
 }
 
-/** Las noticias En espera en pantalla. Las que se deciden siguen aquí hasta que terminan de salir. */
+/** Las filas en pantalla, de la pila de En espera o de la Lista. Las que se deciden siguen aquí hasta que terminan de salir. */
 class Pila {
     val filas = mutableStateListOf<FilaViva>()
 
@@ -71,38 +74,39 @@ class Pila {
     var regresada by mutableStateOf<FilaViva?>(null)
         private set
 
-    fun abre(enEspera: List<EnEspera>) {
+    fun abre(nuevas: List<FilaViva>) {
         filas.clear()
         tiempo = 0f
         atras = 0f
         regresada = null
-        acomoda(enEspera)
+        acomoda(nuevas)
     }
 
-    /** Deja las de [enEspera], en ese orden, sin perder el movimiento de las que ya estaban. */
-    fun acomoda(enEspera: List<EnEspera>) {
-        val estaban = filas.associateBy { it.espera.noticia.id }
-        val quedan = enEspera.map { estaban[it.noticia.id] ?: FilaViva(it) }.toMutableList()
+    /** Deja las de [nuevas], en ese orden, sin perder el movimiento de las que ya estaban. */
+    fun acomoda(nuevas: List<FilaViva>) {
+        val estaban = filas.associateBy { it.noticia.id }
+        val quedan = nuevas.map { estaban[it.noticia.id] ?: it }.toMutableList()
         filas.forEachIndexed { i, fila -> if (fila.saliendo && fila !in quedan) quedan.add(i.coerceAtMost(quedan.size), fila) }
         if (quedan == filas.toList()) return
         filas.clear()
         filas += quedan
     }
 
-    /** [espera] volvió a la pila. Si ya había salido, llega desde [x]; si no, desde donde esté. */
-    fun regresa(espera: EnEspera, enEspera: List<EnEspera>, x: Float) {
-        filas.firstOrNull { it.espera == espera }?.vuelve()
-        val seguiaAhi = filas.any { it.espera == espera }
-        acomoda(enEspera)
-        val fila = filas.first { it.espera == espera }
+    /** [noticia] volvió a su lugar entre las [nuevas]. Si ya había salido, llega desde [x]; si no, desde donde esté. */
+    fun regresa(noticia: Noticia, nuevas: List<FilaViva>, x: Float) {
+        filas.firstOrNull { it.noticia == noticia }?.vuelve()
+        val seguiaAhi = filas.any { it.noticia == noticia }
+        acomoda(nuevas)
+        val fila = filas.first { it.noticia == noticia }
         if (!seguiaAhi) fila.x = x
         regresada = fila
     }
 
-    fun avanza(dt: Float, conDetalle: Boolean) {
+    /** Devuelve si alguna fila terminó de salir. */
+    fun avanza(dt: Float, conDetalle: Boolean): Boolean {
         tiempo += dt
         atras = tramo(atras + (if (conDetalle) dt else -dt) / HACIA_ATRAS, 0f, 1f)
-        filas.removeAll { it.avanza(dt) }
+        return filas.removeAll { it.avanza(dt) }
     }
 
     /** Sin animaciones, todo queda en su meta. */

@@ -38,7 +38,10 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             app.almacen.borraCaducadas(sincronizador.hoy())
             val revision = app.almacen.lee(sincronizador.hoy())
-            setContent { Inicio(revision, almacen = app.almacen, sincronizador = sincronizador, vistas = app.preparador.vistas, alConectar = { sincronizador.conecta(this@MainActivity) }) }
+            val preferencias = getSharedPreferences("inicio", MODE_PRIVATE)
+            setContent {
+                Inicio(revision, app.almacen, sincronizador, app.preparador.vistas, preferencias) { sincronizador.conecta(this@MainActivity) }
+            }
             repeatOnLifecycle(Lifecycle.State.STARTED) { sincronizador.actualiza() }
         }
     }

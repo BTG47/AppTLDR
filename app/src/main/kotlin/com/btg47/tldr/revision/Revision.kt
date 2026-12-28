@@ -19,6 +19,13 @@ data class Revision(
 
     fun mazo(newsletter: Newsletter): List<Noticia> = porRevisar.filter { it.newsletter == newsletter }
 
+    /** Las Nuevas de todos los mazos, en el orden de la mesa. [newsletter] y [seccion] las filtran. */
+    fun lista(newsletter: Newsletter? = null, seccion: String? = null): List<Noticia> =
+        (if (newsletter == null) newsletters.flatMap(::mazo) else mazo(newsletter)).filter { seccion == null || it.seccion == seccion }
+
+    /** Las secciones con Nuevas de [newsletter], en el orden del correo. */
+    fun secciones(newsletter: Newsletter): List<String> = mazo(newsletter).map { it.seccion }.filter { it.isNotEmpty() }.distinct()
+
     /** Una noticia que ya no está por revisar se ignora: un doble toque no decide dos veces. */
     fun decidir(noticia: Noticia, decision: Decision): Revision {
         if (noticia !in porRevisar) {
@@ -29,8 +36,11 @@ data class Revision(
         return if (decision == Decision.Despues) copy(porRevisar = resto + noticia) else copy(porRevisar = resto, seDecidio = true)
     }
 
-    /** Deshace Guardar o Eliminar: la noticia vuelve al frente de su mazo. */
-    fun deshacer(noticia: Noticia) = copy(porRevisar = listOf(noticia) + porRevisar)
+    /** Dónde está una Nueva, para que [deshacer] la regrese ahí. */
+    fun lugar(noticia: Noticia): Int = porRevisar.indexOf(noticia)
+
+    /** Deshace Guardar o Eliminar: la noticia vuelve al [lugar] que tenía. Las que hayan llegado mientras tanto van después. */
+    fun deshacer(noticia: Noticia, lugar: Int = 0) = copy(porRevisar = porRevisar.take(lugar) + noticia + porRevisar.drop(lugar))
 
     /** Lo mismo con una En espera, que vuelve a su lugar en la pila. */
     fun deshacer(espera: EnEspera) = copy(enEspera = (enEspera + espera).sortedWith(porCaducar))

@@ -96,7 +96,7 @@ class Fondo {
     ) {
         // Un mundo que todavía no asomaba ya no se abre
         if (inmediato) capas.clear() else capas.removeAll { it.avance < 0 }
-        if (capas.size == 1 && capas[0].mundo === mundo && capas[0].letrero == letrero) return
+        if (capas.size == 1 && capas[0].mundo === mundo && capas[0].letrero == letrero && capas[0].avisa == avisa) return
         capas += Capa(mundo, x, y, if (inmediato) 1f else -espera / ABRIR, letrero, avisa)
     }
 

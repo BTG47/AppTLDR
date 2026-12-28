@@ -114,4 +114,22 @@ class RevisionTest {
         val soloEspera = nada.copy(enEspera = listOf(EnEspera(noticia(1, ai), 6)))
         assertEquals(true, soloEspera.decidir(noticia(1, ai), Guardar).terminada)
     }
+
+    @Test
+    fun `la lista reúne los mazos en el orden de la mesa y se filtra por newsletter y sección`() {
+        fun con(id: Int, de: Newsletter, seccion: String) = noticia(id, de).copy(seccion = seccion)
+        val mezcladas = Revision(listOf(ai, dev), listOf(con(1, dev, "Links"), con(2, ai, "Links"), con(3, ai, "Análisis"), con(4, dev, "")))
+        assertEquals(listOf(2, 3, 1, 4), mezcladas.lista().map { it.id })
+        assertEquals(listOf(2, 3), mezcladas.lista(ai).map { it.id })
+        assertEquals(listOf(3), mezcladas.lista(ai, "Análisis").map { it.id })
+        assertEquals(listOf("Links", "Análisis"), mezcladas.secciones(ai))
+        assertEquals("el patrocinio principal va sin sección", listOf("Links"), mezcladas.secciones(dev))
+    }
+
+    @Test
+    fun `deshacer una de en medio la regresa a su lugar`() {
+        val tres = Revision(listOf(ai), listOf(noticia(1, ai), noticia(2, ai), noticia(3, ai)))
+        val lugar = tres.lugar(noticia(2, ai))
+        assertEquals(listOf(1, 2, 3), tres.decidir(noticia(2, ai), Guardar).deshacer(noticia(2, ai), lugar).lista().map { it.id })
+    }
 }

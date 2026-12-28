@@ -3,6 +3,7 @@
 #   herramientas/telefono.sh mide               cuadros por fase; en el emulador no dice nada de la fluidez real
 #   herramientas/telefono.sh deshacer           lo mismo, solo de Deshacer
 #   herramientas/telefono.sh espera             lo mismo, solo de la pila de En espera
+#   herramientas/telefono.sh lista              lo mismo, solo de la Lista
 #   herramientas/telefono.sh capturas [neutro]  hoja en build/capturas/; "neutro" cambia InfoSec por un newsletter nuevo
 #   herramientas/telefono.sh muchos             abre la app con ocho newsletters, para girar el globo
 # Con varios dispositivos, elige con ANDROID_SERIAL. Las coordenadas son del S24+ (1080x2340).
@@ -77,6 +78,19 @@ espera() {
   fase "decidir una fila x2" "for i in 1 2; do input swipe 400 520 900 520 180; sleep .9; done"
 }
 
+lista() {
+  abre
+  local boton="input tap 905 326" cerrar="input keyevent 4"
+  fase "abrir la Lista y volver x3" "for i in 1 2 3; do $boton; sleep 1.2; $cerrar; sleep 1; done"
+  adb shell "$boton; sleep 1.5"
+  fase "Lista quieta" "sleep 3"
+  fase "recorrer la Lista x4" "for i in 1 2 3 4; do input swipe 540 1500 540 700 200; sleep .5; input swipe 540 700 540 1500 200; sleep .5; done"
+  fase "cambiar de filtro x6" "for i in 1 2 3; do input tap 262 326; sleep .5; input tap 389 326; sleep .5; done"
+  adb shell "input tap 115 326; sleep .8"
+  fase "abrir una fila y cerrar x3" "for i in 1 2 3; do input tap 700 520; sleep 1; $cerrar; sleep .8; done"
+  fase "decidir una fila x2" "for i in 1 2; do input swipe 400 520 900 520 180; sleep .9; done"
+}
+
 foto() { adb exec-out screencap -p > "$salida/$1.png"; }
 
 capturas() {
@@ -97,10 +111,11 @@ capturas() {
 }
 
 case "${1:-}" in
-  mide) mide; deshacer; espera ;;
+  mide) mide; deshacer; espera; lista ;;
+  lista) lista ;;
   espera) espera ;;
   deshacer) deshacer ;;
   capturas) capturas "${2:-}" ;;
   muchos) abre --ez muchos true ;;
-  *) sed -n '2,8s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  *) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
