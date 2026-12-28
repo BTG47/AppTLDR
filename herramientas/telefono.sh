@@ -80,7 +80,7 @@ espera() {
 
 lista() {
   abre
-  local boton="input tap 905 326" cerrar="input keyevent 4"
+  local boton="input tap 838 326" cerrar="input keyevent 4"
   fase "abrir la Lista y volver x3" "for i in 1 2 3; do $boton; sleep 1.2; $cerrar; sleep 1; done"
   adb shell "$boton; sleep 1.5"
   fase "Lista quieta" "sleep 3"
