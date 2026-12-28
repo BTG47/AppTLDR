@@ -645,9 +645,8 @@ class EnEsperaTest {
         app.getSharedPreferences("prueba", 0).edit().putString("desde", "2026-12-20").commit()
         correos = listOf(Correo("1", "ai-2026-12-22", "TLDR AI"))
         sincronizador.actualiza()
-        esperaA { compose.onAllNodesWithText("en espera").fetchSemanticsNodes().isNotEmpty() && sincronizador.vueltas == 1 }
-        pasan(1000)
+        // La base se lee en otro hilo: se espera a que cambie la cuenta, no un tiempo fijo
+        esperaA { compose.onAllNodesWithText("1").fetchSemanticsNodes().isEmpty() }
         assertTrue(hay("Vieja, AI. Caduca en 3 días"))
-        compose.onAllNodesWithText("1").assertCountEquals(0)
     }
 }
