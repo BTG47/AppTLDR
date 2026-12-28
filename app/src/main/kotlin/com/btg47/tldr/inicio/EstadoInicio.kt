@@ -226,6 +226,10 @@ class EstadoInicio(
         fondo.guardadas = revision.guardadas.take(Fondo.LISTONES).map { it.newsletter.mundo.acento }
     }
 
+    /** Cuántas se han guardado: con cada una salta el ícono de Guardado. */
+    var saltos by mutableIntStateOf(0)
+        private set
+
     /** El link y la imagen de [noticia], que pueden llegar cuando su tarjeta ya se ve. */
     fun vista(noticia: Noticia) = vistas[noticia.id] ?: Vista(noticia.url, noticia.imagen)
 
@@ -658,6 +662,7 @@ class EstadoInicio(
         val lugar = revision.lugar(noticia)
         revision = revision.decidir(noticia, decision)
         almacen?.decide(noticia, decision)
+        if (decision == Decision.Guardar) saltos++
         porDeshacer = if (decision == Decision.Despues) null else PorDeshacer(noticia, decision, espera, lugar, pantalla)
         fondo.empuja(decision.salida.x)
     }

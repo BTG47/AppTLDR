@@ -115,7 +115,7 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 ## Movimiento
 
 - **Tarjeta:** sigue al dedo 1 a 1 y se puede atrapar a medio camino. Cuenta la inercia: se decide al proyectar más de 110 dp. Si no, regresa con resorte (rigidez 330, amortiguación 26).
-- **Al decidir:** la tarjeta sale con su velocidad, la siguiente ya es utilizable y una onda circular nace del lado por donde salió (0.6 s). La cinta acelera y los adornos se mecen en la misma dirección.
+- **Al decidir:** la tarjeta sale con su velocidad, la siguiente ya es utilizable y una onda circular nace del lado por donde salió (0.6 s). La cinta acelera y los adornos se mecen en la misma dirección. Al guardar, el ícono de Guardado salta: sube 7 dp y crece 25 %, con rebote (0.42 s).
 - **Abrir un mazo:** el globo rueda hasta su lugar de siempre y lleva la etiqueta, que se vuelve la tarjeta (0.82 s). Ver “Mesa”.
 - **Deshacer:** la tarjeta regresa por el lado por donde salió; si todavía va saliendo, desde donde esté. Desde otro mazo, su mundo se abre en círculo desde ese lado; desde la mesa, se abre su etiqueta.
 - **Relevo al acabar un mazo:** el mundo siguiente se abre en círculo, su nombre cruza en grande con lo que falta por ver y las cartas se reparten desde abajo. Dura 1.35 s y un toque lo salta.
