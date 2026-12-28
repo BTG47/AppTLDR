@@ -70,6 +70,7 @@ private fun neutro(nombre: String, atmosfera: Atmosfera, adorno: Color = Color(0
 )
 
 val MundoMesa = neutro("TLDR", Atmosfera.Meteoros)
+val MundoLista = neutro("Lista", Atmosfera.Arcos)
 val MundoEnEspera = neutro("En espera", Atmosfera.Caratula, adorno = Colores.Gris)
 
 /** Lo que dice la cinta al terminar por hoy, y un mazo terminado. */

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
@@ -100,12 +101,7 @@ internal fun PilaEnEspera(estado: EstadoInicio, medidas: Medidas, toque: Toque, 
     val pila = estado.pila
     val atras = estado.detalle != null
     val lista = rememberLazyListState()
-    LaunchedEffect(pila.regresada) {
-        // La que regresa hasta arriba quedaría fuera: la lista conserva a la vista las que ya estaban
-        val lugar = pila.filas.indexOf(pila.regresada ?: return@LaunchedEffect)
-        val seVe = lista.layoutInfo.visibleItemsInfo.any { it.index == lugar && it.offset >= 0 }
-        if (lugar >= 0 && !seVe) lista.scrollToItem(lugar)
-    }
+    LlevaALaQueRegresa(pila, lista)
     LazyColumn(
         Modifier
             .offset(y = 92.dp + medidas.arriba).fillMaxWidth().height(medidas.linea - 98.dp - medidas.arriba)
@@ -125,14 +121,23 @@ internal fun PilaEnEspera(estado: EstadoInicio, medidas: Medidas, toque: Toque, 
         verticalArrangement = Arrangement.spacedBy((-8).dp),
         userScrollEnabled = !atras,
     ) {
-        itemsIndexed(pila.filas, key = { _, fila -> fila.espera.noticia.id }) { i, fila ->
+        itemsIndexed(pila.filas, key = { _, fila -> fila.noticia.id }) { i, fila ->
             val seMueve = if (quieto) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
-            Box(Modifier.zIndex(-i.toFloat()).then(seMueve)) { Fila(fila, i, estado) { estado.abreDetalle(fila, toque.x, toque.y) } }
+            Box(Modifier.zIndex(-i.toFloat()).then(seMueve)) { FilaEnEspera(fila, i, estado) { estado.abreDetalle(fila, toque.x, toque.y) } }
         }
     }
 }
 
-private fun Modifier.desvaneceOrillas() = drawWithCache {
+/** Recorre la lista hasta la fila que se deshizo, si no se ve. */
+@Composable
+internal fun LlevaALaQueRegresa(pila: Pila, lista: LazyListState) = LaunchedEffect(pila.regresada) {
+    // La que regresa hasta arriba quedaría fuera: la lista conserva a la vista las que ya estaban
+    val lugar = pila.filas.indexOf(pila.regresada ?: return@LaunchedEffect)
+    val seVe = lista.layoutInfo.visibleItemsInfo.any { it.index == lugar && it.offset >= 0 }
+    if (lugar >= 0 && !seVe) lista.scrollToItem(lugar)
+}
+
+internal fun Modifier.desvaneceOrillas() = drawWithCache {
     val orillas = Brush.verticalGradient(
         0f to Color.Transparent, 12.dp.toPx() / size.height to Color.Black,
         1 - 96.dp.toPx() / size.height to Color.Black, 1f to Color.Transparent,
@@ -144,9 +149,26 @@ private fun Modifier.desvaneceOrillas() = drawWithCache {
 }
 
 @Composable
-private fun Fila(fila: FilaViva, lugar: Int, estado: EstadoInicio, alTocar: () -> Unit) {
-    val espera = fila.espera
-    val nivel = urgencia(espera.dias, espera.noticia.newsletter.mundo)
+private fun FilaEnEspera(fila: FilaViva, lugar: Int, estado: EstadoInicio, alTocar: () -> Unit) {
+    val espera = fila.espera ?: return
+    val nivel = urgencia(espera.dias, fila.noticia.newsletter.mundo)
+    val giro = if (lugar % 2 == 0) -1.1f else .9f
+    Fila(fila, lugar, estado, caducaEn(espera.dias), alTocar, Modifier.graphicsLayer { rotationZ = giro }.padding(horizontal = nivel.margen)) {
+        Carta(espera, nivel, it, Modifier.sigueAlDedo(fila, estado))
+    }
+}
+
+internal fun Modifier.sigueAlDedo(fila: FilaViva, estado: EstadoInicio) = graphicsLayer { estado.cuadro; translationX = fila.x * density }
+
+/**
+ * Lo que tienen en común las filas de En espera y de la Lista: entran escalonadas, se deslizan para decidir y se tocan
+ * para abrirse. [dato]: lo que el lector de pantalla dice después del título y el newsletter. [contenido] recibe si está presionada.
+ */
+@Composable
+internal fun Fila(
+    fila: FilaViva, lugar: Int, estado: EstadoInicio, dato: String, alTocar: () -> Unit, modifier: Modifier = Modifier,
+    contenido: @Composable BoxScope.(presionada: Boolean) -> Unit,
+) {
     val dedo = remember { MutableInteractionSource() }
     val presionada by dedo.collectIsPressedAsState()
     Box(
@@ -157,13 +179,12 @@ private fun Fila(fila: FilaViva, lugar: Int, estado: EstadoInicio, alTocar: () -
                 val p = Suave((estado.pila.tiempo - min(lugar, 8) * .035f) / .4f)
                 alpha = p
                 translationX = (1 - p) * 26 * density
-                rotationZ = if (lugar % 2 == 0) -1.1f else .9f
             }
-            .padding(horizontal = nivel.margen)
+            .then(modifier)
             .deslizaFila(fila, estado)
             .clickable(dedo, indication = null, enabled = !fila.saliendo, onClick = alTocar)
             .clearAndSetSemantics {
-                contentDescription = "${espera.noticia.titulo}, ${espera.noticia.newsletter.nombre}. ${caducaEn(espera.dias)}"
+                contentDescription = "${fila.noticia.titulo}, ${fila.noticia.newsletter.nombre}. $dato"
                 role = Role.Button
                 onClick { alTocar(); true }
                 customActions = listOf(Decision.Guardar, Decision.Eliminar).map {
@@ -176,7 +197,7 @@ private fun Fila(fila: FilaViva, lugar: Int, estado: EstadoInicio, alTocar: () -
             fila, estado, -1, Iconos.Eliminar, Color.White,
             Modifier.matchParentSize().background(Color.White, filoDeEliminar).background(Color.Black, caraDeEliminar),
         )
-        Carta(espera, nivel, presionada, Modifier.graphicsLayer { estado.cuadro; translationX = fila.x * density })
+        contenido(presionada)
     }
 }
 

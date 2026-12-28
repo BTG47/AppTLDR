@@ -68,6 +68,7 @@ import com.btg47.tldr.fondo.mezcla
 import com.btg47.tldr.fondo.tramo
 import com.btg47.tldr.fondo.vaiven
 import com.btg47.tldr.revision.EnEspera
+import com.btg47.tldr.revision.Revision
 import com.btg47.tldr.ui.Colores
 import com.btg47.tldr.ui.FormaPlaca
 import com.btg47.tldr.ui.Icono
@@ -80,17 +81,19 @@ import kotlin.math.roundToInt
 
 /** Lo que se toca de la mesa: el llavero, el globo y el encabezado. Las etiquetas las dibuja [Etiquetas], por encima. */
 @Composable
-internal fun Mesa(estado: EstadoInicio, medidas: Medidas, aviso: Aviso?, buscando: Boolean) {
+internal fun Mesa(estado: EstadoInicio, medidas: Medidas, vacia: Pair<String, String>, toque: Toque) {
     // Sigue compuesta aunque no se vea, para que regresar no cueste un cuadro
     Box(Modifier.fillMaxSize().then(if (estado.pantalla == Pantalla.Mesa) Modifier else Modifier.clearAndSetSemantics {})) {
         Box(Modifier.fillMaxSize().gestoDeLlavero(estado, medidas))
-        Encabezado(estado, medidas, vacia(aviso, buscando), Modifier.offset(20.dp, medidas.mesa).width(medidas.tarjetaAncho))
+        Encabezado(estado, medidas, vacia, toque, Modifier.offset(20.dp, medidas.mesa).width(medidas.tarjetaAncho))
         Accesos(estado, medidas)
     }
 }
 
-/** El título de la mesa cuando hoy no ha llegado nada, y la explicación si todavía no hay ningún newsletter. */
-private fun vacia(aviso: Aviso?, buscando: Boolean): Pair<String, String> = when (aviso) {
+/** El título de la mesa o de la Lista cuando no hay Nuevas, y su explicación, que la mesa solo muestra sin newsletters. */
+internal fun vacia(revision: Revision, aviso: Aviso?, buscando: Boolean): Pair<String, String> = if (revision.newsletters.isNotEmpty() && revision.llegaronHoy) {
+    "No hay noticias por ver" to ""
+} else when (aviso) {
     null if !buscando -> "Hoy no han llegado noticias" to "TLDR suele llegar entre semana, de 6:30 a 9:00. Jala hacia abajo para volver a buscar."
     null, Aviso.Actualizando -> "Buscando noticias…" to ""
     Aviso.Conectando -> "Aún no hay noticias" to "Termina de iniciar sesión en la página de Microsoft."
@@ -197,7 +200,7 @@ internal fun Etiquetas(estado: EstadoInicio, medidas: Medidas) {
 }
 
 @Composable
-private fun Encabezado(estado: EstadoInicio, medidas: Medidas, vacia: Pair<String, String>, modifier: Modifier) {
+private fun Encabezado(estado: EstadoInicio, medidas: Medidas, vacia: Pair<String, String>, toque: Toque, modifier: Modifier) {
     val sinNewsletters = estado.llavero.etiquetas.isEmpty()
     Column(
         modifier.graphicsLayer {
@@ -208,29 +211,25 @@ private fun Encabezado(estado: EstadoInicio, medidas: Medidas, vacia: Pair<Strin
         },
     ) {
         Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-            val titulo = when {
-                sinNewsletters -> vacia.first
-                estado.revision.porVer == 0 && !estado.revision.llegaronHoy -> vacia.first
-                estado.revision.porVer == 0 -> "No hay noticias por ver"
-                else -> "¿Por dónde empiezas?"
-            }
+            val titulo = if (estado.revision.porVer == 0) vacia.first else "¿Por dónde empiezas?"
             // Jalar no se puede con el lector de pantalla
             val actualiza = Modifier.semantics { customActions = listOf(CustomAccessibilityAction("Actualizar") { estado.alJalar(); true }) }
             BasicText(
                 titulo, Modifier.padding(start = 4.dp).weight(1f).then(actualiza), titular(27.sp), maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 27.sp),
             )
-            // Se ven como en el diseño, pero sus pantallas llegan en #13 y #15
-            IconoDeMesa(Iconos.Lista, "Ver como lista")
-            IconoDeMesa(Iconos.Config, "Config", Modifier.offset(x = 10.dp))
+            val enMesa = estado.pantalla == Pantalla.Mesa
+            IconoDeMesa(Iconos.Lista, Modifier.boton("Ver como lista", { estado.abreLista(toque.x, toque.y) }, activo = enMesa))
+            // Se ve como en el diseño, pero su pantalla llega en #15
+            IconoDeMesa(Iconos.Config, Modifier.offset(x = 10.dp).semantics { contentDescription = "Config" })
         }
         if (sinNewsletters) BasicText(vacia.second, Modifier.padding(horizontal = 4.dp), cuerpo(15.5.sp).copy(color = Colores.Secundario))
     }
 }
 
 @Composable
-private fun IconoDeMesa(icono: ImageVector, descripcion: String, modifier: Modifier = Modifier) {
-    Box(modifier.size(44.dp, 48.dp).semantics { contentDescription = descripcion }, Alignment.Center) {
+private fun IconoDeMesa(icono: ImageVector, modifier: Modifier) {
+    Box(modifier.size(44.dp, 48.dp), Alignment.Center) {
         Icono(icono, Colores.Icono, 22.dp)
     }
 }

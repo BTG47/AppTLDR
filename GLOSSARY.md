@@ -36,6 +36,10 @@ _Avoid_: Anuncio, publicidad
 La vista inicial, con un mazo por newsletter para elegir por cuál empezar.
 _Avoid_: Todo, menú, portada
 
+**Lista**:
+La otra vista inicial: las Nuevas de todos los newsletters en filas, en el orden de la mesa.
+_Avoid_: Feed, bandeja
+
 **Mazo**:
 Las noticias por revisar de un newsletter, en orden y presentadas de una en una.
 _Avoid_: Feed, bandeja, lista

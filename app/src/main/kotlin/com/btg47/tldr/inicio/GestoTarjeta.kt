@@ -48,8 +48,9 @@ fun Modifier.gestoDeTarjeta(estado: EstadoInicio) = pointerInput(estado) {
             }
             val recorrido = cambio.position - inicio.position
             if (!arrastra && recorrido.getDistance() > viewConfiguration.touchSlop) {
-                // Expandida, arriba y abajo son del texto
-                if (tarjeta.abierta && abs(recorrido.y) > abs(recorrido.x)) {
+                // Expandida, arriba y abajo son del texto; si se abrió desde una fila y el texto está arriba, bajar la cierra
+                val cierra = tarjeta.deFila && recorrido.y > 0 && tarjeta.desliza.value == 0
+                if (tarjeta.abierta && abs(recorrido.y) > abs(recorrido.x) && !cierra) {
                     estado.cancela()
                     return@awaitEachGesture
                 }

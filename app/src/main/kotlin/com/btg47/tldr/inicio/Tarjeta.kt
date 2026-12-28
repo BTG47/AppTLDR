@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -209,10 +208,9 @@ private fun ImagenDeNoticia(tarjeta: TarjetaViva, estado: EstadoInicio, mundo: M
 @Composable
 private fun Texto(tarjeta: TarjetaViva, estado: EstadoInicio, mundo: Mundo, modifier: Modifier) {
     val noticia = tarjeta.noticia
-    val desliza = rememberScrollState()
     Column(
         modifier.padding(horizontal = 24.dp)
-            .then(if (tarjeta.abierta) Modifier.verticalScroll(desliza) else Modifier)
+            .then(if (tarjeta.abierta) Modifier.verticalScroll(tarjeta.desliza) else Modifier)
             .padding(top = 10.dp),
     ) {
         Row(Modifier.fillMaxWidth().llega(tarjeta, estado, 1), Arrangement.SpaceBetween) {
@@ -248,7 +246,11 @@ private fun ResumenCortado(tarjeta: TarjetaViva, mundo: Mundo, modifier: Modifie
             if (completo.size.height <= alto) Int.MAX_VALUE
             else with(densidad) { ((alto - 36.dp.toPx()) / (completo.size.height / completo.lineCount)).toInt() }.coerceAtLeast(1)
         }
-        SideEffect { tarjeta.seCorta = renglones != Int.MAX_VALUE }
+        SideEffect {
+            tarjeta.seCorta = renglones != Int.MAX_VALUE
+            if (tarjeta.seCorta && tarjeta.seExpande) tarjeta.abierta = true
+            tarjeta.seExpande = false
+        }
         Column {
             BasicText(tarjeta.noticia.resumen, style = Resumen, maxLines = renglones, overflow = TextOverflow.Ellipsis)
             if (renglones != Int.MAX_VALUE) LeerMas("Leer más", mundo) { tarjeta.abierta = true }

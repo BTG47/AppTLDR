@@ -100,12 +100,12 @@ Base local con Room. Nada sale del teléfono salvo las llamadas a Microsoft y a 
 Reglas:
 
 - El día termina a medianoche, hora del teléfono, y los 7 días cuentan desde esa medianoche: al día siguiente de su edición le quedan 7 días y el último dice 1.
-- Si la medianoche llega con un mazo o la pila a la vista, lo que se está revisando sigue ahí hasta regresar a la mesa. Al volver a la app otro día se empieza en la mesa.
+- Si la medianoche llega con un mazo, la pila o la Lista a la vista, lo que se está revisando sigue ahí hasta regresar a la mesa. La Lista se pone al día también al volver a la app. Al volver a la app otro día se empieza en la última vista usada, la mesa o la Lista.
 - Si al cambiar de zona horaria vuelve a ser el día anterior, sus noticias vuelven a ser Nuevas.
 - Manda la fecha de la edición: una edición del lunes procesada el martes entra directo a En espera.
 - **Después** no cambia el estado: manda la Nueva al final de las de su newsletter.
 - Al apagar un newsletter, sus Nuevas y En espera se ocultan, pero siguen caducando. Sus Guardadas siguen visibles.
-- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente, aunque ya se haya pasado al mazo siguiente. Si cierro la app antes, la acción queda firme.
+- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente, aunque ya se haya pasado al mazo siguiente; si se decidió en la Lista o es lo que se ve, regresa a su lugar en ella. Si cierro la app antes, la acción queda firme.
 
 ## Pantallas
 
@@ -143,7 +143,7 @@ Cuatro cartas que se deslizan: a la derecha se acepta y a la izquierda se deja p
 
 ### Lista
 
-Las noticias de todos los newsletters, en el orden de la mesa. Una fila de chips filtra por newsletter y, al elegir uno, otra por sus secciones de hoy. Los filtros se quitan al cerrar la app. Deslizar a los lados guarda o elimina, y tocar una fila la abre como tarjeta expandida. Sin “Después”.
+Las Nuevas de todos los newsletters, en el orden de la mesa. Una fila de chips filtra por newsletter y, al elegir uno, otra por sus secciones de hoy. Los filtros se quitan al cerrar la app. Deslizar a los lados guarda o elimina, y tocar una fila la abre como tarjeta expandida. Sin “Después”. Al acabar una sección se quita su filtro, y al acabar un newsletter lo dice; al acabar todas las Nuevas sigue En espera o “Terminaste por hoy”. Si se abre sin Nuevas, dice lo mismo que la mesa y también se jala para actualizar.
 
 ### Guardado
 
