@@ -1,7 +1,8 @@
 package com.btg47.tldr.inicio
 
-import android.content.res.AssetManager
+import android.content.Context
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -11,31 +12,36 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
+import com.btg47.tldr.articulos.carpetaDeImagenes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 
-private val listas = ConcurrentHashMap<String, ImageBitmap>()
+/** Las de la mano, las que van saliendo y alguna más: a tamaño de pantalla, cada una ocupa unos 3 MB. */
+private val listas = LruCache<String, ImageBitmap>(8)
 
-/** Imagen local de prueba, o null mientras carga o si no existe. Las reales llegan con #10. */
+/** La imagen de una noticia, o null mientras carga o si no existe. */
 @Composable
-internal fun imagenDePrueba(nombre: String): ImageBitmap? {
-    val archivos = LocalContext.current.applicationContext.assets
+internal fun imagenDeNoticia(nombre: String): ImageBitmap? {
+    val contexto = LocalContext.current.applicationContext
     val imagen by produceState(listas[nombre], nombre) {
-        if (value == null) value = withContext(Dispatchers.IO) { carga(archivos, nombre) }
+        if (value == null) value = withContext(Dispatchers.IO) { carga(contexto, nombre) }
     }
     return imagen
 }
 
-private fun carga(archivos: AssetManager, nombre: String): ImageBitmap? = listas[nombre] ?: try {
+private fun carga(contexto: Context, nombre: String): ImageBitmap? = listas[nombre] ?: try {
+    // Las de las noticias de prueba vienen con la app
+    val guardada = File(contexto.carpetaDeImagenes, nombre)
+    fun abre() = if (guardada.exists()) guardada.inputStream() else contexto.assets.open(nombre)
     val opciones = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    archivos.open(nombre).use { BitmapFactory.decodeStream(it, null, opciones) }
+    abre().use { BitmapFactory.decodeStream(it, null, opciones) }
     // La tarjeta mide unos 1000 px de ancho en el S24+
     opciones.inSampleSize = Integer.highestOneBit((opciones.outWidth / 1000).coerceAtLeast(1))
     opciones.inJustDecodeBounds = false
-    archivos.open(nombre).use { BitmapFactory.decodeStream(it, null, opciones) }
-        ?.also { it.prepareToDraw() }?.asImageBitmap()?.also { listas[nombre] = it }
+    abre().use { BitmapFactory.decodeStream(it, null, opciones) }
+        ?.also { it.prepareToDraw() }?.asImageBitmap()?.also { listas.put(nombre, it) }
 } catch (_: IOException) {
     null
 }

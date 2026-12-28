@@ -5,9 +5,14 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -16,6 +21,7 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -30,6 +36,8 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.btg47.tldr.articulos.Vista
+import com.btg47.tldr.articulos.carpetaDeImagenes
 import com.btg47.tldr.correo.Aviso
 import com.btg47.tldr.correo.Buzon
 import com.btg47.tldr.correo.Correo
@@ -51,6 +59,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 
@@ -77,7 +86,7 @@ class InicioTest {
         compose.mainClock.autoAdvance = false
     }
 
-    private fun muestra(de: Revision = revision, almacen: Almacen? = null, sincronizador: Sincronizador? = null) {
+    private fun muestra(de: Revision = revision, almacen: Almacen? = null, sincronizador: Sincronizador? = null, vistas: Map<Int, Vista> = emptyMap()) {
         val cuenta = object : HapticFeedback {
             override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
                 vibraciones++
@@ -85,7 +94,7 @@ class InicioTest {
         }
         compose.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides cuenta) {
-                Inicio(de, almacen = almacen, sincronizador = sincronizador, alConectar = { conexiones++ })
+                Inicio(de, almacen = almacen, sincronizador = sincronizador, vistas = vistas, alConectar = { conexiones++ })
             }
         }
         pasan(500)
@@ -920,6 +929,47 @@ class InicioTest {
         assertTrue("no es una pestaña dentro de la app", abierta.hasExtra("android.support.customtabs.extra.SESSION"))
         quedan(3, enFrente = "Alfa")
         sinDeshacer()
+    }
+
+    /** El color de un punto de la imagen de la tarjeta de enfrente, lejos de la palabra que hace de respaldo. */
+    private fun colorDeLaImagen(): Color {
+        val pixeles = compose.onRoot().captureToImage().toPixelMap()
+        val densidad = compose.density.density
+        return pixeles[(330 * densidad).toInt(), (altoDeLaImagen().value * densidad).toInt()]
+    }
+
+    /** Poco abajo de la orilla de arriba de la tarjeta. */
+    private fun altoDeLaImagen() = compose.onNodeWithText("Alfa").getUnclippedBoundsInRoot().top - 200.dp
+
+    @Test
+    fun `la imagen y el link final llegan con la tarjeta ya abierta, sin moverla`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        app.carpetaDeImagenes.mkdirs()
+        val archivo = File(app.carpetaDeImagenes, "1.webp")
+        archivo.outputStream().use {
+            Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        val vistas = mutableStateMapOf<Int, Vista>()
+        muestra(vistas = vistas)
+        abreAI()
+        val sinImagen = colorDeLaImagen()
+        vistas[1] = Vista("https://example.org/final", "1.webp")
+        esperaA { colorDeLaImagen().luminance() > sinImagen.luminance() + .1f }
+        pasan(500)
+        compose.onAllNodesWithText("Abrir artículo")[0].performClick()
+        pasan(500)
+        assertEquals("https://example.org/final", shadowOf(app).nextStartedActivity.dataString)
+        quedan(3, enFrente = "Alfa")
+        archivo.delete()
+    }
+
+    @Test
+    fun `una imagen que ya no existe deja el respaldo y la tarjeta se puede decidir`() {
+        muestra(vistas = mapOf(1 to Vista("https://example.org/final", "no-existe.webp")))
+        abreAI()
+        guarda()
+        pasan(1000)
+        quedan(2, enFrente = "Beta")
     }
 
     private val larga = Revision(

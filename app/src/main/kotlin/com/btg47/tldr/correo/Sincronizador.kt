@@ -41,6 +41,8 @@ class Sincronizador(
     private val cuenta: Cuenta,
     private val preferencias: SharedPreferences,
     private val alcance: CoroutineScope,
+    /** Cada vez que termina una sincronización, haya salido bien o no. */
+    private val alTerminar: suspend () -> Unit = {},
     val hoy: () -> LocalDate = LocalDate::now,
 ) {
     var aviso by mutableStateOf<Aviso?>(null)
@@ -72,6 +74,7 @@ class Sincronizador(
         } finally {
             turno.unlock()
         }
+        alcance.launch { alTerminar() }
     }
 
     suspend fun iniciaSesion(pantalla: Activity) {

@@ -109,6 +109,20 @@ class AlmacenTest {
     }
 
     @Test
+    fun `las noticias de la versión anterior se conservan, y les falta su imagen`() {
+        app.openOrCreateDatabase("prueba.db", 0, null).use { db ->
+            db.execSQL("CREATE TABLE `noticia` (`posicion` INTEGER NOT NULL, `fecha` TEXT NOT NULL, `patrocinio` INTEGER NOT NULL, `emoji` TEXT NOT NULL, `correo` TEXT NOT NULL, `estado` TEXT NOT NULL, `cambio` INTEGER, `id` INTEGER NOT NULL, `seccion` TEXT NOT NULL, `etiqueta` TEXT NOT NULL, `titulo` TEXT NOT NULL, `resumen` TEXT NOT NULL, `url` TEXT NOT NULL, `imagen` TEXT, `newsletter_id` TEXT NOT NULL, `newsletter_nombre` TEXT NOT NULL, PRIMARY KEY(`id`))")
+            db.execSQL("CREATE TABLE `newsletter` (`posicion` INTEGER NOT NULL, `id` TEXT NOT NULL, `nombre` TEXT NOT NULL, PRIMARY KEY(`id`))")
+            db.execSQL("CREATE TABLE `correo` (`id` TEXT NOT NULL, PRIMARY KEY(`id`))")
+            db.execSQL("INSERT INTO noticia VALUES (1, '$hoy', 0, '⚡', 'a', 'Nueva', NULL, 1, 'Quick Links', '2 min', 'Vieja', 'Resumen', 'https://example.com', NULL, 'dev', 'Dev')")
+            db.execSQL("INSERT INTO newsletter VALUES (1, 'dev', 'Dev')")
+            db.version = 2
+        }
+        assertEquals(listOf("Vieja"), lee().titulos())
+        assertEquals(listOf("Vieja"), runBlocking { almacen.incompletas(hoy) }.map { it.titulo })
+    }
+
+    @Test
     fun `solo son Nuevas las de la edición de ese día`() {
         almacen.agrega("a", edicion("Dev", "Ayer", fecha = hoy.minusDays(1)))
         almacen.agrega("b", edicion("Dev", "Hoy"))
