@@ -122,12 +122,101 @@ class AlmacenTest {
         assertEquals(listOf("Vieja"), runBlocking { almacen.incompletas(hoy) }.map { it.titulo })
     }
 
+    private fun enEspera(dia: LocalDate) = lee(dia).enEspera.map { it.noticia.titulo to it.dias }
+
     @Test
-    fun `solo son Nuevas las de la edición de ese día`() {
-        almacen.agrega("a", edicion("Dev", "Ayer", fecha = hoy.minusDays(1)))
-        almacen.agrega("b", edicion("Dev", "Hoy"))
+    fun `al terminar su día una Nueva pasa a En espera, con siete días`() {
+        almacen.agrega("a", edicion("Dev", "Hoy"))
         assertEquals(listOf("Hoy"), lee().titulos())
-        assertEquals(listOf("Ayer"), lee(hoy.minusDays(1)).titulos())
+        assertEquals(emptyList<Any>(), enEspera(hoy))
+        val manana = hoy.plusDays(1)
+        assertEquals(emptyList<String>(), lee(manana).titulos())
+        assertEquals(listOf("Hoy" to 7), enEspera(manana))
+    }
+
+    @Test
+    fun `una edición de ayer procesada hoy entra directo a En espera`() {
+        almacen.agrega("a", edicion("Dev", "Hoy"))
+        almacen.agrega("b", edicion("Dev", "Ayer", fecha = hoy.minusDays(1)))
+        assertEquals(listOf("Hoy"), lee().titulos())
+        assertEquals(listOf("Ayer" to 7), enEspera(hoy))
+    }
+
+    @Test
+    fun `el último día le queda uno y al siguiente ya no está`() {
+        almacen.agrega("a", edicion("Dev", "Vieja"))
+        assertEquals(listOf("Vieja" to 1), enEspera(hoy.plusDays(7)))
+        assertEquals(emptyList<Any>(), enEspera(hoy.plusDays(8)))
+    }
+
+    @Test
+    fun `las que caducan antes van primero aunque hayan llegado después`() {
+        almacen.agrega("a", edicion("Dev", "Ayer 1", "Ayer 2", fecha = hoy.minusDays(1)))
+        almacen.agrega("b", edicion("AI", "Vieja", fecha = hoy.minusDays(6)))
+        assertEquals(listOf("Vieja" to 2, "Ayer 1" to 7, "Ayer 2" to 7), enEspera(hoy))
+    }
+
+    @Test
+    fun `si al cambiar de zona horaria vuelve a ser ayer, las noticias siguen siendo Nuevas`() {
+        almacen.agrega("a", edicion("Dev", "Hoy"))
+        val alOeste = hoy.minusDays(1)
+        assertEquals(listOf("Hoy"), lee(alOeste).titulos())
+        // Al regresar al este ya es otro día, y al volver al oeste deja de estar En espera
+        assertEquals(listOf("Hoy" to 7), enEspera(hoy.plusDays(1)))
+        assertEquals(listOf("Hoy"), lee().titulos())
+    }
+
+    @Test
+    fun `una En espera decidida sale de la pila, y al deshacer vuelve a su lugar`() {
+        almacen.agrega("a", edicion("Dev", "1", "2", "3", fecha = hoy.minusDays(1)))
+        val segunda = lee().enEspera[1].noticia
+        almacen.decide(segunda, Decision.Guardar)
+        assertEquals(listOf("1" to 7, "3" to 7), enEspera(hoy))
+        almacen.deshace(segunda)
+        assertEquals(listOf("1" to 7, "2" to 7, "3" to 7), enEspera(hoy))
+    }
+
+    @Test
+    fun `las caducadas se borran, pero no las que se guardaron ni las que siguen En espera`() {
+        almacen.agrega("a", edicion("Dev", "Caducada", "Guardada", fecha = hoy.minusDays(8)))
+        almacen.agrega("b", edicion("Dev", "Último día", fecha = hoy.minusDays(7)))
+        val (caducada, guardada) = lee(hoy.minusDays(8)).mazo(dev)
+        listOf(caducada, guardada).forEach { runBlocking { almacen.completa(it, it.url, "${it.id}.webp", true) } }
+        almacen.decide(guardada, Decision.Guardar)
+        almacen.borraCaducadas(hoy)
+        assertEquals(setOf("${guardada.id}.webp"), runBlocking { almacen.imagenes(0) })
+        assertEquals(listOf("Último día" to 1), enEspera(hoy))
+        // Su correo ya se procesó: no vuelve
+        assertTrue(almacen.yaExtraido("a"))
+    }
+
+    @Test
+    fun `borrar las caducadas no libera su id para otra noticia`() {
+        almacen.agrega("a", edicion("Dev", "1", "2"))
+        val usados = lee().mazo(dev).map { it.id }
+        val despues = hoy.plusDays(30)
+        almacen.borraCaducadas(despues)
+        almacen.agrega("b", edicion("Dev", "Otra", fecha = despues))
+        assertFalse(lee(despues).mazo(dev).single().id in usados)
+        assertEquals(emptyList<Any>(), enEspera(despues))
+    }
+
+    @Test
+    fun `se sabe si hoy llegó algo aunque ya se haya decidido todo`() {
+        val noticias = llena()
+        noticias.forEach { almacen.decide(it, Decision.Eliminar) }
+        assertTrue(lee().llegaronHoy)
+        assertFalse(lee(hoy.plusDays(1)).llegaronHoy)
+    }
+
+    @Test
+    fun `el día sigue terminado al reabrir la app aunque solo se hayan decidido En espera`() {
+        val deVerdad = LocalDate.now()
+        almacen.agrega("a", edicion("Dev", "Ayer", fecha = deVerdad.minusDays(1)))
+        almacen.decide(lee(deVerdad).enEspera.single().noticia, Decision.Guardar)
+        reabre()
+        assertTrue(lee(deVerdad).terminada)
+        assertFalse(lee(deVerdad.plusDays(1)).terminada)
     }
 
     @Test

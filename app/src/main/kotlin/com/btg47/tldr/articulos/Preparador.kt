@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.util.Log
 import androidx.compose.runtime.mutableStateMapOf
 import com.btg47.tldr.datos.Almacen
+import com.btg47.tldr.revision.DIAS_EN_ESPERA
 import com.btg47.tldr.revision.Noticia
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -21,8 +22,6 @@ data class Vista(val url: String, val imagen: String?)
 /** No es la caché de Android: el sistema no la vacía mientras sus noticias sigan en la app. */
 val Context.carpetaDeImagenes get() = File(filesDir, "imagenes")
 
-/** Más viejas que esto ya no se reintentan. */
-private const val DIAS = 7L
 private const val A_LA_VEZ = 6
 
 /** Las Eliminadas conservan su imagen este tiempo, por si se deshace. */
@@ -47,14 +46,14 @@ class Preparador(
     private val turno = Mutex()
     private val red = Dispatchers.IO.limitedParallelism(A_LA_VEZ)
 
-    /** Si ya hay una en marcha, esa también se encarga de lo que haya llegado después. */
+    /** Las que ya caducaron no se reintentan. Si ya hay una en marcha, esa también se encarga de lo que haya llegado después. */
     suspend fun prepara(hoy: LocalDate) {
         if (!turno.tryLock()) return
         try {
             limpia()
             val intentadas = mutableSetOf<Int>()
             do {
-                val faltan = almacen.incompletas(hoy.minusDays(DIAS)).filter { intentadas.add(it.id) }
+                val faltan = almacen.incompletas(hoy.minusDays(DIAS_EN_ESPERA)).filter { intentadas.add(it.id) }
                 coroutineScope { enOrdenDeUso(faltan).forEach { launch { completa(it) } } }
             } while (faltan.isNotEmpty())
         } finally {

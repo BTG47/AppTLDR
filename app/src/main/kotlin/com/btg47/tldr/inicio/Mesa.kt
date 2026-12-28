@@ -67,7 +67,7 @@ import com.btg47.tldr.fondo.ALTURA_AVISO
 import com.btg47.tldr.fondo.mezcla
 import com.btg47.tldr.fondo.tramo
 import com.btg47.tldr.fondo.vaiven
-import com.btg47.tldr.revision.Newsletter
+import com.btg47.tldr.revision.EnEspera
 import com.btg47.tldr.ui.Colores
 import com.btg47.tldr.ui.FormaPlaca
 import com.btg47.tldr.ui.Icono
@@ -78,22 +78,18 @@ import com.btg47.tldr.ui.poligono
 import com.btg47.tldr.ui.titular
 import kotlin.math.roundToInt
 
-/** Lo que dice el acceso a En espera: cuántas hay y cuántas caducan en 1 día, con el newsletter de la más urgente. */
-class ResumenEnEspera(val total: Int, val caducanEnUnDia: Int, val urgente: Newsletter)
-
 /** Lo que se toca de la mesa: el llavero, el globo y el encabezado. Las etiquetas las dibuja [Etiquetas], por encima. */
 @Composable
-internal fun Mesa(estado: EstadoInicio, medidas: Medidas, aviso: Aviso?, buscando: Boolean, alConectar: () -> Unit) {
+internal fun Mesa(estado: EstadoInicio, medidas: Medidas, aviso: Aviso?, buscando: Boolean) {
     // Sigue compuesta aunque no se vea, para que regresar no cueste un cuadro
-    Box(Modifier.fillMaxSize().then(if (estado.abierto == null) Modifier else Modifier.clearAndSetSemantics {})) {
+    Box(Modifier.fillMaxSize().then(if (estado.pantalla == Pantalla.Mesa) Modifier else Modifier.clearAndSetSemantics {})) {
         Box(Modifier.fillMaxSize().gestoDeLlavero(estado, medidas))
         Encabezado(estado, medidas, vacia(aviso, buscando), Modifier.offset(20.dp, medidas.mesa).width(medidas.tarjetaAncho))
         Accesos(estado, medidas)
-        if (aviso != null && estado.abierto == null) CintaDeAviso(aviso, medidas, alConectar)
     }
 }
 
-/** El título y la explicación de la mesa cuando todavía no hay ningún newsletter. */
+/** El título de la mesa cuando hoy no ha llegado nada, y la explicación si todavía no hay ningún newsletter. */
 private fun vacia(aviso: Aviso?, buscando: Boolean): Pair<String, String> = when (aviso) {
     null if !buscando -> "Hoy no han llegado noticias" to "TLDR suele llegar entre semana, de 6:30 a 9:00. Jala hacia abajo para volver a buscar."
     null, Aviso.Actualizando -> "Buscando noticias…" to ""
@@ -106,7 +102,7 @@ private fun vacia(aviso: Aviso?, buscando: Boolean): Pair<String, String> = when
 
 /** Lo que se toca y se lee de la cinta. La dibuja el fondo. */
 @Composable
-private fun CintaDeAviso(aviso: Aviso, medidas: Medidas, alConectar: () -> Unit) {
+internal fun CintaDeAviso(aviso: Aviso, medidas: Medidas, alConectar: () -> Unit) {
     val lugar = Modifier.offset(y = medidas.arriba + (ALTURA_AVISO * medidas.escala).dp - 24.dp).fillMaxWidth().height(48.dp)
     val texto = aviso.texto.replace("  ///  ", ". ")
     if (aviso.conecta) {
@@ -161,7 +157,7 @@ private fun Accesos(estado: EstadoInicio, medidas: Medidas) {
                         if (entra && it.type == KeyEventType.KeyUp) abre()
                         entra
                     }
-                    .focusable(enabled = estado.abierto == null),
+                    .focusable(enabled = estado.pantalla == Pantalla.Mesa),
             )
         }
     }
@@ -187,11 +183,12 @@ internal fun Etiquetas(estado: EstadoInicio, medidas: Medidas) {
     Canvas(
         Modifier.fillMaxSize().graphicsLayer {
             estado.cuadro
+            alpha = 1 - estado.fuera
             compositingStrategy = if (desvanece() > 0) CompositingStrategy.Offscreen else CompositingStrategy.Auto
         },
     ) {
         estado.cuadro
-        if (estado.llavero.abierto) return@Canvas
+        if (estado.llavero.abierto || estado.fuera == 1f) return@Canvas
         enUnidades(medidas) { with(pinta) { pinta(estado.llavero, estado.fondo, medidas.escala * density) } }
         if (desvanece() > 0) {
             scale(density, Offset.Zero) { drawRect(orilla, size = size, alpha = desvanece(), blendMode = BlendMode.DstOut) }
@@ -205,7 +202,7 @@ private fun Encabezado(estado: EstadoInicio, medidas: Medidas, vacia: Pair<Strin
     Column(
         modifier.graphicsLayer {
             estado.cuadro
-            alpha = 1 - tramo(estado.llavero.avance, 0f, .2f)
+            alpha = (1 - tramo(estado.llavero.avance, 0f, .2f)) * (1 - estado.fuera)
             // Baja con la cinta al jalar, para que no lo tape
             translationY = estado.fondo.jalon.valor * medidas.escala * density
         },
@@ -213,6 +210,7 @@ private fun Encabezado(estado: EstadoInicio, medidas: Medidas, vacia: Pair<Strin
         Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
             val titulo = when {
                 sinNewsletters -> vacia.first
+                estado.revision.porVer == 0 && !estado.revision.llegaronHoy -> vacia.first
                 estado.revision.porVer == 0 -> "No hay noticias por ver"
                 else -> "¿Por dónde empiezas?"
             }
@@ -238,17 +236,18 @@ private fun IconoDeMesa(icono: ImageVector, descripcion: String, modifier: Modif
 }
 
 @Composable
-internal fun BoxScope.PlacaEnEspera(resumen: ResumenEnEspera, estado: EstadoInicio) {
+internal fun BoxScope.PlacaEnEspera(enEspera: List<EnEspera>, estado: EstadoInicio, alTocar: () -> Unit) {
     val forma = remember { Path() }
-    // Su pantalla llega en #12
+    val caducanEnUnDia = enEspera.count { it.dias == 1 }
+    val acento = enEspera.first().noticia.newsletter.mundo.acento
     Row(
-        Modifier.align(Alignment.CenterEnd).wrapContentHeight(unbounded = true).padding(end = 14.dp)
+        Modifier.align(Alignment.CenterEnd).wrapContentHeight(unbounded = true).padding(end = 14.dp).boton(null, alTocar)
             .drawBehind {
                 estado.cuadro
                 val t = vaiven(estado.fondo.tiempo, 5f)
                 val puntos = FloatArray(8) { mezcla(filoPlacaDesde[it], filoPlacaHasta[it], t) }
                 forma.poligono(Rect(5.dp.toPx(), 3.dp.toPx(), size.width + 5.dp.toPx(), size.height + 5.dp.toPx()), puntos)
-                drawPath(forma, resumen.urgente.mundo.acento)
+                drawPath(forma, acento)
             }
             .background(Colores.Texto, FormaPlaca).heightIn(min = 51.dp)
             .padding(start = 18.dp, end = 22.dp, top = 5.dp, bottom = 6.dp),
@@ -256,9 +255,9 @@ internal fun BoxScope.PlacaEnEspera(resumen: ResumenEnEspera, estado: EstadoInic
     ) {
         Icono(Iconos.Reloj, Colores.Tinta, 24.dp)
         Column {
-            BasicText("${resumen.total} en espera", style = titular(22.sp).copy(color = Colores.Tinta), maxLines = 1)
-            if (resumen.caducanEnUnDia > 0) {
-                val caducan = if (resumen.caducanEnUnDia == 1) "1 caduca" else "${resumen.caducanEnUnDia} caducan"
+            BasicText("${enEspera.size} en espera", style = titular(22.sp).copy(color = Colores.Tinta), maxLines = 1)
+            if (caducanEnUnDia > 0) {
+                val caducan = if (caducanEnUnDia == 1) "1 caduca" else "$caducanEnUnDia caducan"
                 BasicText("$caducan en 1 día", style = cuerpo(12.5.sp, 1f, FontWeight.Bold).copy(color = Colores.Tinta), maxLines = 1)
             }
         }

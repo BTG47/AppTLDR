@@ -47,6 +47,7 @@ import com.btg47.tldr.correo.NoticiaExtraida
 import com.btg47.tldr.correo.Seccion
 import com.btg47.tldr.correo.Sincronizador
 import com.btg47.tldr.datos.Almacen
+import com.btg47.tldr.revision.EnEspera
 import com.btg47.tldr.revision.Newsletter
 import com.btg47.tldr.revision.Noticia
 import com.btg47.tldr.revision.Revision
@@ -334,14 +335,15 @@ class InicioTest {
     }
 
     @Test
-    fun `al acabar el último mazo regresa a la mesa`() {
+    fun `al acabar el último mazo termina el día`() {
         muestra()
         abreAI()
         acabaAI()
         pasan(2000)
         dedo { baja(); mueve(-170); detente(); up() }
         pasan(1500)
-        compose.onNodeWithContentDescription("AI, listo").assertIsDisplayed()
+        compose.onNodeWithText("Terminaste\npor hoy").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("AI, listo").assertCountEquals(0)
     }
 
     @Test
@@ -792,7 +794,7 @@ class InicioTest {
         pasan(1500)
         elimina()
         pasan(1500)
-        compose.onNodeWithContentDescription("AI, listo").assertIsDisplayed()
+        compose.onNodeWithText("Terminaste\npor hoy").assertIsDisplayed()
         deshace("eliminar")
         pasan(1500)
         quedan(1, enFrente = "Alfa")
@@ -1261,7 +1263,7 @@ class InicioTest {
 
     @Test
     fun `con newsletters pero nada por ver, la mesa no pregunta por dónde empezar`() {
-        muestra(Revision(listOf(ai, dev), emptyList()))
+        muestra(Revision(listOf(ai, dev), emptyList(), listOf(EnEspera(noticia(9, ai, "Vieja"), 3))))
         compose.onNodeWithText("No hay noticias por ver").assertIsDisplayed()
     }
 }

@@ -9,7 +9,7 @@ import com.btg47.tldr.revision.Noticia
 import kotlin.math.abs
 import kotlin.math.max
 
-/** Hacia dónde sale una tarjeta. [Abajo] es regresar a la mesa, no una decisión. */
+/** Hacia dónde sale una tarjeta. [Abajo] es dejarla como estaba, no una decisión. */
 enum class Salida(val x: Int, val y: Int) { Derecha(1, 0), Izquierda(-1, 0), Arriba(0, -1), Abajo(0, 1) }
 
 val Decision.salida
@@ -22,8 +22,9 @@ val Decision.salida
 /**
  * Una tarjeta en pantalla: su posición respecto al reposo, en dp, y su velocidad.
  * [turno] la distingue de otra de la misma noticia, porque Después la repite mientras la anterior sale.
+ * [dias]: los que le quedan si está En espera; entonces no pertenece a un mazo ni se manda a Después.
  */
-class TarjetaViva(val noticia: Noticia, val turno: Int) {
+class TarjetaViva(val noticia: Noticia, val turno: Int, val dias: Int? = null) {
     var x = 0f
     var y = 0f
     var vx = 0f

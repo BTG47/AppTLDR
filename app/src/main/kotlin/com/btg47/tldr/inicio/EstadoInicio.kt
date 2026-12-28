@@ -11,10 +11,15 @@ import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.fondo.Fondo
 import com.btg47.tldr.fondo.Fondo.Companion.ANCHO
 import com.btg47.tldr.fondo.Globo
+import com.btg47.tldr.fondo.tramo
 import com.btg47.tldr.revision.Decision
+import com.btg47.tldr.revision.EnEspera
 import com.btg47.tldr.revision.Newsletter
 import com.btg47.tldr.revision.Noticia
 import com.btg47.tldr.revision.Revision
+import com.btg47.tldr.ui.LISTO
+import com.btg47.tldr.ui.Mundo
+import com.btg47.tldr.ui.MundoEnEspera
 import com.btg47.tldr.ui.MundoMesa
 import com.btg47.tldr.ui.mundo
 import kotlin.math.abs
@@ -38,11 +43,20 @@ private const val BAJA_LA_CINTA = 46f
 /** Desde dónde regresa a los lados una tarjeta que ya había salido. */
 private const val FUERA_AL_LADO = 420f
 
-/** Lo último que se guardó o eliminó, mientras se puede deshacer. */
-class PorDeshacer(val noticia: Noticia, val decision: Decision)
+/** Lo que tardan las etiquetas en dejar su lugar a la pila de En espera, en segundos. */
+private const val DEJA_LA_MESA = .26f
+
+/** De donde salen los círculos cuando nadie tocó la pantalla: abajo de la tarjeta. */
+private const val AL_PIE = 690f
+
+/** Lo último que se guardó o eliminó, mientras se puede deshacer. [espera]: si salió de la pila de En espera. */
+class PorDeshacer(val noticia: Noticia, val decision: Decision, val espera: EnEspera? = null)
+
+/** [Fin] es "Terminaste por hoy". */
+enum class Pantalla { Mesa, Mazo, EnEspera, Fin }
 
 /**
- * Lo que pasa en Inicio: la mesa, el mazo abierto y sus tarjetas en movimiento.
+ * Lo que pasa en Inicio: la mesa, el mazo abierto y sus tarjetas en movimiento, y la pila de En espera.
  *
  * La física vive en variables normales y [cuadro] avisa que cambió: quien dibuja lo lee y se repinta,
  * sin recomponer. Solo lo que cambia la estructura de la pantalla es estado de Compose.
@@ -60,7 +74,21 @@ class EstadoInicio(
         private set
     var revision by mutableStateOf(inicial)
         private set
+    var pantalla by mutableStateOf(if (inicial.terminada) Pantalla.Fin else Pantalla.Mesa)
+        private set
+
+    /** El newsletter del mazo, solo en [Pantalla.Mazo]. */
     var abierto by mutableStateOf<Newsletter?>(null)
+        private set
+
+    val pila = Pila()
+
+    /** La noticia de la pila que se abrió como tarjeta. */
+    var detalle by mutableStateOf<EnEspera?>(null)
+        private set
+
+    /** Cuánto se han ido las etiquetas para dejar su lugar a otra pantalla, de 0 a 1. */
+    var fuera = if (inicial.terminada) 1f else 0f
         private set
 
     /** Tarjetas del mazo abierto: la de enfrente, la que asoma y una tercera ya preparada fuera de la vista. */
@@ -119,11 +147,18 @@ class EstadoInicio(
 
     init {
         cuentaPorVer()
+        if (pantalla == Pantalla.Fin) {
+            fondo.terminado = true
+            fondo.abre(MundoEnEspera, Fondo.INICIO_X, Fondo.INICIO_Y, inmediato = true, letrero = LISTO, avisa = true)
+        }
         if (quieto) aquieta()
     }
 
     /** La tarjeta de enfrente existe desde que se toca su etiqueta, pero solo se ve cuando esta ya llegó a su lugar. */
-    val tarjetaALaVista get() = llavero.avance >= CUBRE
+    private val tarjetaALaVista get() = llavero.avance >= CUBRE
+
+    /** Una En espera no sale de una etiqueta: se ve desde que se abre. */
+    fun seVe(tarjeta: TarjetaViva) = tarjeta.dias != null || tarjetaALaVista
 
     /** Las tarjetas y las etiquetas ocupan el mismo lugar en cualquier pantalla. */
     fun acomoda(medidas: Medidas) {
@@ -141,14 +176,19 @@ class EstadoInicio(
     // --- El correo ---
 
     /** Nada a medias: la pantalla se puede volver a armar sin que se note. */
-    val enReposo get() = llavero.enMesa && porDeshacer == null && llavero.enfocada == null && !fondo.jalando
+    val enReposo get() = llavero.enMesa && seJala && porDeshacer == null && llavero.enfocada == null && !fondo.jalando
 
-    /** Llegaron noticias de los newsletters que ya están en la mesa: van al final de su mazo. */
+    /** Llegaron noticias de los newsletters que ya están en la mesa: van al final de su mazo, o a la pila si no son de hoy. */
     fun llega(leida: Revision) {
         revision = revision.conPosteriores(leida, ultimoId)
         ultimoId = maxOf(ultimoId, leida.ultimoId)
         cuentaPorVer()
-        if (abierto != null) faltaReponer = ENTRE_TARJETAS
+        when (pantalla) {
+            Pantalla.Mazo -> faltaReponer = ENTRE_TARJETAS
+            Pantalla.EnEspera -> pila.acomoda(revision.enEspera)
+            Pantalla.Fin -> if (!revision.terminada) aLaMesa(ANCHO / 2, AL_PIE)
+            Pantalla.Mesa -> Unit
+        }
         asienta()
         repinta()
     }
@@ -158,6 +198,9 @@ class EstadoInicio(
         fondo.aviso = texto
         repinta()
     }
+
+    /** Desde dónde se puede jalar para actualizar. */
+    val seJala get() = pantalla == Pantalla.Mesa || pantalla == Pantalla.Fin
 
     /** El dedo atrapa la cinta donde esté, aunque venga de regreso. */
     fun tomaJalon() {
@@ -187,7 +230,7 @@ class EstadoInicio(
 
     /** Abre un mazo desde su etiqueta. También a medio regreso: si es otro, espera a que el primero llegue a la mesa. */
     fun abre(newsletter: Newsletter) {
-        if (abierto != null || revision.mazo(newsletter).isEmpty()) return
+        if (pantalla != Pantalla.Mesa || revision.mazo(newsletter).isEmpty()) return
         if (llavero.elegida != null && llavero.elegida?.newsletter != newsletter) {
             pendiente = newsletter
             return
@@ -207,11 +250,14 @@ class EstadoInicio(
         asienta()
     }
 
-    /** [x], [y]: dónde se tocó, en las medidas del fondo: de ahí sale el círculo. */
+    /** A la mesa, o a "Terminaste por hoy" si no queda nada. [x], [y]: dónde se tocó, en las medidas del fondo: de ahí sale el círculo. */
     fun regresa(x: Float, y: Float) {
-        if (abierto == null) return
+        if (seJala) return
+        if (revision.terminada) return termina(MundoEnEspera, x, y)
+        if (pantalla == Pantalla.EnEspera) return aLaMesa(x, y)
         saltaRelevo()
         abierto = null
+        pantalla = Pantalla.Mesa
         tomada = null
         pasoElPunto = false
         cuentaPorVer()
@@ -223,6 +269,150 @@ class EstadoInicio(
         }
         mano.clear()
         llavero.cierra()
+        asienta()
+    }
+
+    // --- En espera y el final del día ---
+
+    /** Lo que se ve deja su lugar a [otra]. El llavero regresa a la mesa sin que se note. */
+    private fun deja(otra: Pantalla) {
+        saltaRelevo()
+        if (pantalla == Pantalla.Mazo) {
+            llavero.cierra()
+            fuera = 1f
+        }
+        mano.firstOrNull()?.takeIf(::seVe)?.let {
+            it.lanza(Salida.Abajo)
+            salientes += it
+        }
+        mano.clear()
+        abierto = null
+        detalle = null
+        tomada = null
+        pasoElPunto = false
+        pendiente = null
+        llavero.enfoca(null)
+        cuentaPorVer()
+        pantalla = otra
+        fondo.terminado = otra == Pantalla.Fin
+    }
+
+    private fun aLaMesa(x: Float, y: Float) {
+        deja(Pantalla.Mesa)
+        fondo.abre(MundoMesa, x, y, quieto)
+        asienta()
+    }
+
+    private fun termina(mundo: Mundo, x: Float, y: Float) {
+        deja(Pantalla.Fin)
+        fondo.abre(mundo, x, y, quieto, letrero = LISTO, avisa = true)
+        asienta()
+    }
+
+    /** Abre la pila de En espera, con el círculo desde ([x], [y]). */
+    fun abreEnEspera(x: Float, y: Float) {
+        if (pantalla == Pantalla.EnEspera || revision.enEspera.isEmpty()) return
+        deja(Pantalla.EnEspera)
+        pila.abre(revision.enEspera)
+        fondo.abre(MundoEnEspera, x, y, quieto, avisa = true)
+        asienta()
+    }
+
+    private fun atiende(fila: FilaViva) = pantalla == Pantalla.EnEspera && detalle == null && !fila.saliendo
+
+    /** La noticia de [fila] se abre como tarjeta, desde donde se tocó. */
+    fun abreDetalle(fila: FilaViva, x: Float, y: Float) {
+        if (!atiende(fila)) return
+        val noticia = fila.espera.noticia
+        detalle = fila.espera
+        elegido = noticia.newsletter
+        val medidas = llavero.medidas
+        mano.clear()
+        mano += TarjetaViva(noticia, turno++, fila.espera.dias).also {
+            it.y = y * medidas.escala - (medidas.tarjetaArriba + medidas.tarjetaAlto / 2).value
+            it.entrada = 0f
+        }
+        fondo.abre(noticia.newsletter.mundo, x, y, quieto, letrero = MundoEnEspera.nombre)
+        asienta()
+    }
+
+    /** La tarjeta abierta baja y se vuelve a ver la pila. */
+    fun cierraDetalle() {
+        if (detalle == null) return
+        mano.firstOrNull()?.let {
+            it.lanza(Salida.Abajo)
+            salientes += it
+        }
+        vuelveALaPila()
+    }
+
+    private fun vuelveALaPila() {
+        mano.clear()
+        detalle = null
+        tomada = null
+        pasoElPunto = false
+        pila.acomoda(revision.enEspera)
+        if (revision.enEspera.isEmpty()) return regresa(ANCHO / 2, AL_PIE)
+        fondo.abre(MundoEnEspera, ANCHO / 2, AL_PIE, quieto, avisa = true)
+        asienta()
+    }
+
+    /** El dedo toma una fila donde esté, aunque venga de regreso. Devuelve si se puede mover. */
+    fun tomaFila(fila: FilaViva): Boolean {
+        if (!atiende(fila)) return false
+        fila.tomada = true
+        fila.pasoElPunto = false
+        fila.vx = 0f
+        return true
+    }
+
+    fun arrastraFila(fila: FilaViva, x: Float) {
+        fila.x = x
+        val paso = abs(x) > PUNTO_FILA
+        if (paso && !fila.pasoElPunto) vibra()
+        fila.pasoElPunto = paso
+        repinta()
+    }
+
+    /** Suelta con la velocidad del dedo, en dp por segundo. */
+    fun sueltaFila(fila: FilaViva, vx: Float = 0f, cancelado: Boolean = false) {
+        fila.tomada = false
+        fila.vx = vx
+        val px = fila.x + vx * .12f
+        if (!cancelado && abs(px) > PUNTO_FILA && px * fila.x > 0) {
+            decideFila(fila, if (px > 0) Decision.Guardar else Decision.Eliminar)
+        }
+        fila.pasoElPunto = false
+        asienta()
+    }
+
+    fun decideFila(fila: FilaViva, decision: Decision) {
+        if (!atiende(fila) || decision == Decision.Despues) return
+        if (!fila.pasoElPunto) vibra()
+        resuelve(fila.espera.noticia, decision, fila.espera)
+        fila.lanza(decision.salida.x)
+        asienta()
+        siAcaboLaPila()
+    }
+
+    /** Espera a que salga la última, por si se deshace. */
+    private fun siAcaboLaPila() {
+        if (pantalla == Pantalla.EnEspera && detalle == null && pila.filas.isEmpty()) regresa(ANCHO / 2, AL_PIE)
+    }
+
+    private fun deshaceEnEspera(accion: PorDeshacer, espera: EnEspera) {
+        revision = revision.deshacer(espera)
+        almacen?.deshace(accion.noticia)
+        val lado = accion.decision.salida.x
+        // Con otra abierta, la que regresa quedaría escondida detrás
+        cierraDetalle()
+        if (pantalla != Pantalla.EnEspera) {
+            abreEnEspera(ANCHO / 2 * (1 + lado), 420f)
+            pila.filas.removeAll { it.espera == espera }
+        }
+        // Si se decidió como tarjeta y todavía va saliendo, la fila regresa desde ahí
+        val tarjeta = salientes.firstOrNull { it.noticia == accion.noticia }?.also { salientes -= it }
+        pila.regresa(espera, revision.enEspera, tarjeta?.x ?: (lado * FUERA_AL_LADO))
         asienta()
     }
 
@@ -245,7 +435,10 @@ class EstadoInicio(
     }
 
     private fun entra(newsletter: Newsletter, x: Float, y: Float, espera: Float = 0f) {
+        pantalla = Pantalla.Mazo
         abierto = newsletter
+        detalle = null
+        fondo.terminado = false
         elegido = newsletter
         fondo.abre(newsletter.mundo, x, y, quieto, espera)
         mano.clear()
@@ -286,52 +479,61 @@ class EstadoInicio(
 
     // --- Decidir ---
 
+    /** Lo que tiene en común decidir una tarjeta y una fila de la pila. */
+    private fun resuelve(noticia: Noticia, decision: Decision, espera: EnEspera?) {
+        revision = revision.decidir(noticia, decision)
+        almacen?.decide(noticia, decision)
+        porDeshacer = if (decision == Decision.Despues) null else PorDeshacer(noticia, decision, espera)
+        fondo.empuja(decision.salida.x)
+    }
+
     fun decide(tarjeta: TarjetaViva, decision: Decision) {
-        val newsletter = abierto ?: return
-        if (tarjeta !== mano.firstOrNull() || porRepartir || !tarjetaALaVista) return
+        if (tarjeta !== mano.firstOrNull() || porRepartir || !seVe(tarjeta)) return
+        if (decision == Decision.Despues && tarjeta.dias != null) return
         val conDedo = tomada === tarjeta
         if (!pasoElPunto) vibra()
         tomada = null
         pasoElPunto = false
-        revision = revision.decidir(tarjeta.noticia, decision)
-        almacen?.decide(tarjeta.noticia, decision)
-        porDeshacer = if (decision == Decision.Despues) null else PorDeshacer(tarjeta.noticia, decision)
+        resuelve(tarjeta.noticia, decision, detalle)
         mano.removeAt(0)
         tarjeta.lanza(decision.salida)
         salientes += tarjeta
-        fondo.empuja(decision.salida.x)
         // La cuña termina de entrar aunque la tarjeta haya salido por inercia o con un botón
         pulso = decision
         quedaPulso = if (conDedo) .1f else .18f
+        val newsletter = abierto ?: return vuelveALaPila()
         if (revision.mazo(newsletter).isNotEmpty()) {
             completaMano(2)
             faltaReponer = .3f
             mano.first().alzada.velocidad = 2f
         } else {
             val siguiente = revision.relevo(newsletter)
-            if (siguiente != null) {
-                releva(siguiente, ANCHO / 2 * (1 + decision.salida.x))
-            } else {
-                // "Terminaste por hoy" es de #12
-                regresa(Fondo.INICIO_X, Fondo.INICIO_Y)
+            val lado = ANCHO / 2 * (1 + decision.salida.x)
+            when {
+                siguiente != null -> releva(siguiente, lado)
+                revision.enEspera.isNotEmpty() -> abreEnEspera(ANCHO / 2, AL_PIE)
+                else -> termina(newsletter.mundo, lado, 420f)
             }
         }
         asienta()
     }
 
-    /** La última noticia guardada o eliminada regresa al frente, aunque ya se vea otro mazo o la mesa. */
+    /** La última noticia guardada o eliminada regresa al frente, o a la pila, aunque ya se vea otra pantalla. */
     fun deshace() {
-        val (noticia, salida) = porDeshacer?.let { it.noticia to it.decision.salida } ?: return
-        val suyo = noticia.newsletter
+        val accion = porDeshacer ?: return
         porDeshacer = null
+        if (accion.espera != null) return deshaceEnEspera(accion, accion.espera)
+        val noticia = accion.noticia
+        val salida = accion.decision.salida
+        val suyo = noticia.newsletter
         saltaRelevo()
         tomada = null
         pasoElPunto = false
         revision = revision.deshacer(noticia)
         almacen?.deshace(noticia)
         // Con otro mazo a medio abrir, primero regresa ese a la mesa
-        if (abierto != suyo && !llavero.abierto) regresa(Fondo.INICIO_X, Fondo.INICIO_Y)
-        if (abierto == null) {
+        if (pantalla == Pantalla.Mazo && abierto != suyo && !llavero.abierto) regresa(Fondo.INICIO_X, Fondo.INICIO_Y)
+        if (pantalla == Pantalla.Mesa) {
             cuentaPorVer()
             abre(suyo)
             return
@@ -340,18 +542,20 @@ class EstadoInicio(
         val tarjeta = salientes.firstOrNull { it.noticia == noticia }?.also { salientes -= it }
             ?: TarjetaViva(noticia, turno++).apply { x = salida.x * FUERA_AL_LADO }
         tarjeta.alzada.fija(1f)
-        val deEnfrente = mano.first()
+        val deEnfrente = mano.firstOrNull()
         if (abierto == suyo) {
-            deEnfrente.abierta = false
+            deEnfrente?.abierta = false
             mano.add(0, tarjeta)
             if (mano.size > 3) mano.removeAt(3)
         } else {
             entra(suyo, ANCHO / 2 * (1 + salida.x), 420f)
             llavero.fijaAbierto(suyo)
             mano[0] = tarjeta
-            // La del otro mazo deja su lugar en la misma dirección en que llega esta
-            deEnfrente.lanza(if (salida.x > 0) Salida.Izquierda else Salida.Derecha)
-            salientes += deEnfrente
+            // La que se veía deja su lugar en la misma dirección en que llega esta
+            if (deEnfrente != null) {
+                deEnfrente.lanza(if (salida.x > 0) Salida.Izquierda else Salida.Derecha)
+                salientes += deEnfrente
+            }
         }
         asienta()
     }
@@ -365,8 +569,8 @@ class EstadoInicio(
 
     /** Atrapa la tarjeta de enfrente, aunque venga en vuelo. */
     fun toma(): TarjetaViva? {
-        if (porRepartir || !tarjetaALaVista) return null
         val frente = mano.firstOrNull() ?: return null
+        if (porRepartir || !seVe(frente)) return null
         frente.vx = 0f
         frente.vy = 0f
         frente.entrada = 9f
@@ -377,17 +581,18 @@ class EstadoInicio(
         return frente
     }
 
-    /** [dx], [dy]: cuánto se ha movido el dedo. Hacia abajo la tarjeta se resiste, porque ahí no hay decisión. */
+    /** [dx], [dy]: cuánto se ha movido el dedo. La tarjeta se resiste hacia donde no hace nada: abajo, o arriba si está En espera. */
     fun arrastra(dx: Float, dy: Float) {
         val tarjeta = tomada ?: return
         tarjeta.x = tomadaX + dx
         tarjeta.y = tomadaY + when {
             tarjeta.abierta -> 0f
             abs(tarjeta.x) > abs(dy) -> dy * .12f
-            dy > 0 -> dy * .18f
+            (dy > 0) == (tarjeta.dias == null) -> dy * .18f
             else -> dy
         }
-        val paso = abs(tarjeta.x) > PUNTO || subida(tarjeta) > PUNTO
+        val vertical = if (tarjeta.dias == null) subida(tarjeta) else -subida(tarjeta)
+        val paso = abs(tarjeta.x) > PUNTO || vertical > PUNTO
         if (paso && !pasoElPunto) vibra()
         pasoElPunto = paso
         if (quieto) {
@@ -409,7 +614,8 @@ class EstadoInicio(
         when {
             abs(px) > PUNTO && abs(px) > abs(py) && px * tarjeta.x > 0 ->
                 decide(tarjeta, if (px > 0) Decision.Guardar else Decision.Eliminar)
-            py < -PUNTO && subida(tarjeta) > 0 -> decide(tarjeta, Decision.Despues)
+            tarjeta.dias == null && py < -PUNTO && subida(tarjeta) > 0 -> decide(tarjeta, Decision.Despues)
+            tarjeta.dias != null && py > PUNTO && subida(tarjeta) < 0 -> cierraDetalle()
             else -> cancela()
         }
     }
@@ -421,7 +627,7 @@ class EstadoInicio(
     }
 
     fun tocaGlobo(x: Float, y: Float) {
-        if (!quieto) llavero.tocaGlobo(x, y)
+        if (!quieto && pantalla == Pantalla.Mesa) llavero.tocaGlobo(x, y)
     }
 
     // --- El tiempo ---
@@ -454,7 +660,7 @@ class EstadoInicio(
         val frente = mano.firstOrNull()
         for (i in mano.indices) {
             val tarjeta = mano[i]
-            if (tarjetaALaVista) tarjeta.entrada += dt
+            if (seVe(tarjeta)) tarjeta.entrada += dt
             if (tarjeta !== tomada && !porRepartir) tarjeta.regresa(dt)
         }
         if (frente != null) {
@@ -467,10 +673,17 @@ class EstadoInicio(
         if (!tarjetaALaVista) cubierta = null
         salientes.removeAll { it !== cubierta && it.sale(dt) }
         avanzaCunas(dt)
-        fondo.avanza(dt, frente?.x ?: 0f, enMesa = abierto == null)
+        fuera = tramo(fuera + (if (seVanLasEtiquetas) dt else -dt) / DEJA_LA_MESA, 0f, 1f)
+        fondo.avanza(dt, frente?.x ?: 0f, enMesa = pantalla == Pantalla.Mesa)
         llavero.avanza(dt)
         if (llavero.enMesa) pendiente?.let(::abre)
+        if (pantalla == Pantalla.EnEspera) {
+            pila.avanza(dt, conDetalle = detalle != null)
+            siAcaboLaPila()
+        }
     }
+
+    private val seVanLasEtiquetas get() = pantalla == Pantalla.EnEspera || pantalla == Pantalla.Fin
 
     private fun avanzaCunas(dt: Float) {
         val tarjeta = tomada
@@ -489,7 +702,7 @@ class EstadoInicio(
     private fun avanceDelDedo(tarjeta: TarjetaViva, decision: Decision) = when (decision) {
         Decision.Guardar -> tarjeta.x / PUNTO
         Decision.Eliminar -> -tarjeta.x / PUNTO
-        Decision.Despues -> if (abs(tarjeta.x) < 50) subida(tarjeta) / PUNTO else 0f
+        Decision.Despues -> if (tarjeta.dias == null && abs(tarjeta.x) < 50) subida(tarjeta) / PUNTO else 0f
     }.coerceIn(0f, 1f)
 
     // --- Animaciones de Android desactivadas ---
@@ -510,6 +723,8 @@ class EstadoInicio(
         cunas.fill(0f)
         pulso = null
         cubierta = null
+        fuera = if (seVanLasEtiquetas) 1f else 0f
+        pila.aquieta(conDetalle = detalle != null)
         fondo.aquieta()
         llavero.aquieta()
         pendiente?.let(::abre)

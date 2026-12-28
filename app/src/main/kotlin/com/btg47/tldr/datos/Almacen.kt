@@ -13,17 +13,22 @@ import androidx.room.Transaction
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.btg47.tldr.correo.Edicion
+import com.btg47.tldr.revision.DIAS_EN_ESPERA
 import com.btg47.tldr.revision.Decision
+import com.btg47.tldr.revision.EnEspera
 import com.btg47.tldr.revision.Newsletter
 import com.btg47.tldr.revision.Noticia
 import com.btg47.tldr.revision.Revision
+import com.btg47.tldr.revision.diasQueQuedan
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
+/** Una noticia En espera se guarda como Nueva: lo que la distingue es la fecha de su edición. */
 enum class Estado { Nueva, Guardada, Eliminada }
 
 @Entity(tableName = "noticia", primaryKeys = ["id"])
@@ -59,8 +64,21 @@ interface Consultas {
     fun newsletters(): List<FilaNewsletter>
 
     // shortcut: los patrocinios se guardan pero no se muestran, hasta que Config (#15) deje encenderlos
-    @Query("SELECT * FROM noticia WHERE estado = 'Nueva' AND fecha = :fecha AND NOT patrocinio ORDER BY posicion")
-    fun nuevas(fecha: String): List<FilaNoticia>
+    @Query("SELECT * FROM noticia WHERE estado = 'Nueva' AND fecha >= :hoy AND NOT patrocinio ORDER BY posicion")
+    fun nuevas(hoy: String): List<FilaNoticia>
+
+    @Query("SELECT * FROM noticia WHERE estado = 'Nueva' AND fecha < :hoy AND fecha >= :desde AND NOT patrocinio ORDER BY fecha, id")
+    fun enEspera(hoy: String, desde: String): List<FilaNoticia>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM noticia WHERE fecha >= :hoy AND NOT patrocinio)")
+    fun llegaron(hoy: String): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM noticia WHERE estado != 'Nueva' AND cambio >= :desde)")
+    fun seDecidio(desde: Long): Boolean
+
+    /** La última noticia se queda aunque haya caducado: de su id sale el de la siguiente, y no debe repetirse. */
+    @Query("DELETE FROM noticia WHERE estado = 'Nueva' AND fecha < :desde AND id < (SELECT MAX(id) FROM noticia)")
+    fun borraCaducadas(desde: String)
 
     @Query("SELECT EXISTS(SELECT 1 FROM correo WHERE id = :id)")
     fun yaExtraido(id: String): Boolean
@@ -139,10 +157,23 @@ class Almacen(context: Context, archivo: String?) {
     /** Un solo hilo: Guardar y su Deshacer se escriben en ese orden, y se lee después de lo que falte por escribir. */
     private val enOrden = Executors.newSingleThreadExecutor()
 
-    /** Las Nuevas por revisar de [dia], con todos los newsletters que han llegado. */
+    /**
+     * Lo que hay por revisar en [dia], con todos los newsletters que han llegado. Si al cambiar de zona horaria
+     * vuelve a ser ayer, las de una edición "de mañana" siguen siendo Nuevas.
+     */
     suspend fun lee(dia: LocalDate): Revision = withContext(enOrden.asCoroutineDispatcher()) {
-        Revision(consultas.newsletters().map { it.newsletter }, consultas.nuevas("$dia").map { it.noticia })
+        Revision(
+            consultas.newsletters().map { it.newsletter },
+            consultas.nuevas("$dia").map { it.noticia },
+            consultas.enEspera("$dia", desde = "${dia.minusDays(DIAS_EN_ESPERA)}")
+                .map { EnEspera(it.noticia, diasQueQuedan(LocalDate.parse(it.fecha), dia)) },
+            consultas.llegaron("$dia"),
+            consultas.seDecidio(desde = dia.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()),
+        )
     }
+
+    /** Aparte de [lee], para que nada se borre mientras todavía se ve en la pantalla. */
+    fun borraCaducadas(dia: LocalDate) = enOrden.execute { consultas.borraCaducadas("${dia.minusDays(DIAS_EN_ESPERA)}") }
 
     fun yaExtraido(correo: String): Boolean = enOrden.submit(Callable { consultas.yaExtraido(correo) }).get()
 

@@ -138,7 +138,7 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 - **Pila:** cartas inclinadas, unas sobre otras, con los días que les quedan en grande. La que caduca antes va arriba y al frente.
 - **Urgencia:** con 1 día, carta más grande y rellena con el acento de su newsletter, número de 118 sp; con 2 o 3, gris con el número en el texto de acento; con más, gris oscuro.
 - **Fondo:** el horizonte es la carátula de un reloj. Una manecilla lo recorre y enciende las marcas a su paso.
-- **Uso:** igual que las filas de la Lista. La tarjeta abierta dice “Caduca en N días” en lugar del tiempo de lectura.
+- **Uso:** igual que las filas de la Lista. Se decide al proyectar más de 90 dp. La tarjeta abierta dice “Caduca en N días” en lugar del tiempo de lectura.
 
 ## Config
 
@@ -154,10 +154,10 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 - **La cinta de la mesa avisa:** con la misma forma de 46 dp, blanca y con texto negro de 28 sp, dice “Conectar Outlook” la primera vez, “Conectando con Outlook…”, “Actualizando…” al jalar, “Sin internet /// Jala para reintentar”, “No se pudo revisar tu correo /// Jala para reintentar”, “No se pudo leer un correo de TLDR /// Sigue en tu bandeja”, “No se pudo conectar Outlook /// Toca para reintentar” o “Sin internet para conectar Outlook /// Toca para reintentar”. Se toca solo cuando pide conectar. Al abrir la app se actualiza sin avisar.
 - **Jalar para actualizar:** hacia abajo desde cualquier lugar de la mesa que no sea una etiqueta ni la cinta cuando pide conectar. La cinta y el encabezado bajan con el dedo, hasta 46 dp y con resistencia (35 %). Vibra al pasar 110 dp y actualiza al soltar; si no, regresa con resorte.
 - **Mesa sin newsletters:** el encabezado dice “Buscando noticias…”, “Hoy no han llegado noticias” o, si algo falta o falló, “Aún no hay noticias”. Debajo, a 15.5 sp, qué hacer. El título se encoge si no cabe.
-- **Mesa sin nada por ver:** el encabezado dice “No hay noticias por ver”.
+- **Mesa sin nada por ver:** con noticias En espera, el encabezado dice “No hay noticias por ver”; si hoy no llegó nada, lo mismo que la mesa sin newsletters.
 - **Más de tres newsletters:** en la mesa caben cinco etiquetas; desde la sexta se gira el globo y la siguiente asoma. Los newsletters nuevos usan el tema neutro.
 - **Noticia sin imagen:** la primera parte del nombre de su sección, a 132 sp en el acento, recortada por el borde y con deriva lenta. Si la imagen llega con la tarjeta ya a la vista, aparece sobre la palabra en 0.34 s.
-- **Terminaste por hoy:** título a 76 sp, cuándo llegan las siguientes y una luna. El horizonte sube.
+- **Terminaste por hoy:** título a 76 sp, cuándo llegan las siguientes y una luna. El horizonte sube 120 dp. Se queda en el mundo del último mazo; si se acabó la pila o la app se abre así, en la carátula de En espera.
 
 ## Primera vez
 

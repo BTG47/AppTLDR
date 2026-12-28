@@ -55,7 +55,8 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
     private val circulo = Path()
     private val cielos = HashMap<Mundo, Brush>()
     private val suelos = HashMap<Mundo, Brush>()
-    private val textos = HashMap<String, TextLayoutResult>()
+    private val textosOscuros = HashMap<String, TextLayoutResult>()
+    private val textosClaros = HashMap<String, TextLayoutResult>()
 
     // Se definen en una unidad y se escalan al dibujar, para no crear un degradado por cuadro
     private val estela = Brush.horizontalGradient(
@@ -77,7 +78,9 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
     private val filo = Stroke(2f)
 
     private var par = 0f
+    /** Cuánto está más arriba el horizonte: lo que se mece y, dentro de eso, [alza]. */
     private var mecida = 0f
+    private var alza = 0f
     private var baja = 0f
     private var arriba = 0f
 
@@ -86,13 +89,14 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
         this@PintaFondo.baja = baja
         this@PintaFondo.arriba = arriba
         par = fondo.paralaje
-        mecida = fondo.mecidaY
+        mecida = fondo.mecidaY + fondo.alza
+        alza = fondo.alza
         val alto = ALTO + baja
         for (i in fondo.capas.indices) {
             val capa = fondo.capas[i]
             if (capa.avance < 0) continue
             if (capa.avance >= 1) {
-                escena(capa.mundo, fondo, alto)
+                escena(capa, fondo, alto)
                 continue
             }
             val s = 1 - (1 - capa.avance).pow(3)
@@ -100,7 +104,7 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
             val centro = Offset(capa.x, capa.y)
             circulo.rewind()
             circulo.addOval(Rect(centro, radio))
-            clipPath(circulo) { escena(capa.mundo, fondo, alto) }
+            clipPath(circulo) { escena(capa, fondo, alto) }
             drawCircle(capa.mundo.luz, radio, centro, alpha = 1 - s, style = Stroke(10f))
         }
     }
@@ -110,6 +114,7 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
         baja = 0f
         par = 0f
         mecida = 0f
+        alza = 0f
         cieloYHorizonte(mundo, tiempo, ALTO)
     }
 
@@ -121,7 +126,8 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
         for (i in fondo.lluvia.indices) if (fondo.lluvia[i].cerca) meteoro(fondo.lluvia[i], fondo)
     }
 
-    private fun DrawScope.escena(mundo: Mundo, fondo: Fondo, alto: Float) {
+    private fun DrawScope.escena(capa: Capa, fondo: Fondo, alto: Float) {
+        val mundo = capa.mundo
         if (mundo.atmosfera == Atmosfera.Meteoros) mesa(mundo, fondo, alto) else cieloYHorizonte(mundo, fondo.tiempo, alto)
         for (i in fondo.ondas.indices) {
             val o = fondo.ondas[i]
@@ -131,7 +137,7 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
                 alpha = .5f * (1 - o.avance), style = Stroke(26 * (1 - o.avance)),
             )
         }
-        cinta(mundo, fondo)
+        cinta(capa, fondo)
     }
 
     private fun DrawScope.cielo(mundo: Mundo, alto: Float) {
@@ -161,6 +167,7 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
             Atmosfera.Agua -> agua(mundo, t)
             Atmosfera.Noche -> estrellas(mundo, t)
             Atmosfera.Malla -> malla(mundo, t, cerca = true)
+            Atmosfera.Caratula -> caratula(mundo, t)
             else -> arcos(mundo, t)
         }
     }
@@ -216,19 +223,19 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
 
     // --- Cinta ---
 
-    private fun DrawScope.cinta(mundo: Mundo, fondo: Fondo) {
+    private fun DrawScope.cinta(capa: Capa, fondo: Fondo) {
+        val mundo = capa.mundo
         val t = fondo.tiempo
         val mecida = fondo.mecidaX
-        val enMesa = mundo === MundoMesa
-        val jalon = if (enMesa) fondo.jalon.valor else 0f
-        val aviso = if (enMesa) fondo.aviso else null
+        val jalon = if (capa.avisa) fondo.jalon.valor else 0f
+        val aviso = if (capa.avisa) fondo.aviso else null
         franja(62f + jalon, .034f - sin(t * .4f) * .012f - mecida * .0005f) {
             drawRect(mundo.horizonteArriba, Offset(-230f, -13f), Size(460f, 26f))
         }
-        val dice = aviso ?: mundo.nombre
-        val texto = textos.getOrPut(dice) {
+        val dice = aviso ?: capa.letrero
+        val tinta = if (aviso == null && mundo.cinta == mundo.acento) mundo.sobreAcento else Colores.Tinta
+        val texto = (if (tinta == Color.White) textosClaros else textosOscuros).getOrPut(dice) {
             val uno = "$dice  ///  "
-            val tinta = if (aviso == null && mundo.cinta == mundo.acento) mundo.sobreAcento else Colores.Tinta
             val estilo = titular(if (aviso == null) 23.sp else 28.sp).copy(color = tinta)
             val veces = (560 / letras.measure(uno, estilo, density = UNIDAD).size.width) + 2
             letras.measure(uno.repeat(veces), estilo, softWrap = false, maxLines = 1, density = UNIDAD)
@@ -340,7 +347,7 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
         val radio = t * 105 % 430
         val apaga = ((430 - radio) / 160).coerceIn(0f, 1f)
         val hasta = if (cerca) ALTO + p else 140f
-        var y = if (cerca) floor(660 / p) * p else -p
+        var y = if (cerca) floor((660 - alza) / p) * p else -p
         while (y < hasta) {
             var x = -p
             while (x < ANCHO + p) {
@@ -375,6 +382,33 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
             val centro = Offset(CENTRO_X + par * .6f, CENTRO_Y - mecida + 16 + i * 32 + sin(t * .4f + i) * 5)
             drawCircle(mundo.adorno, RADIO, centro, .6f - i * .1f, ARCO)
         }
+    }
+
+    // --- En espera: el horizonte es la carátula de un reloj; la manecilla la recorre y enciende las marcas a su paso ---
+
+    private fun DrawScope.caratula(mundo: Mundo, t: Float) = translate(top = baja) {
+        val cx = CENTRO_X + par * .6f
+        val cy = CENTRO_Y - mecida
+        val manecilla = t * .022f % .42f - .24f
+        for (i in -22..14) {
+            val angulo = i * .0125f
+            val larga = i % 5 == 0
+            val lejos = (angulo - manecilla) / .022f
+            val luz = exp(-lejos * lejos)
+            marca(
+                cx, cy, angulo, RADIO - 14, RADIO - 14 - if (larga) 24 else 13,
+                if (luz > .15f) Color.White else mundo.adorno,
+                (if (larga) .6f else .34f) + luz * .4f, (if (larga) 3f else 1.6f) + luz * 1.4f,
+            )
+        }
+        marca(cx, cy, manecilla, RADIO - 8, RADIO - 54, Color.White, .9f, 2.4f)
+    }
+
+    /** Una raya hacia el centro de la carátula, entre los radios [desde] y [hasta]. */
+    private fun DrawScope.marca(cx: Float, cy: Float, angulo: Float, desde: Float, hasta: Float, color: Color, alfa: Float, grueso: Float) {
+        val s = sin(angulo)
+        val c = -cos(angulo)
+        drawLine(color, Offset(cx + desde * s, cy + desde * c), Offset(cx + hasta * s, cy + hasta * c), grueso, alpha = alfa.coerceAtMost(1f))
     }
 
     // --- Mesa: estrellas, la luna y el globo a la izquierda, donde chocan las cartas ---

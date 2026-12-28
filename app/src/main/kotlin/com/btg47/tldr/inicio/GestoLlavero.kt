@@ -30,8 +30,9 @@ private suspend fun PointerInputScope.atiende(estado: EstadoInicio, medidas: Med
     val llavero = estado.llavero
     awaitEachGesture {
         val inicio = awaitFirstDown(requireUnconsumed = true)
-        if (estado.abierto != null) return@awaitEachGesture
-        val primera = llavero.bajo(inicio.position.x / unidad, inicio.position.y / unidad)
+        if (!estado.seJala) return@awaitEachGesture
+        // En "Terminaste por hoy" no hay etiquetas que tocar
+        val primera = if (estado.pantalla == Pantalla.Mesa) llavero.bajo(inicio.position.x / unidad, inicio.position.y / unidad) else null
         if (primera == null) {
             estado.tocaGlobo(inicio.position.x / unidad, inicio.position.y / unidad)
             jala(estado, inicio, unidad)
@@ -44,7 +45,7 @@ private suspend fun PointerInputScope.atiende(estado: EstadoInicio, medidas: Med
         while (true) {
             val cambio = awaitPointerEvent(PointerEventPass.Main).changes.firstOrNull { it.id == inicio.id }
             // También termina si mientras tanto se abrió un mazo que esperaba su turno
-            if (cambio == null || cambio.isConsumed || estado.abierto != null) {
+            if (cambio == null || cambio.isConsumed || estado.pantalla != Pantalla.Mesa) {
                 estado.sueltaGiro(0f)
                 estado.enfoca(null)
                 return@awaitEachGesture
@@ -88,7 +89,7 @@ private suspend fun AwaitPointerEventScope.jala(estado: EstadoInicio, inicio: Po
     try {
         while (true) {
             val cambio = awaitPointerEvent(PointerEventPass.Main).changes.firstOrNull { it.id == inicio.id }
-            if (cambio == null || cambio.isConsumed || estado.abierto != null) return
+            if (cambio == null || cambio.isConsumed || !estado.seJala) return
             if (cambio.changedToUp()) {
                 cancelado = false
                 return
@@ -113,7 +114,7 @@ private fun Modifier.pasaElRaton(estado: EstadoInicio, medidas: Medidas) = point
         while (true) {
             val evento = awaitPointerEvent()
             val raton = evento.changes.first()
-            if (raton.type != PointerType.Mouse || raton.pressed || !estado.llavero.enMesa) continue
+            if (raton.type != PointerType.Mouse || raton.pressed || !estado.llavero.enMesa || estado.pantalla != Pantalla.Mesa) continue
             when (evento.type) {
                 PointerEventType.Enter, PointerEventType.Move ->
                     estado.enfoca(estado.llavero.bajo(raton.position.x / unidad, raton.position.y / unidad))

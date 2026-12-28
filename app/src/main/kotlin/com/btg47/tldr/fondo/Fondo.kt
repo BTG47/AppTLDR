@@ -6,8 +6,11 @@ import kotlin.math.exp
 import kotlin.math.min
 import kotlin.random.Random
 
-/** Un mundo que se abre en círculo desde ([x], [y]). [avance] va de 0 a 1; por debajo de 0 todavía espera su turno. */
-class Capa(val mundo: Mundo, val x: Float, val y: Float, var avance: Float)
+/**
+ * Un mundo que se abre en círculo desde ([x], [y]). [avance] va de 0 a 1; por debajo de 0 todavía espera su turno.
+ * [letrero]: lo que dice su cinta. [avisa]: su cinta cambia por [Fondo.aviso] cuando hay uno.
+ */
+class Capa(val mundo: Mundo, val x: Float, val y: Float, var avance: Float, val letrero: String = mundo.nombre, val avisa: Boolean = false)
 
 class Onda(val x: Float, val y: Float) {
     var avance = 0f
@@ -37,7 +40,7 @@ class Marea(val nivel: Resorte) {
 class Fondo {
     var tiempo = 6f
         private set
-    val capas = mutableListOf(Capa(MundoMesa, INICIO_X, INICIO_Y, 1f))
+    val capas = mutableListOf(Capa(MundoMesa, INICIO_X, INICIO_Y, 1f, avisa = true))
     val ondas = mutableListOf<Onda>()
     val lluvia = mutableListOf<Meteoro>()
     val golpes = mutableListOf<Golpe>()
@@ -61,7 +64,12 @@ class Fondo {
         private set
     private var prisa = 0f
 
-    /** Lo que dice la cinta de la mesa en lugar de su nombre. */
+    /** Al terminar por hoy, el horizonte sube. */
+    var terminado = false
+    var alza = 0f
+        private set
+
+    /** Lo que dice la cinta en lugar de su letrero, en los mundos que avisan. */
     var aviso: String? = null
 
     /** Cuánto baja la cinta de la mesa al jalarla. */
@@ -82,11 +90,14 @@ class Fondo {
     private var caidas = 0
 
     /** [espera]: segundos antes de que el círculo empiece. */
-    fun abre(mundo: Mundo, x: Float, y: Float, inmediato: Boolean, espera: Float = 0f) {
+    fun abre(
+        mundo: Mundo, x: Float, y: Float, inmediato: Boolean, espera: Float = 0f,
+        letrero: String = mundo.nombre, avisa: Boolean = mundo === MundoMesa,
+    ) {
         // Un mundo que todavía no asomaba ya no se abre
         if (inmediato) capas.clear() else capas.removeAll { it.avance < 0 }
-        if (capas.size == 1 && capas[0].mundo === mundo) return
-        capas += Capa(mundo, x, y, if (inmediato) 1f else -espera / ABRIR)
+        if (capas.size == 1 && capas[0].mundo === mundo && capas[0].letrero == letrero) return
+        capas += Capa(mundo, x, y, if (inmediato) 1f else -espera / ABRIR, letrero, avisa)
     }
 
     /** Una decisión empuja el fondo hacia donde salió la tarjeta. [dx]: 1 derecha, -1 izquierda, 0 arriba. */
@@ -112,6 +123,7 @@ class Fondo {
         prisa *= exp(-dt * 3.2f)
         cinta += (22 + prisa) * dt
         arrastre += (arrastreTarjeta * .07f - arrastre) * min(1f, dt * 9)
+        alza += (metaDeAlza - alza) * min(1f, dt * 4)
         ondas.removeAll { it.avance += dt / .6f; it.avance >= 1 }
         capas.forEach { it.avance = min(1f, it.avance + dt / ABRIR) }
         val completa = capas.indexOfLast { it.avance >= 1 }
@@ -130,6 +142,8 @@ class Fondo {
         golpes.removeAll { it.avance += dt / .75f; it.avance >= 1 }
     }
 
+    private val metaDeAlza get() = if (terminado) ALZA else 0f
+
     private fun llueve(dt: Float) {
         faltaParaCaer -= dt
         if (faltaParaCaer < 0) {
@@ -145,6 +159,7 @@ class Fondo {
         golpes.clear()
         arrastre = 0f
         prisa = 0f
+        alza = metaDeAlza
         vaivenX.fija(0f)
         vaivenY.fija(0f)
         if (!jalando) jalon.fija(0f)
@@ -155,6 +170,9 @@ class Fondo {
     companion object {
         /** Lo que tarda un mundo en abrirse, en segundos. */
         private const val ABRIR = .55f
+
+        /** Cuánto sube el horizonte al terminar por hoy. */
+        private const val ALZA = 120f
 
         const val ANCHO = 384f
         const val ALTO = 832f

@@ -97,7 +97,7 @@ internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, medidas: Medida
                 alpha = when {
                     // Casi transparente y no del todo: si no, Android no la dibuja y no queda preparada
                     lugar == ENSAYO -> .004f
-                    lugar == 2 || !estado.tarjetaALaVista -> 0f
+                    lugar == 2 || !estado.seVe(tarjeta) -> 0f
                     else -> 1f
                 }
                 translationX = tarjeta.x * density
@@ -122,7 +122,7 @@ internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, medidas: Medida
             LetraContenida {
                 Acciones(
                     tarjeta.noticia, mundo, alFrente,
-                    abre = { if (estado.tarjetaALaVista) contexto.abreArticulo(estado.vista(tarjeta.noticia).url) },
+                    abre = { if (estado.seVe(tarjeta)) contexto.abreArticulo(estado.vista(tarjeta.noticia).url) },
                     decide = { estado.decide(tarjeta, it) },
                 )
             }
@@ -218,7 +218,7 @@ private fun Texto(tarjeta: TarjetaViva, estado: EstadoInicio, mundo: Mundo, modi
         Row(Modifier.fillMaxWidth().llega(tarjeta, estado, 1), Arrangement.SpaceBetween) {
             val dato = cuerpo(13.5.sp).copy(color = Colores.Secundario)
             BasicText(noticia.seccion, Modifier.weight(1f), dato, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            BasicText(noticia.etiqueta, Modifier.padding(start = 8.dp), dato, maxLines = 1)
+            BasicText(tarjeta.dias?.let(::caducaEn) ?: noticia.etiqueta, Modifier.padding(start = 8.dp), dato, maxLines = 1)
         }
         val titulo = remember(noticia.titulo) { tituloDeNoticia(noticia.titulo) }
         BasicText(
