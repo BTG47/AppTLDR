@@ -72,6 +72,8 @@ Confirmada con un correo real de cada newsletter del 2026-12-22 y del 2026-12-23
 
 Una sección puede traer patrocinios mezclados con noticias normales.
 
+A veces hay una encuesta a los lectores (`id="reader-survey"`, vista en AI el 2026-12-28, tras la línea de edición). No es una noticia y se ignora, salvo que traiga un título de noticia: entonces es error.
+
 ## Correos: borrado y errores
 
 - Cuando todas las noticias de un correo se extrajeron bien, el correo se mueve a Elementos eliminados (`move` a `deleteditems` en Graph). No se borra de forma permanente.

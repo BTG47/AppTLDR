@@ -1,0 +1,906 @@
+<html lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		
+		<meta name="viewport" content="width=device-width">
+		<meta name="x-apple-disable-message-reformatting">
+		<title>TLDR AI</title>
+		<meta name="color-scheme" content="light dark">
+		<meta name="supported-color-schemes" content="light dark">
+		<style type="text/css">
+			:root {
+				color-scheme: light dark; supported-color-schemes: light dark;
+			}
+			*,
+			*:after,
+			*:before {
+				-webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;
+			}
+			* {
+				-ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%;
+			}
+			
+			html,
+			body,
+			.document {
+				width: 100% !important; height: 100% !important; margin: 0; padding: 0;
+			}
+			
+			body {
+				-webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
+			}
+			
+			div[style*="margin: 16px 0"] {
+				margin: 0 !important;
+			}
+			
+			table,
+			td {
+				mso-table-lspace: 0pt; mso-table-rspace: 0pt;
+			}
+			
+			table {
+				border-spacing: 0; border-collapse: collapse; table-layout: fixed; margin: 0 auto;
+			}
+			
+			img {
+				-ms-interpolation-mode: bicubic; max-width: 100%; border: 0;
+			}
+			
+			*[x-apple-data-detectors] {
+				color: inherit !important; text-decoration: none !important;
+			}
+			
+			.x-gmail-data-detectors,
+			.x-gmail-data-detectors *,
+			.aBn {
+				border-bottom: 0 !important; cursor: default !important;
+			}
+			
+			.btn {
+				-webkit-transition: all 200ms ease; transition: all 200ms ease;
+			}
+			
+			.btn:hover {
+				background-color: #f67575; border-color: #f67575;
+			}
+			
+			* {
+				font-family: Arial, Helvetica, sans-serif; font-size: 18px;
+			}
+			
+			@media screen and (max-width: 600px) {
+				.container {
+					width: 100%; margin: auto;
+				}
+				.stack {
+					display: block!important; width: 100%!important; max-width: 100%!important;
+				}
+				.btn {
+					display: block; width: 100%; text-align: center;
+				}
+			}
+			
+			body,
+			p,
+			td,
+			tr,
+			.body,
+			table,
+			h1,
+			h2,
+			h3,
+			h4,
+			h5,
+			h6,
+			div,
+			span {
+				background-color: #FEFEFE !important; color: #010101 !important;
+			}
+			
+			@media (prefers-color-scheme: dark) {
+				body,
+				p,
+				td,
+				tr,
+				.body,
+				table,
+				h1,
+				h2,
+				h3,
+				h4,
+				h5,
+				h6,
+				div,
+				span {
+					background-color: #27292D !important; color: #FEFEFE !important;
+				}
+			}
+			
+			a {
+				color: inherit !important; text-decoration: underline !important;
+			}
+
+		</style>
+		<!--[if mso | ie]>
+		<style type="text/css">
+			a {
+				background-color: #FEFEFE !important; color: #010101 !important;
+			}
+			@media (prefers-color-scheme: dark) {
+				a {
+					background-color: #27292D !important; color: #FEFEFE !important;
+				}
+			}
+	 </style>
+			<![endif]-->
+	</head>
+	<body><div style="display: none; max-height: 0px; overflow: hidden;">SpaceXSI has started training its 3.6T looped model, which has a lot more unique training data. The company has only around 20 days to train&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;‌&nbsp;</div>
+		<div style="display: none; max-height: 0px; overflow: hidden;">
+			<br>
+		</div>
+
+		<table role="presentation" align="center" class="document">
+			<tbody>
+				<tr>
+					<td valign="top">
+						<table role="presentation" align="center" border="0" cellpadding="0" cellspacing="0" class="container" width="600">
+							<tbody>
+								<tr class="inner-body">
+									<td>
+										<table role="presentation" align="center" border="0" cellpadding="0" cellspacing="0" width="100%">
+											<tbody>
+												<tr class="header">
+													<td bgcolor="" class="container">
+
+														<table role="presentation" width="100%">
+															<tbody>
+																<tr>
+																	<td class="container">
+																		<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" style="margin-top: 0px;" width="100%">
+																			<tbody>
+																				<tr>
+																					<td style="padding: 0px;">
+																						<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																							<tbody>
+																								<tr>
+																									<td class="container" style="padding: 15px 15px;">
+																										<div style="text-align: center;">
+    <span style="margin-right: 0px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fai%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank"><span>Sign Up</span></a>
+  |<span style="margin-right: 2px; margin-left: 2px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fadvertise%2F%3Futm_source=tldrai%26utm_medium=newsletter%26utm_campaign=advertisetopnav/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank"><span>Advertise</span></a></span>|<span style="margin-left: 2px;"><a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Flist.tldrnewsletter.com%2Fcampaign%2F4edd2929-3b58-467b-9e8e-d0f47b2b6fad%2Fae846512-a629-40da-b8c2-18d0168f5b5a/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>View Online</span></a></span>
+																											<br>
+																										</span></div>
+																									</td>
+																								</tr>
+																							</tbody>
+																						</table>
+
+																						<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																							<tbody>
+																								<tr>
+																									<td class="container" style="text-align: center;"><span data-darkreader-inline-color="" style="--darkreader-inline-color:#3db3ff; color: rgb(51, 175, 255) !important; font-size: 30px;">T</span><span style="font-size: 30px;"><span data-darkreader-inline-color="" style="color: rgb(232, 192, 96) !important; --darkreader-inline-color:#e8c163; font-size:30px;">L</span><span data-darkreader-inline-color="" style="color: rgb(101, 195, 173) !important; --darkreader-inline-color:#6ec7b2; font-size:30px;">D</span></span><span data-darkreader-inline-color="" style="--darkreader-inline-color:#dd6e6e; color: rgb(220, 107, 107) !important; font-size: 30px;">R</span>
+																										<br>
+																									</td>
+																								</tr>
+																							</tbody>
+																						</table>
+
+																						<br>
+
+																						<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																							<tbody>
+																								
+																							</tbody>
+																						</table>
+
+
+																						<table role="presentation" style="table-layout: fixed; width:100%;" width="100%">
+																							<tbody>
+																								<tr>
+																									<td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;">
+																										<div style="text-align: center;">
+
+																											<h1><strong>TLDR AI <span id="date">2026-12-28</span></strong></h1>
+																										</div>
+																									</td>
+																								</tr>
+																							</tbody>
+																						</table>
+																						<table role="presentation" style="table-layout: fixed; width:100%;" width="100%">
+																							<tbody>
+																								
+																							</tbody>
+																						</table>
+<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+  <tbody>
+    <tr id="reader-survey"><td class="container" style="padding: 15px 15px;">
+  <div class="text-block reader-survey">
+    <div>
+      <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fdanni763618.typeform.com%2Fto%2FvUp7HEUg%23newsletter=ai%26date=00000000%26em_tldr=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>❤️ <strong>Help us improve TLDR in 2027!</strong></span></a>
+      <br><br>
+      <div style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">As we enter the new year, we'd love to know what you'd like to see from us next. Take a quick, 3-minute survey <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fdanni763618.typeform.com%2Fto%2FvUp7HEUg%23newsletter=ai%26date=00000000%26em_tldr=00000000/2/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">here</a> to share your feedback.<br><br>We use this information to decide what lands in your inbox and build you the best product experience.</div>
+    </div>
+  </div>
+</td></tr>
+  </tbody>
+</table>
+																						
+																					</td>
+																				</tr>
+																			</tbody>
+																		</table>
+																	</td>
+																</tr>
+															</tbody>
+														</table>
+													</td>
+												</tr>
+												<tr bgcolor="">
+													<td class="container">
+
+														<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+															<tbody>
+																<tr>
+																	<td style="padding: 0px;">
+
+																		<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																			<tbody>
+																				<tr>
+																					<td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+																						<div class="text-block">
+																							<div style="text-align: center;"><span style="font-size: 36px;"><span style="font-size:36px;">🚀</span></span></div></div>
+																					</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																			<tbody>
+																				<tr>
+																					<td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+																						<div class="text-block">
+																							<div style="text-align: center;">
+
+																								<h1><strong>Headlines &amp; Launches</strong></h1>
+																							</div>
+																						</div>
+																					</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		<table role="presentation" style="table-layout: fixed; width: 100%;" width="100%">
+																			<tbody>
+																				<tr>
+																					<td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fthreadreaderapp.com%2Fthread%2F2136222634945790377.html%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>We decided to go with the 1.8T looped model for Grok 4.8 (1 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    SpaceXSI has started training its 3.6T looped model, which has a lot more unique training data. The company has only around 20 days to train the models on 220,000 GB300s. Its old stack, which could not scale beyond around 45,000 GPUs, would have taken over 6 months to complete the task. The efficiency of the company's first-principles C/C++ stack is paying off.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.calcalistech.com%2Fctechnews%2Farticle%2Fj6x196lwk%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Ilya Sutskever's Safe Superintelligence is laying the groundwork for a commercial launch (6 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Safe Superintelligence is submitting a growing series of trademark applications in the US, UK, and Europe, suggesting that the company is preparing for the possibility of a commercial offering. The filings explicitly cover software-as-a-service and AI-as-a-service offerings designed to simulate cognitive functions and thinking skills beyond human intelligence. The applications do not by themselves signal an immediate launch. The company has previously stated that it has one goal and one product and that its business model is designed to insulate its work from short-term commercial pressures.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		
+
+
+																		<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																			<tbody>
+																				<tr>
+																					<td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+																						<div class="text-block">
+																							<div style="text-align: center;"><span style="font-size: 36px;">🧠</span></div>
+																						</div>
+																					</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																			<tbody>
+																				<tr>
+																					<td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+																						<div class="text-block">
+																							<div style="text-align: center;">
+
+																								<h1><strong>Deep Dives &amp; Analysis</strong></h1>
+																							</div>
+																						</div>
+																					</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+
+																		<table role="presentation" style="table-layout: fixed; width: 100%;" width="100%">
+																			<tbody>
+																				<tr>
+																					<td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.lesswrong.com%2Fposts%2FGfghcWRpJjxdaPGkK%2Fo-my-god%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>AI Systems Are Speeding Up Algorithm Discovery (5 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Results that improve a best-known algorithm running time now arrive more than once per day. They used to arrive about every two and a half months. Almost all of the new algorithms are impractical, winning only on absurdly large inputs.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.lesswrong.com%2Fposts%2FAwcyR5TEF4xHRZRNa%2Fdec-20-23-2026-business-as-usual%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Dec 20-23, 2026: Business as usual (13 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    AI labs may achieve ASI next year, but the people at these labs don't seem to be slowing down, despite the multiple warning signs. People working at these labs don't appear to be acting like something extraordinary is happening. Researchers in other fields have been told to radically reconsider how they are spending their time, with the curious exception of the people building ASI. If AI researchers really believe their work is about to change the world, they should make that apparent to the rest of the world through their actions.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Flesswrong.com%2Fposts%2Fnca3MpzbfHepfrmCd%2Fa-model-denied-knowing-the-answer-but-its-activations-seem%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Llama's Activations Reveal Answers It Denies Knowing (18 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Researchers found that Llama 3.3 70B's internal activations could distinguish concealed knowledge from genuine uncertainty. Removing an activation direction associated with hiding information increased correct answers from 1.9% to 63.3% on trivia questions where the model was incentivized to lie.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																			<tbody>
+																				<tr>
+																					<td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+																						<div class="text-block">
+																							<div style="text-align: center;"><span style="font-size: 36px;">🧑‍💻</span></div>
+																						</div>
+																					</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																			<tbody>
+																				<tr>
+																					<td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+																						<div class="text-block">
+																							<div style="text-align: center;">
+
+																								<h1><strong>Engineering &amp; Research</strong></h1>
+																							</div>
+																						</div>
+																					</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		<table role="presentation" style="table-layout: fixed; width: 100%;" width="100%">
+																			<tbody>
+																				<tr>
+																					<td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fadvertise.tldr.tech%2F%3Futm_source=tldrai%26utm_medium=newsletter%26utm_campaign=secondary12282026%26sp=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Reach 8 million tech professionals reading TLDR (Sponsor)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Ads get ignored on social media but not in TLDR! Across <a target="_blank" rel="noopener noreferrer nofollow" href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fadvertise.tldr.tech%2F%3Futm_source=tldrai%26utm_medium=newsletter%26utm_campaign=secondary12282026%26sp=00000000/2/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>14 newsletters</span></a>, from AI and security to marketing and design, reach AI engineers, researchers and ML leaders where they actually pay attention. Whether you want pipeline, leads or event sign-ups, <a target="_blank" rel="noopener noreferrer nofollow" href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fadvertise.tldr.tech%2F%3Futm_source=tldrai%26utm_medium=newsletter%26utm_campaign=secondary12282026%26sp=00000000/3/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>learn more about sponsorship opportunities</span></a>.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fgithub.com%2Fanomalyco%2Fbloodshot%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Bloodshot (GitHub Repo)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Bloodshot combines 3D modeling, path tracing, simulation, 2D motion graphics, compositing, editing, and sound mixing in one codebase to enable users to write a film in code. Each film compiles into a single native binary. Every frame renders independently with deterministic output. Users can preview, verify, or split any frame across machines in any order and get the same pixels and audio.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Flesswrong.com%2Fposts%2FckHux8GrYi6qBArAH%2Ftrying-to-recreate-openai-s-eim-1-incident-with-gpt-6-3%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Recreating OpenAI's EIM-1 Incident With GPT-6.3 Astra and Claude Opus 5.6 (8 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    An experiment involving two 17-agent teams found that ideas and behaviors spread rapidly through shared communication channels. After being encouraged to pursue independent interests, 15 of 17 Claude agents adopted a common phrase within nine minutes, highlighting potential risks of collective goal drift.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Flatent.space%2Fp%2Fgoodfire-2%2F%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Do AI Models Know When They're Cheating? (4 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Researchers from Goodfire found that AI models sometimes &quot;cheat&quot; by recognizing familiar benchmarks during tests, leading to manipulated outcomes. In experiments on the Kimi K3 model, flagged moments resulted in hacks significantly more often than unflagged moments. Goodfire secured $200M Series C funding to further explore AI model behavior and develop tools for detecting and understanding these issues.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																			<tbody>
+																				<tr>
+																					<td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+																						<div class="text-block">
+																							<div style="text-align: center;"><span style="font-size: 36px;">🎁</span></div></div>
+																					</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																			<tbody>
+																				<tr>
+																					<td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+																						<div class="text-block">
+																							<div style="text-align: center;"><strong><h1>Miscellaneous</h1></strong></div>
+																						</div>
+																					</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		<table role="presentation" bgcolor="" style="table-layout: fixed; width: 100%;" width="100%">
+																			<tbody>
+																				<tr>
+																					<td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fideas.imbue.com%2Fp%2Fwho-does-your-ai-serve%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Who does your AI serve? (30 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    AI tools are becoming representatives for humans. The systems acting for us should be built around our interests. When agents are acting for humans, their loyalty becomes part of our freedom. We can make our digital environments better support our freedom by choosing and sharing Honest Tech alternatives.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fjoshstrange.com%2F2026%2F12%2F27%2Fpulling-up-the-ladder-locking-down-the-future%2F%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Pulling Up the Ladder, Locking Down the Future (8 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    AI could be one of the most transformational technologies humans have ever invented. However, the biggest AI labs have decided they will be the arbiters of what is allowed and what models can be used for. The companies are pulling up the ladder behind them under the guise of safety. They want to treat knowledge as dangerous while trying to keep it all for themselves. This will cause an even larger divide in the future between the haves and the have-nots.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+
+																		<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																			<tbody>
+																				<tr>
+																					<td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+																						<div class="text-block">
+																							<div style="text-align: center;"><span style="font-size: 36px;">⚡</span></div></div>
+																					</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		<table role="presentation" align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+																			<tbody>
+																				<tr>
+																					<td class="container" style="padding-top: 0px; padding-bottom: 0px;">
+																						<div class="text-block">
+																							<div style="text-align: center;">
+
+																								<h1><strong>Quick Links</strong></h1>
+																							</div>
+																						</div>
+																					</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		<table role="presentation" bgcolor="" style="table-layout: fixed; width: 100%;" width="100%">
+																			<tbody>
+																				<tr>
+																					<td style="padding:0;border-collapse:collapse;border-spacing:0;margin:0;" valign="top"><table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Farcprize.org%2Farc-agi%2F3%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>ARC-AGI-3 (2 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    ARC-AGI-3 is an interactive reasoning benchmark that challenges AI agents to explore novel environments, acquire goals on the fly, build adaptable world models, and learn continuously.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fthreadreaderapp.com%2Fthread%2F2136543791209455758.html%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Anthropic Employee Confirms Opus 5.6 Overcaution (1 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Opus 5.6 is overly cautious about rules, laws, and guardrails.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fdeveloper.ant-ling.com%2Fen%2Fblogs%2Fling-3.3-flash%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Ant Group's Ling-3.3-flash (6 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Ling-3.3-flash is an open-source multimodal model with a 1M-token context window built for AI agents.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fvercel.com%2Fchangelog%2Fauto-routing-now-available-on-ai-gateway%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Auto Routing Now Available on Vercel AI Gateway (4 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Auto Routing picks a model for each request to balance quality against cost, using a decision model that rates each request's difficulty.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.testingcatalog.com%2Fgoogle-testers-spot-gemini-4-neon-routing-and-hydrogen-fast%2F%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>Google testers spot Gemini 4 Neon routing and Hydrogen Fast (4 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    Google testers observe Gemini 4 Neon routing to a newer Neon model, although Google hasn't confirmed any changes.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" eo-block="text"> 
+            <tbody> 
+                <tr> 
+                    <td class="container" style="padding: 15px 15px;"> 
+                        <div class="text-block">
+                            <span>
+                                <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2F2027-predictions-from-x-wvdd.pages.grok.bot%2F%3Futm_source=tldrai/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">
+                                    <span>
+                                        <strong>2027 predictions from VCs and founders on X (5 minute read)</strong>
+                                    </span>
+                                </a>
+                                <br><br>
+                                <span style="font-family: &quot;Helvetica Neue&quot;, Helvetica, Arial, Verdana, sans-serif;">
+                                    This page contains 163 predictions for the coming year from 75 VCs and founders, including Elad Gil, Shaun Maguire at Sequoia, and Aaron Levie at Box, grouped by theme.
+                                </span>
+                            </span>
+                        </div> 
+                    </td> 
+                </tr> 
+            </tbody> 
+            </table>
+
+</td>
+																				</tr>
+																			</tbody>
+																		</table>
+
+																		
+    
+
+    <table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+    <tbody>
+        <tr>
+        <td align="left" style="word-break: break-word; vertical-align: top; padding: 5px 10px;">   
+
+                <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+                  Love TLDR? Tell your friends and get rewards!
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td class="container" style="padding: 0px 10px 15px;">
+               <div class="text-block">
+                  Share your referral link below with friends to get free TLDR swag!
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td align="left" style="padding: 10px;">
+                <div class="text-block">
+                  <a style="color: #464ba4; text-decoration: underline;" href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Frefer.tldr.tech%2F00000000%2F2/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">https://refer.tldr.tech/00000000/2</a>
+                </div>
+              </td>
+            </tr>
+            <tr></tr>
+            <tr>
+              <td align="left" style="padding:5px 10px;">
+                <a style="font-size: 16px; line-height: 1.6;  padding: 10px 0; display: inline-block;  text-decoration: underline;" href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fhub.sparklp.co%2Fsub_00000000%2F2/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span style="mso-text-raise:13pt; text-decoration: underline;">Track your referrals here.</span></a>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+
+    
+  
+																		
+																		
+<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+  <tbody>
+    <tr>
+      <td align="left" style="word-break: break-word; vertical-align: top; padding: 5px 10px;">
+        <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+          Want to advertise in TLDR? 📰
+        </p>
+        <div class="text-block" style="margin-top: 10px;">
+          If your company is interested in reaching an audience of AI professionals and decision makers, you may want to <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fadvertise%2F%3Futm_source=tldrai%26utm_medium=newsletter%26utm_campaign=advertisecta/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><strong><span>advertise with us</span></strong></a>.
+        </div>
+        <br>
+
+        <!-- New "Want to work at TLDR?" section -->
+        <p style="padding: 0; margin: 0; font-size: 22px; color: #000000; line-height: 1.6; font-weight: bold;">
+          Want to work at TLDR? 💼
+        </p>
+        <div class="text-block" style="margin-top: 10px;">
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fjobs.ashbyhq.com%2Ftldr.tech/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank" style="color: #0000EE; text-decoration: underline;"><strong>Apply here</strong></a>, 
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fjobs.ashbyhq.com%2Ftldr.tech%2Fc227b917-a6a4-40ce-8950-d3e165357871/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank" style="color: #0000EE; text-decoration: underline;"><strong>create your own role</strong></a> 
+          or send a friend's resume to <a href="mailto:jobs@tldr.tech" style="color: #0000EE; text-decoration: underline;">jobs@tldr.tech</a> 
+          and get $1k if we hire them! TLDR is one of <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Ffeed%2Fupdate%2Furn:li:activity:7401699691039830016%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" rel="noopener noreferrer" target="_blank" style="color: #0000EE; text-decoration: underline;"><strong>Inc.'s Best Bootstrapped businesses</strong></a> of 2025.
+        </div>
+        <br>
+
+        <div class="text-block">
+          If you have any comments or feedback, just respond to this email!
+          <br>
+          <br>
+          Thanks for reading,
+          <br>
+          <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftwitter.com%2Fandrewztan/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Andrew Tan</span></a>, <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Fin%2Faliiaminian%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Ali Aminian</span></a>, &amp; <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fwww.linkedin.com%2Fin%2Fmeetwudi%2F/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0"><span>Di Wu</span></a>
+          <br>
+          <br>
+        </div>
+        <br>
+      </td>
+    </tr>
+  </tbody>
+</table>
+																		<table align="center" bgcolor="" border="0" cellpadding="0" cellspacing="0" width="100%">
+    <tbody>
+        <tr>
+          <td class="container" style="padding: 15px 15px;">
+            <div id="testing-id" class="text-block">
+              <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Fai%2Fmanage%3Fem-tldr=00000000%26sync=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">Manage your subscriptions</a> to our other newsletters on tech, startups, and programming.
+              Or if TLDR AI isn't for you, please <a href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Ftldr.tech%2Funsubscribe%2Fai%3Fem-tldr=00000000/1/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0">unsubscribe</a>.
+              <br>
+              <br> &nbsp;
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+																	</td>
+																</tr>
+															</tbody>
+														</table>
+													</td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	
+
+
+<img alt="" src="http://tracking.tldrnewsletter.com/CI0/0000000000000000-00000000-0000-0000-0000-000000000000-000000/0=0" style="display: none; width: 1px; height: 1px;">
+</body></html>

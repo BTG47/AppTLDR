@@ -59,6 +59,17 @@ class ExtraccionTest {
     }
 
     @Test
+    fun `la encuesta de TLDR a sus lectores se salta sin perder ninguna noticia`() {
+        val edicion = extrae("TLDR AI", correo("ai-2026-12-28"))
+        assertEquals(LocalDate.of(2026, 12, 28), edicion.fecha)
+        assertEquals(emptyList<String>(), edicion.noticias.filter { "Help us improve" in it.titulo + it.resumen }.map { it.titulo })
+        assertEquals(16 to 1, edicion.cuentas())
+        // Una noticia ahí dentro no se pierde sin avisar
+        val conNoticia = correo("ai-2026-12-28").replace("<strong>Help us improve TLDR in 2027!</strong>", "<strong>Otra noticia (2 minute read)</strong>")
+        assertThrows(CorreoIlegible::class.java) { extrae("TLDR AI", conNoticia) }
+    }
+
+    @Test
     fun `el newsletter sale del remitente y la fecha, de la línea de edición`() {
         val infosec = correo("infosec-2026-12-22")
         assertEquals("InfoSec", extrae("TLDR InfoSec", infosec).newsletter)
