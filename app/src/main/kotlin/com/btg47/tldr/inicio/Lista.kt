@@ -148,7 +148,7 @@ internal fun Lista(estado: EstadoInicio, medidas: Medidas, vacia: Pair<String, S
 /** Una sola barra viaja con resorte hasta el newsletter elegido. */
 @Composable
 private fun Newsletters(estado: EstadoInicio, toque: Toque, quieto: Boolean) {
-    val mundo = estado.mundoDeLista
+    val mundo = estado.mundoConFiltros
     val lugares = remember { mutableStateMapOf<Newsletter?, Pair<Float, Float>>() }
     val x = remember { Animatable(0f) }
     val ancho = remember { Animatable(0f) }

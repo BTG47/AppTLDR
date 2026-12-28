@@ -74,14 +74,14 @@ fun Inicio(
     val haptica by rememberUpdatedState(LocalHapticFeedback.current)
     // Al rearmar, lo leído puede ser igual a lo que había al abrir
     var armada by remember { mutableIntStateOf(0) }
-    val filtros = rememberSaveable { mutableStateOf(Filtros()) }
+    val filtrosDeLista = rememberSaveable { mutableStateOf(Filtros()) }
     val filtrosDeGuardado = rememberSaveable { mutableStateOf(Filtros()) }
     val estado = remember(inicial, armada) {
         EstadoInicio(
             inicial, Fondo(), quieto, almacen, vistas,
             enLista = preferencias?.getBoolean(EN_LISTA, false) == true,
             recuerda = { preferencias?.edit { putBoolean(EN_LISTA, it) } },
-            filtrosDeLista = filtros,
+            filtrosDeLista = filtrosDeLista,
             filtrosDeGuardado = filtrosDeGuardado,
         ) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
@@ -210,8 +210,8 @@ private fun Modifier.anotaToques(estado: EstadoInicio, toque: Toque, medidas: Me
     }
 }
 
-/** Dónde se tocan los listones de Guardado, en las medidas del fondo. */
-private val ZonaDeListones = 610f..730f
+/** Dónde se tocan los listones de Guardado, en las medidas del fondo. Termina antes de la línea de Deshacer. */
+private val ZonaDeListones = 610f..702f
 
 /**
  * A los lados, el dedo mece los listones; arriba y abajo, el gesto es de la lista. Va antes que las filas porque

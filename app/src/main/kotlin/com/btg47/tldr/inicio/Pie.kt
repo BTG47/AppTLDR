@@ -72,7 +72,7 @@ internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
         val x = if (conPlaca) (-46).dp else 0.dp
         key(it) { Deshacer(it, estado, Modifier.offset(x, medidas.linea).fillMaxWidth().wrapContentWidth()) }
     }
-    Navegacion(medidas, estado.pantalla, { estado.regresa(toque.x, toque.y) }, { estado.abreGuardado(toque.x, toque.y) })
+    Navegacion(medidas, estado.conFiltros, estado.pantalla == Pantalla.Guardado, { estado.regresa(toque.x, toque.y) }, { estado.abreGuardado(toque.x, toque.y) })
 }
 
 private const val DURA_DESHACER = 5000
@@ -93,8 +93,8 @@ private fun Deshacer(accion: PorDeshacer, estado: EstadoInicio, modifier: Modifi
         delay(DURA_DESHACER.toLong())
         estado.vence(accion)
     }
-    val deLista = if (estado.conFiltros) estado.mundoDeLista else MundoMesa
-    val color = ((estado.abierto ?: estado.detalle?.noticia?.newsletter)?.mundo ?: deLista).textoAcento
+    val deFiltros = if (estado.conFiltros) estado.mundoConFiltros else MundoMesa
+    val color = ((estado.abierto ?: estado.detalle?.noticia?.newsletter)?.mundo ?: deFiltros).textoAcento
     Row(
         modifier.boton("Deshacer ${accion.decision.name.lowercase()}", estado::deshace).height(48.dp)
             .graphicsLayer {
@@ -149,13 +149,13 @@ internal fun BoxScope.Discreto(texto: String, icono: ImageVector, alTocar: () ->
 }
 
 @Composable
-internal fun Navegacion(medidas: Medidas, pantalla: Pantalla, alInicio: () -> Unit, alGuardado: () -> Unit) {
+internal fun Navegacion(medidas: Medidas, conFiltros: Boolean, enGuardado: Boolean, alInicio: () -> Unit, alGuardado: () -> Unit) {
     Row(
         Modifier.offset(y = medidas.alto - medidas.abajo - 88.dp).fillMaxWidth().height(64.dp).padding(horizontal = 24.dp),
         Arrangement.SpaceAround, Alignment.CenterVertically,
     ) {
-        Destino("Inicio", Iconos.Inicio, pantalla != Pantalla.Lista && pantalla != Pantalla.Guardado, alInicio)
-        Destino("Guardado", Iconos.Guardar, pantalla == Pantalla.Guardado, alGuardado)
+        Destino("Inicio", Iconos.Inicio, !conFiltros, alInicio)
+        Destino("Guardado", Iconos.Guardar, enGuardado, alGuardado)
     }
 }
 

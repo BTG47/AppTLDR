@@ -16,6 +16,7 @@ object Colores {
     val Hoja = Color(0xFF3A3C46)
     val Icono = Color(0xFFD5D6DD)
     val Gris = Color(0xFF8C8E9A)
+    val Tenue = Color(0xFF6A6D7B)
     val Navegacion = Color(0xFFD0D1DA)
 }
 

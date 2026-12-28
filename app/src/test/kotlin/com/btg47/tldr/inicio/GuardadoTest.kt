@@ -156,7 +156,7 @@ class GuardadoTest {
     }
 
     @Test
-    fun `se abre desde un mazo, En espera, la Lista y el final del día, y al regresar el día sigue terminado`() {
+    fun `se abre desde un mazo, En espera y la Lista`() {
         muestra(Revision(listOf(ai), listOf(noticia(1, ai, "Nueva")), listOf(EnEspera(noticia(2, ai, "Vieja"), 1)), guardadas = guardadas))
         compose.onNodeWithContentDescription("AI, 1 por ver").performClick()
         pasan(200)
@@ -371,6 +371,38 @@ class GuardadoTest {
         desdeLosListones { mueve(0, -400); detente(); up() }
         pasan(500)
         assertTrue(titulos().first() != arriba)
+    }
+
+    @Test
+    fun `Deshacer funciona aunque el dedo se mueva un poco al tocarlo`() {
+        muestra()
+        abreGuardado()
+        desliza(modelo, -150)
+        pasan(1000)
+        compose.onNodeWithText("Deshacer").performTouchInput {
+            down(Offset(centerX, 6.dp.toPx()))
+            moveBy(Offset(12.dp.toPx(), 0f))
+            up()
+        }
+        pasan(1000)
+        assertEquals(todas, titulos())
+    }
+
+    @Test
+    fun `deshacer con otra abierta la cierra, y la fila regresa por donde salió`() {
+        muestra()
+        abreGuardado()
+        desliza(modelo, -150)
+        pasan(1000)
+        compose.onNodeWithContentDescription(chips).performClick()
+        pasan(500)
+        toca("Deshacer")
+        pasan(48)
+        // Todavía viene en camino: tocarla la atrapa en lugar de abrirla
+        enFila(modelo) { down(center); mueve(-20); detente(); up() }
+        pasan(1000)
+        nadie("Abrir artículo")
+        assertEquals(todas, titulos())
     }
 
     // --- Conservarlo ---

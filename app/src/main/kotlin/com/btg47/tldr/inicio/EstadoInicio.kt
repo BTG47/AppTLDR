@@ -203,7 +203,7 @@ class EstadoInicio(
         if (pantalla == Pantalla.Lista) {
             sueltaSeccionAcabada()
             pila.abre(filas())
-            fondo.abre(mundoDeLista, Fondo.INICIO_X, Fondo.INICIO_Y, inmediato = true, letrero = MundoLista.nombre, avisa = true)
+            fondo.abre(mundoConFiltros, Fondo.INICIO_X, Fondo.INICIO_Y, inmediato = true, letrero = MundoLista.nombre, avisa = true)
         }
         if (quieto) aquieta()
     }
@@ -391,11 +391,11 @@ class EstadoInicio(
         }
 
     /** El de la Lista o Guardado, según su filtro. */
-    val mundoDeLista get() = filtro?.mundo ?: suMundo
+    val mundoConFiltros get() = filtro?.mundo ?: suMundo
 
     /** El mundo de la pantalla con filas que se ve. */
     private fun abreSuMundo(x: Float, y: Float) {
-        fondo.abre(if (conFiltros) mundoDeLista else suMundo, x, y, quieto, letrero = suMundo.nombre, avisa = pantalla != Pantalla.Guardado)
+        fondo.abre(if (conFiltros) mundoConFiltros else suMundo, x, y, quieto, letrero = suMundo.nombre, avisa = pantalla != Pantalla.Guardado)
     }
 
     /** Cambia la mesa por la Lista, con el círculo desde ([x], [y]). */
@@ -571,6 +571,7 @@ class EstadoInicio(
         almacen?.deshace(noticia)
         val lado = accion.decision.salida.x
         val x = ANCHO / 2 * (1 + lado)
+        val seguiaAhi = pila.filas.any { it.noticia == noticia }
         // Con otra abierta, la que regresa quedaría escondida detrás
         cierraDetalle()
         val estaba = pantalla == suya
@@ -582,7 +583,7 @@ class EstadoInicio(
         // Los filtros no deben esconderla
         val cabe = suya == Pantalla.EnEspera || noticia in filtradas
         if (!cabe) filtra(filtro?.takeIf { it == noticia.newsletter }, x = x, y = 420f)
-        if (!estaba || !cabe) pila.filas.removeAll { it.noticia == noticia }
+        if (!estaba || !cabe || !seguiaAhi) pila.filas.removeAll { it.noticia == noticia }
         // Si se decidió como tarjeta y todavía va saliendo, la fila regresa desde ahí
         val tarjeta = salientes.firstOrNull { it.noticia == noticia }?.also { salientes -= it }
         pila.regresa(noticia, filas(), tarjeta?.x ?: (lado * FUERA_AL_LADO))

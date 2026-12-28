@@ -439,7 +439,7 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
                     drawPath(camino, color)
                     drawRect(Color.Black, Offset(-MEDIO_LISTON, 0f), Size(MEDIO_LISTON * 2, 5f), .28f)
                 } else {
-                    drawPath(camino, LUGAR_LIBRE, .55f, ORILLA_LIBRE)
+                    drawPath(camino, Colores.Tenue, .55f, ORILLA_LIBRE)
                 }
             }
         }
@@ -546,7 +546,6 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
         val ARCO = Stroke(1.2f)
         const val MEDIO_LISTON = 8.5f
         val LARGO_LISTON = floatArrayOf(46f, 36f, 52f, 40f, 48f, 34f)
-        val LUGAR_LIBRE = Color(0xFF6A6D7B)
         val ORILLA_LIBRE = Stroke(1.1f)
         val NAIPE = Color(0xFF0B0C0F)
         val ESLABON = Color(0xFFFFD5DA)
