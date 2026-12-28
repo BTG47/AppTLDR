@@ -82,7 +82,7 @@ Una sección puede traer patrocinios mezclados con noticias normales.
 
 ## Modelo de datos
 
-**Noticia:** id, título, resumen, URL final, archivo de su imagen, si ya se buscaron su link e imagen, etiqueta, newsletter, sección (texto y emoji), es patrocinio, fecha de la edición, estado, fecha de cambio de estado, id del correo de origen, posición en el mazo.
+**Noticia:** id, título, resumen, URL final, archivo de su imagen, si ya se buscaron su link e imagen, etiqueta, newsletter, sección (texto y emoji), es patrocinio, fecha de la edición, estado, fecha de cambio de estado, cuándo se guardó, id del correo de origen, posición en el mazo.
 
 **Correo procesado:** `internetMessageId`, id de Graph, newsletter, fecha, número de noticias extraídas, estado (extraído, movido a eliminados, con error), primer intento y último error.
 
@@ -105,7 +105,7 @@ Reglas:
 - Manda la fecha de la edición: una edición del lunes procesada el martes entra directo a En espera.
 - **Después** no cambia el estado: manda la Nueva al final de las de su newsletter.
 - Al apagar un newsletter, sus Nuevas y En espera se ocultan, pero siguen caducando. Sus Guardadas siguen visibles.
-- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente, aunque ya se haya pasado al mazo siguiente; si se decidió en la Lista o es lo que se ve, regresa a su lugar en ella. Si cierro la app antes, la acción queda firme.
+- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente, aunque ya se haya pasado al mazo siguiente; si se decidió en la Lista o es lo que se ve, regresa a su lugar en ella. Una eliminada en Guardado regresa a su lugar ahí. Si cierro la app antes, la acción queda firme.
 
 ## Pantallas
 
@@ -147,7 +147,7 @@ Las Nuevas de todos los newsletters, en el orden de la mesa. Una fila de chips f
 
 ### Guardado
 
-La más reciente primero, con los mismos filtros. Al tocar una se expande con el resumen, el botón al artículo y Eliminar, con Deshacer.
+La última que guardé primero, con los mismos filtros, aparte de los de la Lista. También están las de un newsletter apagado, y se puede filtrar por él mientras tenga alguna. Deslizar a la izquierda elimina; a la derecha no hace nada. Al tocar una se expande con el resumen, el botón al artículo y Eliminar, con Deshacer.
 
 ### Config
 

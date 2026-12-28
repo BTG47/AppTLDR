@@ -130,8 +130,11 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 - **Fila:** 86 dp, sin caja. Miniatura a dos tintas pegada a la orilla y cortada en diagonal; newsletter en su color, sección y tiempo; título de 19.5 sp en dos líneas. Sin imagen, la miniatura es el nombre de la sección recortado.
 - **Curva:** las filas se corren hasta unos 16 dp siguiendo el horizonte y se desvanecen al llegar a él.
 - **Fila tocada:** franja blanca con texto negro y eco del acento.
-- **Deslizar:** las cuñas del mazo en pequeño. En Guardado solo hacia la izquierda.
+- **Deslizar:** las cuñas del mazo en pequeño. En Guardado solo hacia la izquierda; a la derecha, la fila y la tarjeta apenas ceden (15 %).
 - **Abrir:** la fila se vuelve tarjeta y el mundo de su newsletter se abre en círculo desde el toque. Se cierra con “Cerrar” o deslizando hacia abajo; expandida, desde el principio del texto.
+- **Listones de Guardado:** de 17 dp de ancho, a cada 21.5 dp desde x = 132; miden de 34 a 52 dp y los lugares libres, 22. Se mecen al pasar el dedo a los lados sobre el horizonte; hacia arriba y abajo se recorre la lista.
+- **Tarjeta de una Guardada:** sin Guardar; “Abrir artículo” ocupa su lugar.
+- **Guardado sin filas:** “Nada guardado” a 72 sp, cómo guardar y el ícono de Guardar.
 - **Lista sin filas:** título a 72 sp y explicación. Con un newsletter acabado, “Terminaste AI”, cuántas quedan en los otros y la luna; sin ninguna Nueva, lo que dice la mesa, y la placa de En espera si hay.
 
 ## En espera

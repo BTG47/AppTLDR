@@ -161,7 +161,7 @@ private fun FilaEnEspera(fila: FilaViva, lugar: Int, estado: EstadoInicio, alToc
 internal fun Modifier.sigueAlDedo(fila: FilaViva, estado: EstadoInicio) = graphicsLayer { estado.cuadro; translationX = fila.x * density }
 
 /**
- * Lo que tienen en común las filas de En espera y de la Lista: entran escalonadas, se deslizan para decidir y se tocan
+ * Lo que tienen en común las filas de En espera, la Lista y Guardado: entran escalonadas, se deslizan para decidir y se tocan
  * para abrirse. [dato]: lo que el lector de pantalla dice después del título y el newsletter. [contenido] recibe si está presionada.
  */
 @Composable
@@ -187,12 +187,12 @@ internal fun Fila(
                 contentDescription = "${fila.noticia.titulo}, ${fila.noticia.newsletter.nombre}. $dato"
                 role = Role.Button
                 onClick { alTocar(); true }
-                customActions = listOf(Decision.Guardar, Decision.Eliminar).map {
+                customActions = listOfNotNull(Decision.Guardar.takeIf { !estado.soloElimina }, Decision.Eliminar).map {
                     CustomAccessibilityAction(it.name) { estado.decideFila(fila, it); true }
                 }
             },
     ) {
-        Detras(fila, estado, 1, Iconos.Guardar, Colores.Tinta, Modifier.matchParentSize().background(Color.White, caraDeGuardar))
+        if (!estado.soloElimina) Detras(fila, estado, 1, Iconos.Guardar, Colores.Tinta, Modifier.matchParentSize().background(Color.White, caraDeGuardar))
         Detras(
             fila, estado, -1, Iconos.Eliminar, Color.White,
             Modifier.matchParentSize().background(Color.White, filoDeEliminar).background(Color.Black, caraDeEliminar),

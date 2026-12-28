@@ -129,6 +129,7 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
     private fun DrawScope.escena(capa: Capa, fondo: Fondo, alto: Float) {
         val mundo = capa.mundo
         if (mundo.atmosfera == Atmosfera.Meteoros) mesa(mundo, fondo, alto) else cieloYHorizonte(mundo, fondo.tiempo, alto)
+        if (mundo.atmosfera == Atmosfera.Listones) listones(mundo, fondo)
         for (i in fondo.ondas.indices) {
             val o = fondo.ondas[i]
             val s = 1 - (1 - o.avance).pow(3)
@@ -168,6 +169,8 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
             Atmosfera.Noche -> estrellas(mundo, t)
             Atmosfera.Malla -> malla(mundo, t, cerca = true)
             Atmosfera.Caratula -> caratula(mundo, t)
+            // Los pinta quien sí conoce lo guardado
+            Atmosfera.Listones -> Unit
             else -> arcos(mundo, t)
         }
     }
@@ -411,6 +414,37 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
         drawLine(color, Offset(cx + desde * s, cy + desde * c), Offset(cx + hasta * s, cy + hasta * c), grueso, alpha = alfa.coerceAtMost(1f))
     }
 
+    // --- Guardado: un listón por noticia guardada cuelga del horizonte; los lugares libres van en contorno ---
+
+    private fun DrawScope.listones(mundo: Mundo, fondo: Fondo) {
+        val t = fondo.tiempo
+        for (i in fondo.listones.indices) {
+            val liston = fondo.listones[i]
+            val color = fondo.guardadas.getOrNull(i)
+            val largo = if (color != null) LARGO_LISTON[i % LARGO_LISTON.size] else 22f
+            val curva = sin(t * 1.3f + i) * 1.6f
+            camino.rewind()
+            camino.moveTo(-MEDIO_LISTON, 0f)
+            camino.lineTo(MEDIO_LISTON, 0f)
+            camino.quadraticTo(MEDIO_LISTON + curva, largo / 2, MEDIO_LISTON, largo)
+            camino.lineTo(0f, largo - 8)
+            camino.lineTo(-MEDIO_LISTON, largo)
+            camino.quadraticTo(-MEDIO_LISTON + curva, largo / 2, -MEDIO_LISTON, 0f)
+            camino.close()
+            withTransform({
+                translate(liston.x, altura(liston.x, mundo, t) + 1 + baja)
+                rotate((liston.giro.valor + sin(t * .9f + i * .8f) * .05f) * 360 / VUELTA, Offset.Zero)
+            }) {
+                if (color != null) {
+                    drawPath(camino, color)
+                    drawRect(Color.Black, Offset(-MEDIO_LISTON, 0f), Size(MEDIO_LISTON * 2, 5f), .28f)
+                } else {
+                    drawPath(camino, Colores.Tenue, .55f, ORILLA_LIBRE)
+                }
+            }
+        }
+    }
+
     // --- Mesa: estrellas, la luna y el globo a la izquierda, donde chocan las cartas ---
 
     private fun DrawScope.mesa(mundo: Mundo, fondo: Fondo, alto: Float) {
@@ -510,6 +544,9 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
         /** Las estrellas de Dev van más lento que en el prototipo: así se sienten bien en el teléfono. */
         const val CALMA_ESTRELLAS = .6f
         val ARCO = Stroke(1.2f)
+        const val MEDIO_LISTON = 8.5f
+        val LARGO_LISTON = floatArrayOf(46f, 36f, 52f, 40f, 48f, 34f)
+        val ORILLA_LIBRE = Stroke(1.1f)
         val NAIPE = Color(0xFF0B0C0F)
         val ESLABON = Color(0xFFFFD5DA)
         val ESTRELLA_LEJANA = Color(0xFFBFE9EE)

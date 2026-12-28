@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
@@ -98,10 +99,11 @@ private val ecoHasta = floatArrayOf(.06f, .04f, 1f, .16f, .93f, .94f, 0f, 1f)
 private const val RIGIDEZ = 330f
 private val amortigua = 26f / (2 * sqrt(RIGIDEZ))
 
-/** Las Nuevas de todos los newsletters, en el orden de la mesa. [vacia]: título y explicación si no hay ninguna. */
+/** Las Nuevas de todos los newsletters, en el orden de la mesa, o las Guardadas. [vacia]: título y explicación si no hay ninguna Nueva. */
 @Composable
 internal fun Lista(estado: EstadoInicio, medidas: Medidas, vacia: Pair<String, String>, toque: Toque, quieto: Boolean) {
-    if (estado.pantalla != Pantalla.Lista) return
+    if (!estado.conFiltros) return
+    val enGuardado = estado.pantalla == Pantalla.Guardado
     val atras = estado.detalle != null
     // Sin noticias se jala para actualizar, igual que en la mesa
     if (estado.seJala) Box(Modifier.fillMaxSize().gestoDeLlavero(estado, medidas))
@@ -120,21 +122,24 @@ internal fun Lista(estado: EstadoInicio, medidas: Medidas, vacia: Pair<String, S
             .then(if (atras) Modifier.clearAndSetSemantics {} else Modifier),
     ) {
         val filtro = estado.filtro
-        if (estado.revision.newsletters.isNotEmpty()) {
-            Newsletters(estado, toque, quieto)
-            val secciones = filtro?.let(estado.revision::secciones).orEmpty()
+        if (estado.filtrables.isNotEmpty()) {
+            // Cada pantalla tiene su filtro: la barra no viaja de una a otra
+            key(enGuardado) { Newsletters(estado, toque, quieto) }
+            val secciones = estado.secciones
             if (filtro != null && secciones.size > 1) Secciones(filtro, secciones, estado)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (estado.pila.filas.isNotEmpty()) {
                 // Con otro filtro se empieza desde arriba
-                key(filtro, estado.seccion) { Filas(estado, toque, quieto) }
+                key(enGuardado, filtro, estado.seccion) { Filas(estado, toque, quieto) }
+            } else if (enGuardado) {
+                Nada("Nada guardado", "Desliza una noticia a la derecha y se queda aquí hasta que la borres.", icono = Iconos.Guardar)
             } else if (estado.revision.porVer == 0) {
                 Nada(vacia.first, vacia.second, Modifier.semantics { customActions = listOf(CustomAccessibilityAction("Actualizar") { estado.alJalar(); true }) })
             } else if (filtro != null) {
                 val otras = estado.revision.porVer
                 val quedan = if (otras == 1) "Te queda 1 noticia" else "Te quedan $otras noticias"
-                Nada("Terminaste ${filtro.nombre}", "$quedan en los otros newsletters.", luna = true)
+                Nada("Terminaste ${filtro.nombre}", "$quedan en los otros newsletters.", icono = Iconos.Luna)
             }
         }
     }
@@ -143,7 +148,7 @@ internal fun Lista(estado: EstadoInicio, medidas: Medidas, vacia: Pair<String, S
 /** Una sola barra viaja con resorte hasta el newsletter elegido. */
 @Composable
 private fun Newsletters(estado: EstadoInicio, toque: Toque, quieto: Boolean) {
-    val mundo = estado.mundoDeLista
+    val mundo = estado.mundoConFiltros
     val lugares = remember { mutableStateMapOf<Newsletter?, Pair<Float, Float>>() }
     val x = remember { Animatable(0f) }
     val ancho = remember { Animatable(0f) }
@@ -175,7 +180,7 @@ private fun Newsletters(estado: EstadoInicio, toque: Toque, quieto: Boolean) {
             drawPath(forma, acento)
         },
     ) {
-        for (newsletter in listOf(null) + estado.revision.newsletters) {
+        for (newsletter in listOf(null) + estado.filtrables) {
             val elegido = newsletter == estado.filtro
             val color by animateColorAsState(if (elegido) mundo.sobreAcento else FiltroApagado, tween(if (quieto) 0 else 200), label = "filtro")
             Box(
@@ -303,11 +308,11 @@ private fun Miniatura(noticia: Noticia, estado: EstadoInicio, mundo: Mundo, modi
 }
 
 @Composable
-private fun Nada(titulo: String, explica: String, modifier: Modifier = Modifier, luna: Boolean = false) {
+private fun Nada(titulo: String, explica: String, modifier: Modifier = Modifier, icono: ImageVector? = null) {
     Column(Modifier.padding(start = 28.dp, end = 28.dp, top = 90.dp)) {
         val estilo = titular(72.sp, .86f)
         BasicText(titulo, modifier.sinAire(estilo).semantics { liveRegion = LiveRegionMode.Polite }, estilo)
         BasicText(explica, Modifier.padding(top = 18.dp, bottom = 26.dp).widthIn(max = 280.dp), Resumen)
-        if (luna) Icono(Iconos.Luna, Colores.Texto, 54.dp)
+        if (icono != null) Icono(icono, Colores.Texto, 54.dp)
     }
 }

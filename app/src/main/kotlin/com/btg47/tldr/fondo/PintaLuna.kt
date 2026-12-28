@@ -376,7 +376,7 @@ class PintaLuna {
         )
         else -> Oceano(
             arriba = mundo.hondo, abajo = mundo.horizonteAbajo, ola = Color(0xFF1B1D24),
-            cresta = Colores.Icono, adorno = Color(0xFF6A6D7B),
+            cresta = Colores.Icono, adorno = Colores.Tenue,
         )
     }
 

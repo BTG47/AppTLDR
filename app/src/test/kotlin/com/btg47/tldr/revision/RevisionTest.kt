@@ -122,8 +122,8 @@ class RevisionTest {
         assertEquals(listOf(2, 3, 1, 4), mezcladas.lista().map { it.id })
         assertEquals(listOf(2, 3), mezcladas.lista(ai).map { it.id })
         assertEquals(listOf(3), mezcladas.lista(ai, "Análisis").map { it.id })
-        assertEquals(listOf("Links", "Análisis"), mezcladas.secciones(ai))
-        assertEquals("el patrocinio principal va sin sección", listOf("Links"), mezcladas.secciones(dev))
+        assertEquals(listOf("Links", "Análisis"), mezcladas.lista(ai).secciones())
+        assertEquals("el patrocinio principal va sin sección", listOf("Links"), mezcladas.lista(dev).secciones())
     }
 
     @Test
@@ -131,5 +131,30 @@ class RevisionTest {
         val tres = Revision(listOf(ai), listOf(noticia(1, ai), noticia(2, ai), noticia(3, ai)))
         val lugar = tres.lugar(noticia(2, ai))
         assertEquals(listOf(1, 2, 3), tres.decidir(noticia(2, ai), Guardar).deshacer(noticia(2, ai), lugar).lista().map { it.id })
+    }
+
+    @Test
+    fun `la última que se guarda va primero, y no cuenta como por ver`() {
+        val guardadas = revision.decidir(1, Guardar).decidir(4, Eliminar).decidir(5, Guardar)
+        assertEquals(listOf(5, 1), guardadas.guardadas.map { it.id })
+        assertEquals(2, guardadas.porVer)
+        assertEquals(listOf(5), guardadas.deshacer(noticia(1, ai)).guardadas.map { it.id })
+    }
+
+    @Test
+    fun `una Guardada solo se elimina, y al deshacer vuelve a su lugar`() {
+        val tres = Revision(listOf(ai), emptyList(), llegaronHoy = false, guardadas = listOf(noticia(3, ai), noticia(2, dev), noticia(1, ai)))
+        val dos = noticia(2, dev)
+        assertEquals(tres, tres.decidir(dos, Guardar).decidir(dos, Despues))
+        val sinDos = tres.decidir(dos, Eliminar)
+        assertEquals(listOf(3, 1), sinDos.guardadas.map { it.id })
+        assertEquals("eliminar una Guardada no termina el día", false, sinDos.terminada)
+        assertEquals(tres, sinDos.deshacerGuardada(dos, tres.lugar(dos)))
+    }
+
+    @Test
+    fun `en Guardado se puede filtrar por un newsletter apagado que tiene guardadas`() {
+        val apagado = Revision(listOf(ai), emptyList(), guardadas = listOf(noticia(2, dev), noticia(1, ai)))
+        assertEquals(listOf(ai, dev), apagado.newslettersConGuardadas)
     }
 }

@@ -1,7 +1,9 @@
 package com.btg47.tldr.fondo
 
+import androidx.compose.ui.graphics.Color
 import com.btg47.tldr.ui.Mundo
 import com.btg47.tldr.ui.MundoMesa
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.min
 import kotlin.random.Random
@@ -24,6 +26,14 @@ class Meteoro(val x: Float, val cerca: Boolean, azar: Float, var avance: Float) 
     val giro = azar * 6
 }
 
+/** Un listón de Guardado, colgado del horizonte: se mece como un péndulo que tarda en detenerse. */
+class Liston(lugar: Int) {
+    val x = 132 + lugar * 21.5f
+
+    /** En radianes. */
+    val giro = Resorte(rigidez = 62f, amortiguacion = 3.4f)
+}
+
 class Golpe(val x: Float, val tamano: Float, val giro: Float) {
     var avance = 0f
 }
@@ -44,6 +54,10 @@ class Fondo {
     val ondas = mutableListOf<Onda>()
     val lluvia = mutableListOf<Meteoro>()
     val golpes = mutableListOf<Golpe>()
+
+    /** Los de Guardado, y el color de cada noticia guardada, hasta donde alcancen. */
+    val listones = List(LISTONES) { Liston(it) }
+    var guardadas: List<Color> = emptyList()
 
     /** El aro del llavero, donde chocan las cartas. */
     val globo = Globo()
@@ -113,6 +127,12 @@ class Fondo {
         if (lluvia.size < 7) lluvia += Meteoro(x, cerca = ++caidas % 3 == 0, Random.nextFloat(), avance)
     }
 
+    /** El dedo pasó de [desde] a [hasta]: empuja los listones que tiene cerca. */
+    fun mece(desde: Float, hasta: Float) = listones.forEach {
+        val cerca = 1 - abs(it.x - hasta) / 34
+        if (cerca > 0) it.giro.velocidad += ((desde - hasta) * .09f).coerceIn(-1.6f, 1.6f) * cerca
+    }
+
     /** [arrastreTarjeta]: cuánto se ha movido la tarjeta de enfrente; el fondo la sigue apenas. */
     fun avanza(dt: Float, arrastreTarjeta: Float, enMesa: Boolean) {
         tiempo += dt
@@ -120,6 +140,7 @@ class Fondo {
         vaivenX.avanza(0f, dt, .01f)
         vaivenY.avanza(0f, dt, .01f)
         if (!jalando) jalon.avanza(0f, dt, .01f)
+        listones.forEach { it.giro.avanza((-mecidaX * .006f).coerceIn(-.5f, .5f), dt, .0005f) }
         prisa *= exp(-dt * 3.2f)
         cinta += (22 + prisa) * dt
         arrastre += (arrastreTarjeta * .07f - arrastre) * min(1f, dt * 9)
@@ -162,6 +183,7 @@ class Fondo {
         alza = metaDeAlza
         vaivenX.fija(0f)
         vaivenY.fija(0f)
+        listones.forEach { it.giro.fija(0f) }
         if (!jalando) jalon.fija(0f)
         while (capas.size > 1) capas.removeAt(0)
         capas.single().avance = 1f
@@ -173,6 +195,9 @@ class Fondo {
 
         /** Cuánto sube el horizonte al terminar por hoy. */
         private const val ALZA = 120f
+
+        /** Cuántos listones caben en Guardado. */
+        const val LISTONES = 12
 
         const val ANCHO = 384f
         const val ALTO = 832f

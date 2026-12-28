@@ -40,6 +40,10 @@ _Avoid_: Todo, menú, portada
 La otra vista inicial: las Nuevas de todos los newsletters en filas, en el orden de la mesa.
 _Avoid_: Feed, bandeja
 
+**Guardado**:
+La pantalla con las Guardadas, de la más reciente a la más antigua.
+_Avoid_: Favoritos, archivo
+
 **Mazo**:
 Las noticias por revisar de un newsletter, en orden y presentadas de una en una.
 _Avoid_: Feed, bandeja, lista

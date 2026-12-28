@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.btg47.tldr.inicio.Inicio
 import com.btg47.tldr.prueba.EnEsperaDePrueba
+import com.btg47.tldr.prueba.GuardadasDePrueba
 import com.btg47.tldr.prueba.NoticiasConNewsletterNuevo
 import com.btg47.tldr.prueba.NoticiasDeOchoNewsletters
 import com.btg47.tldr.prueba.NoticiasDePrueba
@@ -30,7 +31,7 @@ class MainActivity : ComponentActivity() {
             else -> null
         }
         if (deMuestra != null) {
-            setContent { Inicio(deMuestra.copy(enEspera = EnEsperaDePrueba)) }
+            setContent { Inicio(deMuestra.copy(enEspera = EnEsperaDePrueba, guardadas = GuardadasDePrueba)) }
             return
         }
         val app = application as App

@@ -1130,7 +1130,12 @@ class InicioTest {
     @Test
     fun `mover el dedo hacia abajo desde una etiqueta la enfoca y no actualiza`() {
         val bandeja = Bandeja()
-        conBandeja(bandeja)
+        // Con la base vacía, la mesa se volvería a armar sin etiquetas en cuanto se leyera
+        for (newsletter in listOf("AI", "Dev")) {
+            val noticia = NoticiaExtraida("Una de $newsletter", "Website", "Resumen", "https://example.com", Seccion("⚡", "Quick Links"))
+            almacen.agrega(newsletter, Edicion(newsletter, dia, listOf(noticia)))
+        }
+        conBandeja(bandeja, runBlocking { almacen.lee(dia) })
         // Sobre la etiqueta de AI
         dedo { down(Offset(190.dp.toPx(), 330.dp.toPx())); mueve(0, 200); mueve(150, 200); up() }
         pasan(500)

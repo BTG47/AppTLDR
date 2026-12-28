@@ -23,10 +23,10 @@ val Decision.salida
 /**
  * Una tarjeta en pantalla: su posición respecto al reposo, en dp, y su velocidad.
  * [turno] la distingue de otra de la misma noticia, porque Después la repite mientras la anterior sale.
- * [deFila]: se abrió desde la pila o la Lista; entonces no pertenece a un mazo ni se manda a Después.
- * [dias]: los que le quedan si está En espera.
+ * [deFila]: se abrió desde la pila, la Lista o Guardado; entonces no pertenece a un mazo ni se manda a Después.
+ * [dias]: los que le quedan si está En espera. [guardada]: ya lo está, así que solo se puede eliminar.
  */
-class TarjetaViva(val noticia: Noticia, val turno: Int, val deFila: Boolean = false, val dias: Int? = null) {
+class TarjetaViva(val noticia: Noticia, val turno: Int, val deFila: Boolean = false, val dias: Int? = null, val guardada: Boolean = false) {
     var x = 0f
     var y = 0f
     var vx = 0f
@@ -39,7 +39,7 @@ class TarjetaViva(val noticia: Noticia, val turno: Int, val deFila: Boolean = fa
     /** El resumen no cabe completo: solo entonces se puede expandir. */
     var seCorta by mutableStateOf(false)
 
-    /** Las de la Lista se expanden solas en cuanto se sabe que [seCorta]. */
+    /** Las de la Lista y de Guardado se expanden solas en cuanto se sabe que [seCorta]. */
     var seExpande = false
 
     /** Cuánto se ha recorrido el texto expandido. */
