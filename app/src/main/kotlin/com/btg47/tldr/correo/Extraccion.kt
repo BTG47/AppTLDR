@@ -88,12 +88,27 @@ private fun noticia(bloque: Element, seccion: Seccion?): NoticiaExtraida {
     // El resumen también puede traer links; con dos títulos, uno se perdería en el resumen del otro
     val link = bloque.select("a").singleOrNull { TituloConEtiqueta.matches(it.text()) }
     if (link == null || !texto.startsWith(link.text())) falla("Bloque sin un título reconocible: $texto")
+    bloque.select("a").firstOrNull { it !== link && it.pareceTitulo(bloque) }?.let { falla("Otra noticia en el mismo bloque: ${it.text()}") }
     val (titulo, etiqueta) = TituloConEtiqueta.matchEntire(link.text())!!.destructured
     link.remove()
     val noticia = NoticiaExtraida(titulo, etiqueta, bloque.parrafos(), destino(link.attr("href")), seccion)
     if (noticia.resumen.isEmpty()) falla("Noticia sin resumen: $titulo")
     if (seccion == null && !noticia.esPatrocinio) falla("Noticia sin sección: $titulo")
     return noticia
+}
+
+private val Negrita = setOf("strong", "b")
+
+/**
+ * Un link en negrita seguido de dos saltos de línea, como todos los títulos. En los 6 correos de prueba ningún otro link
+ * viene así, de modo que delata una segunda noticia aunque no traiga etiqueta.
+ */
+private fun Element.pareceTitulo(bloque: Element): Boolean {
+    val enNegrita = selectFirst("strong, b") != null || parents().takeWhile { it !== bloque }.any { it.normalName() in Negrita }
+    val nodos = bloque.nodeStream().iterator().asSequence().toList()
+    val siguientes = nodos.drop(nodos.indexOfFirst { it === this } + nodeStream().count().toInt())
+        .filterNot { if (it is TextNode) it.isBlank else it.normalName() == "span" || it.normalName() in Negrita }
+    return enNegrita && siguientes.size >= 2 && siguientes.take(2).all { it.normalName() == "br" }
 }
 
 /** El texto con un renglón por párrafo, y los puntos de las listas marcados con •. */
