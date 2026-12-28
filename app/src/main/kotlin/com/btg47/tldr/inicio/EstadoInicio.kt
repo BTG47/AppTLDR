@@ -26,13 +26,13 @@ const val PUNTO = 110f
 
 /** Al abrir desde la mesa, el mundo espera a que el globo ruede con su luna llena. */
 private const val ESPERA_MUNDO = .34f
-
-/** Lo más que baja la cinta al jalar la mesa. */
-private const val BAJA_LA_CINTA = 46f
 private const val ESPERA_REPARTO = .78f
 private const val ENTRE_TARJETAS = .04f
 private const val DURA_RELEVO = 1.35f
 internal const val FUERA_ABAJO = 760f
+
+/** Lo más que baja la cinta al jalar la mesa. */
+private const val BAJA_LA_CINTA = 46f
 
 /** Desde dónde regresa a los lados una tarjeta que ya había salido. */
 private const val FUERA_AL_LADO = 420f

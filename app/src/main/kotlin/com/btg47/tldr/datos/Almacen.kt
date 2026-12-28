@@ -31,7 +31,13 @@ data class FilaNoticia(
     /** De la edición, como 2026-12-23. */
     val fecha: String,
     val patrocinio: Boolean,
+    /** De la sección. */
+    val emoji: String,
+    /** El internetMessageId del que salió. */
+    val correo: String,
     val estado: Estado = Estado.Nueva,
+    /** Cuándo cambió de estado, en milisegundos. */
+    val cambio: Long? = null,
 )
 
 @Entity(tableName = "newsletter", primaryKeys = ["id"])
@@ -76,21 +82,22 @@ interface Consultas {
         if (yaExtraido(correo)) return
         pon(FilaCorreo(correo))
         val conocidos = newsletters()
-        val newsletter = Newsletter(edicion.newsletter.lowercase(), edicion.newsletter)
-        if (conocidos.none { it.newsletter.id == newsletter.id }) pon(FilaNewsletter(newsletter, (conocidos.lastOrNull()?.posicion ?: 0) + 1))
+        val idNewsletter = edicion.newsletter.lowercase()
+        val newsletter = conocidos.firstOrNull { it.newsletter.id == idNewsletter }?.newsletter
+            ?: Newsletter(idNewsletter, edicion.newsletter).also { pon(FilaNewsletter(it, (conocidos.lastOrNull()?.posicion ?: 0) + 1)) }
         val id = ultimoId() + 1
         val posicion = ultimaPosicion() + 1
         pon(
             edicion.noticias.mapIndexed { i, extraida ->
                 val etiqueta = Duracion.replace(extraida.etiqueta) { "${it.groupValues[1]} ${if (it.groupValues[2] == "hour") "h" else "min"}" }
                 val noticia = Noticia(id + i, newsletter, extraida.seccion?.titulo.orEmpty(), etiqueta, extraida.titulo, extraida.resumen, extraida.url)
-                FilaNoticia(noticia, posicion + i, "${edicion.fecha}", extraida.esPatrocinio)
+                FilaNoticia(noticia, posicion + i, "${edicion.fecha}", extraida.esPatrocinio, extraida.seccion?.emoji.orEmpty(), correo)
             },
         )
     }
 
-    @Query("UPDATE noticia SET estado = :estado WHERE id = :id")
-    fun cambia(id: Int, estado: Estado)
+    @Query("UPDATE noticia SET estado = :estado, cambio = :cambio WHERE id = :id")
+    fun cambia(id: Int, estado: Estado, cambio: Long = System.currentTimeMillis())
 
     @Query("UPDATE noticia SET posicion = (SELECT MAX(posicion) + 1 FROM noticia) WHERE id = :id")
     fun mandaAlFinal(id: Int)

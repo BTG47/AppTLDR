@@ -983,7 +983,7 @@ class InicioTest {
         override fun html(token: String, correo: Correo) = javaClass.getResource("/correos/${correo.idGraph}.html")!!.readText()
     }
 
-    private val dia = LocalDate.of(2026, 12, 23)
+    private var dia = LocalDate.of(2026, 12, 23)
     private val almacen by lazy { Almacen(ApplicationProvider.getApplicationContext(), archivo = null) }
 
     private fun conBandeja(bandeja: Bandeja, de: Revision = revision): Sincronizador {
@@ -1100,4 +1100,59 @@ class InicioTest {
         pasan(1000)
         quedan(17, enFrente = "Beta")
     }
+
+    private fun esperaEtiqueta(descripcion: String) =
+        esperaA { compose.onAllNodesWithContentDescription(descripcion).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun `al día siguiente ya no están las de ayer, aunque la app siga abierta y no haya correos nuevos`() {
+        almacen.agrega("0", Edicion("AI", dia.minusDays(1), listOf(NoticiaExtraida("Vieja", "Website", "Resumen", "https://example.com", Seccion("⚡", "Quick Links")))))
+        val bandeja = Bandeja()
+        val sincronizador = conBandeja(bandeja, runBlocking { almacen.lee(dia) })
+        bandeja.correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI"))
+        sincronizador.actualiza()
+        esperaEtiqueta("AI, 16 por ver")
+        dia = dia.plusDays(1)
+        sincronizador.actualiza()
+        esperaEtiqueta("AI, listo")
+    }
+
+    /** Llega un newsletter nuevo mientras se hace [algo] en la mesa; no aparece hasta que [termina]. */
+    private fun llegaDevMientras(algo: () -> Unit, termina: () -> Unit) {
+        almacen.agrega("0", Edicion("AI", dia, listOf("Alfa", "Beta").map { NoticiaExtraida(it, "Website", "Resumen", "https://example.com", Seccion("⚡", "Quick Links")) }))
+        val bandeja = Bandeja()
+        val sincronizador = conBandeja(bandeja, runBlocking { almacen.lee(dia) })
+        bandeja.correos = listOf(Correo("1", "dev-2026-12-23", "TLDR Dev"))
+        algo()
+        sincronizador.actualiza()
+        esperaA { sincronizador.vueltas == 1 }
+        repeat(10) {
+            pasan(32)
+            Thread.sleep(10)
+        }
+        compose.onAllNodesWithContentDescription("Dev, 16 por ver").assertCountEquals(0)
+        termina()
+        esperaEtiqueta("Dev, 16 por ver")
+    }
+
+    @Test
+    fun `un newsletter nuevo espera a que se suelte la mesa`() =
+        llegaDevMientras({ dedo { bajaFuera(); mueve(0, 90) } }, { dedo { cancel() } })
+
+    @Test
+    fun `un newsletter nuevo espera a que se suelte la etiqueta`() =
+        llegaDevMientras({ dedo { down(Offset(190.dp.toPx(), 402.dp.toPx())) } }, { dedo { cancel() } })
+
+    @Test
+    fun `un newsletter nuevo espera a que venza Deshacer`() = llegaDevMientras(
+        {
+            compose.onNodeWithContentDescription("AI, 2 por ver").performClick()
+            pasan(1500)
+            guarda()
+            pasan(300)
+            compose.onNodeWithText("Inicio").performClick()
+            pasan(1200)
+        },
+        { pasan(5000) },
+    )
 }

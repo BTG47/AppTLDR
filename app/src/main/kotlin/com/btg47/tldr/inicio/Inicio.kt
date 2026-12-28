@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -62,12 +63,19 @@ fun Inicio(
     var inicial by remember(alAbrir) { mutableStateOf(alAbrir) }
     val quieto = animacionesDesactivadas()
     val haptica by rememberUpdatedState(LocalHapticFeedback.current)
-    val estado = remember(inicial) {
+    // Al rearmar, lo leído puede ser igual a lo que había al abrir
+    var armada by remember { mutableIntStateOf(0) }
+    val estado = remember(inicial, armada) {
         EstadoInicio(inicial, Fondo(), quieto, almacen) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
     LaunchedEffect(estado, quieto) { estado.quieto = quieto }
     if (!quieto) Reloj(estado)
-    if (almacen != null && sincronizador != null) Recibe(estado, almacen, sincronizador) { inicial = it }
+    if (almacen != null && sincronizador != null) {
+        Recibe(estado, almacen, sincronizador) {
+            inicial = it
+            armada++
+        }
+    }
     val aviso = sincronizador?.aviso
     SideEffect {
         estado.avisa(aviso?.texto)

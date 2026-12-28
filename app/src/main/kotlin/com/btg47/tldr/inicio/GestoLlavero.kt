@@ -84,19 +84,25 @@ private suspend fun PointerInputScope.atiende(estado: EstadoInicio, medidas: Med
 /** Fuera de las etiquetas, jalar hacia abajo actualiza. */
 private suspend fun AwaitPointerEventScope.jala(estado: EstadoInicio, inicio: PointerInputChange, unidad: Float) {
     var jalando = false
-    while (true) {
-        val cambio = awaitPointerEvent(PointerEventPass.Main).changes.firstOrNull { it.id == inicio.id }
-        val cancelado = cambio == null || cambio.isConsumed || estado.abierto != null
-        if (cancelado || cambio.changedToUp()) {
-            if (jalando) estado.sueltaJalon(cancelado)
-            return
+    var cancelado = true
+    try {
+        while (true) {
+            val cambio = awaitPointerEvent(PointerEventPass.Main).changes.firstOrNull { it.id == inicio.id }
+            if (cambio == null || cambio.isConsumed || estado.abierto != null) return
+            if (cambio.changedToUp()) {
+                cancelado = false
+                return
+            }
+            val recorrido = cambio.position - inicio.position
+            if (!jalando && recorrido.y > viewConfiguration.touchSlop && recorrido.y > abs(recorrido.x)) {
+                jalando = true
+                estado.tomaJalon()
+            }
+            if (jalando) estado.jala(recorrido.y / unidad)
         }
-        val recorrido = cambio.position - inicio.position
-        if (!jalando && recorrido.y > viewConfiguration.touchSlop && recorrido.y > abs(recorrido.x)) {
-            jalando = true
-            estado.tomaJalon()
-        }
-        if (jalando) estado.jala(recorrido.y / unidad)
+    } finally {
+        // También si la pantalla cambia de medidas con el dedo abajo
+        if (jalando) estado.sueltaJalon(cancelado)
     }
 }
 

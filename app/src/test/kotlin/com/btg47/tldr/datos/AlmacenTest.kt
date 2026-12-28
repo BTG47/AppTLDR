@@ -122,4 +122,12 @@ class AlmacenTest {
         almacen.agrega("a", Edicion("Dev", hoy, noticias))
         assertEquals(listOf("5 min", "1 h", "GitHub Repo"), lee().mazo(dev).map { it.etiqueta })
     }
+
+    @Test
+    fun `un remitente que cambia mayúsculas sigue siendo el mismo newsletter`() {
+        almacen.agrega("a", edicion("Dev", "1"))
+        almacen.agrega("b", edicion("DEV", "2"))
+        assertEquals(listOf(dev), lee().newsletters)
+        assertEquals(listOf("1", "2"), lee().titulos())
+    }
 }
