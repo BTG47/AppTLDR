@@ -75,7 +75,7 @@ Una sección puede traer patrocinios mezclados con noticias normales.
 ## Correos: borrado y errores
 
 - Cuando todas las noticias de un correo se extrajeron bien, el correo se mueve a Elementos eliminados (`move` a `deleteditems` en Graph). No se borra de forma permanente.
-- **Es error:** no reconocer la estructura del correo o no poder extraer el título, el resumen o el link de alguna noticia.
+- **Es error:** no reconocer la estructura del correo o no poder extraer el título, el resumen o el link de alguna noticia. También, encontrar en el resumen otro link con forma de título (en negrita y seguido de dos saltos de línea): sería una segunda noticia sin etiqueta.
 - **No es error:** que falle la imagen o el redirect.
 - Si hay error, no se muestra ninguna noticia de esa edición y el correo se queda en la bandeja. Se reintenta en cada sincronización durante 3 días y después se deja de intentar.
 - Config muestra un aviso con el newsletter, la fecha y un botón de Reintentar.

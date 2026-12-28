@@ -154,6 +154,24 @@ class ExtraccionTest {
     }
 
     @Test
+    fun `una segunda noticia sin etiqueta en el mismo bloque también es error`() {
+        val href = """href="https://tracking.tldrnewsletter.com/CL0/https:%2F%2Fexample.com/1/0/0=0""""
+        val final = "lag furthest on recalling facts."
+        listOf(
+            "<a $href> <span> <strong>Otra noticia</strong> </span> </a> <br><br> <span>Su resumen.</span>",
+            "<strong><a $href>Otra noticia</a></strong><br> <br>Su resumen.",
+            "<span><b><a $href>Otra noticia</a></b></span><br/><br/>Su resumen.",
+        ).forEach { esError(cambia(final, "$final<br><br>$it")) }
+        // Los links del resumen no lo son, aunque lleven negrita o terminen un párrafo
+        listOf(
+            "<p><a $href><strong>Empieza ya →</strong></a></p>",
+            "<a $href><strong>Empieza ya →</strong></a><br>Más texto.",
+            "Lee <a $href><strong>el informe</strong></a> completo.<br><br>Más texto.",
+            "Lee <a $href>el informe</a><br><br>Más texto.",
+        ).forEach { assertEquals(16 to 2, extrae("TLDR AI", cambia(final, "$final $it")).cuentas()) }
+    }
+
+    @Test
     fun `lo que queda fuera de los bloques conocidos es error y no se pierde`() {
         val titulo = "<h1><strong>Deep Dives &amp; Analysis</strong></h1>"
         esError(cambia(titulo, "$titulo<p>Una noticia junto al título</p>"))
