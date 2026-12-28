@@ -99,7 +99,9 @@ Base local con Room. Nada sale del teléfono salvo las llamadas a Microsoft y a 
 
 Reglas:
 
-- El día termina a medianoche, hora del teléfono, y los 7 días cuentan desde esa medianoche.
+- El día termina a medianoche, hora del teléfono, y los 7 días cuentan desde esa medianoche: al día siguiente de su edición le quedan 7 días y el último dice 1.
+- Si la medianoche llega con un mazo o la pila a la vista, lo que se está revisando sigue ahí hasta regresar a la mesa. Al volver a la app otro día se empieza en la mesa.
+- Si al cambiar de zona horaria vuelve a ser el día anterior, sus noticias vuelven a ser Nuevas.
 - Manda la fecha de la edición: una edición del lunes procesada el martes entra directo a En espera.
 - **Después** no cambia el estado: manda la Nueva al final de las de su newsletter.
 - Al apagar un newsletter, sus Nuevas y En espera se ocultan, pero siguen caducando. Sus Guardadas siguen visibles.
@@ -126,8 +128,8 @@ Cuatro cartas que se deslizan: a la derecha se acepta y a la izquierda se deja p
 - **Cambiar de newsletter:** el botón Inicio regresa a la mesa. Al volver a un mazo, sigo donde me quedé.
 - **Al acabar un mazo** sigue directo el siguiente que tenga noticias, con una transición de relevo que se salta con un toque.
 - Si en un mazo solo quedan noticias mandadas a Después, vuelven a salir hasta que decida, regrese a la mesa o termine el día.
-- **En espera:** se abre desde la mesa y también sola al acabarse las Nuevas. Es una pila con las que caducan antes hasta arriba y los días que le quedan a cada una. Deslizar a los lados guarda o elimina; al tocar una se abre como tarjeta normal, sin “Después”.
-- Sin nada por revisar: “Terminaste por hoy”, con un ícono al final.
+- **En espera:** se abre desde la mesa y también sola al acabarse las Nuevas. Es una pila con las que caducan antes hasta arriba y los días que le quedan a cada una. Deslizar a los lados guarda o elimina; al tocar una se abre como tarjeta normal, sin “Después”, que se cierra con “Cerrar” o deslizando hacia abajo. El botón Inicio regresa a la mesa, aunque no queden Nuevas.
+- Sin nada por revisar: “Terminaste por hoy”, con un ícono al final. Reemplaza a la mesa hasta que llegue algo, y también se jala para actualizar. Si hoy no llegó nada, se queda la mesa y lo dice.
 
 ### Tarjeta
 

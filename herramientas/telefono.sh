@@ -2,6 +2,7 @@
 # Mide la fluidez y captura la app en el teléfono conectado. Uso:
 #   herramientas/telefono.sh mide               cuadros por fase; en el emulador no dice nada de la fluidez real
 #   herramientas/telefono.sh deshacer           lo mismo, solo de Deshacer
+#   herramientas/telefono.sh espera             lo mismo, solo de la pila de En espera
 #   herramientas/telefono.sh capturas [neutro]  hoja en build/capturas/; "neutro" cambia InfoSec por un newsletter nuevo
 #   herramientas/telefono.sh muchos             abre la app con ocho newsletters, para girar el globo
 # Con varios dispositivos, elige con ANDROID_SERIAL. Las coordenadas son del S24+ (1080x2340).
@@ -65,6 +66,17 @@ deshacer() {
   fase "deshacer desde otro mazo" "$boton; sleep 1.5"
 }
 
+espera() {
+  abre
+  local placa="input tap 835 1988" cerrar="input keyevent 4"
+  fase "abrir la pila y regresar x3" "for i in 1 2 3; do $placa; sleep 1.2; $cerrar; sleep 1; done"
+  adb shell "$placa; sleep 1.5"
+  fase "pila quieta" "sleep 3"
+  fase "deslizar y soltar x4" "for i in 1 2 3 4; do input swipe 540 520 640 520 500; sleep .4; done"
+  fase "abrir una y cerrar x3" "for i in 1 2 3; do input tap 540 520; sleep 1; $cerrar; sleep .8; done"
+  fase "decidir una fila x2" "for i in 1 2; do input swipe 400 520 900 520 180; sleep .9; done"
+}
+
 foto() { adb exec-out screencap -p > "$salida/$1.png"; }
 
 capturas() {
@@ -85,9 +97,10 @@ capturas() {
 }
 
 case "${1:-}" in
-  mide) mide; deshacer ;;
+  mide) mide; deshacer; espera ;;
+  espera) espera ;;
   deshacer) deshacer ;;
   capturas) capturas "${2:-}" ;;
   muchos) abre --ez muchos true ;;
-  *) sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  *) sed -n '2,8s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac

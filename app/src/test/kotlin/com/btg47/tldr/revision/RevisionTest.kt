@@ -72,4 +72,46 @@ class RevisionTest {
         val soloDev = Revision(listOf(ai, dev, sec), listOf(noticia(4, dev)))
         assertNull(soloDev.relevo(dev))
     }
+
+    // --- En espera ---
+
+    private val conEspera = Revision(listOf(ai, dev), listOf(noticia(9, ai)), listOf(EnEspera(noticia(5, dev), 2), EnEspera(noticia(1, ai), 6), EnEspera(noticia(2, ai), 6)))
+
+    private fun Revision.enPila() = enEspera.map { it.noticia.id }
+
+    @Test
+    fun `una En espera se decide sin tocar las Nuevas`() {
+        val decidida = conEspera.decidir(noticia(5, dev), Eliminar)
+        assertEquals(listOf(1, 2), decidida.enPila())
+        assertEquals(1, decidida.porVer)
+    }
+
+    @Test
+    fun `una En espera no se puede mandar a Después`() {
+        assertEquals(conEspera, conEspera.decidir(noticia(5, dev), Despues))
+    }
+
+    @Test
+    fun `una En espera que se deshace vuelve a su lugar en la pila`() {
+        for (espera in conEspera.enEspera) {
+            assertEquals(listOf(5, 1, 2), conEspera.decidir(espera.noticia, Guardar).deshacer(espera).enPila())
+        }
+    }
+
+    @Test
+    fun `una edición atrasada que llega entra a la pila según lo que le queda`() {
+        val leida = conEspera.copy(enEspera = listOf(EnEspera(noticia(10, dev), 1), EnEspera(noticia(5, dev), 2), EnEspera(noticia(11, dev), 6)))
+        // La 5 ya se decidió: no regresa
+        assertEquals(listOf(10, 1, 2, 11), conEspera.decidir(noticia(5, dev), Guardar).conPosteriores(leida, 9).enPila())
+    }
+
+    @Test
+    fun `solo termina el día sin Nuevas, sin En espera y si hubo algo que revisar`() {
+        val nada = Revision(listOf(ai), emptyList(), llegaronHoy = false)
+        assertEquals(false, nada.terminada)
+        assertEquals(true, nada.copy(llegaronHoy = true).terminada)
+        assertEquals(false, conEspera.decidir(noticia(9, ai), Guardar).terminada)
+        val soloEspera = nada.copy(enEspera = listOf(EnEspera(noticia(1, ai), 6)))
+        assertEquals(true, soloEspera.decidir(noticia(1, ai), Guardar).terminada)
+    }
 }

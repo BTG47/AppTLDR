@@ -12,6 +12,7 @@ import com.btg47.tldr.fondo.mezcla
 import com.btg47.tldr.fondo.suaviza
 import com.btg47.tldr.fondo.tramo
 import com.btg47.tldr.revision.Newsletter
+import com.btg47.tldr.ui.LISTO
 import com.btg47.tldr.ui.MundoTerminado
 import com.btg47.tldr.ui.mundo
 import kotlin.math.PI
@@ -58,7 +59,7 @@ class Etiqueta(val newsletter: Newsletter, val indice: Int) {
 
     fun cuenta(porVer: Int) {
         this.porVer = porVer
-        cuenta = if (porVer > 0) "$porVer" else "Listo"
+        cuenta = if (porVer > 0) "$porVer" else LISTO
     }
 
     var x = 0f

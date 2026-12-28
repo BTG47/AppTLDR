@@ -3,7 +3,7 @@ package com.btg47.tldr.ui
 import androidx.compose.ui.graphics.Color
 import com.btg47.tldr.revision.Newsletter
 
-enum class Atmosfera { Agua, Noche, Malla, Arcos, Meteoros }
+enum class Atmosfera { Agua, Noche, Malla, Arcos, Meteoros, Caratula }
 
 /** Colores comunes a todos los mundos (guía visual, "Colores"). */
 object Colores {
@@ -60,20 +60,24 @@ private val InfoSec = Mundo(
     adorno = Color(0xFFE80626), adornoHondo = Color(0xFF8E0A1D), atmosfera = Atmosfera.Malla,
 )
 
-private fun neutro(nombre: String, atmosfera: Atmosfera) = Mundo(
+private fun neutro(nombre: String, atmosfera: Atmosfera, adorno: Color = Color(0xFF565967)) = Mundo(
     nombre = nombre,
     acento = Color(0xFFF1F1F4), sobreAcento = Colores.Tinta, textoAcento = Color(0xFFF1F1F4),
     tinte = Color(0xFFA9ABB5), hondo = Color(0xFF2A2C34),
     horizonteArriba = Color(0xFF363842), horizonteAbajo = Color(0xFF0B0C0F), luz = Color(0xFFF1F1F4),
-    adorno = Color(0xFF565967), adornoHondo = Color(0xFF565967), atmosfera = atmosfera,
+    adorno = adorno, adornoHondo = Color(0xFF565967), atmosfera = atmosfera,
     cinta = Color(0xFFE9E9ED),
 )
 
 val MundoMesa = neutro("TLDR", Atmosfera.Meteoros)
+val MundoEnEspera = neutro("En espera", Atmosfera.Caratula, adorno = Colores.Gris)
+
+/** Lo que dice la cinta al terminar por hoy, y un mazo terminado. */
+const val LISTO = "Listo"
 
 /** Un mazo sin noticias por ver: gris, en la mesa. */
 val MundoTerminado = Mundo(
-    nombre = "Listo",
+    nombre = LISTO,
     acento = Color(0xFF565967), sobreAcento = Color.White, textoAcento = Color(0xFFF1F1F4),
     tinte = Color(0xFFA9ABB5), hondo = Color(0xFF2A2C34),
     horizonteArriba = Color(0xFF22232A), horizonteAbajo = Color(0xFF0B0C0F), luz = Colores.Gris,

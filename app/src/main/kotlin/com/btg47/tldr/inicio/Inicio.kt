@@ -39,6 +39,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.btg47.tldr.articulos.Vista
+import com.btg47.tldr.correo.Aviso
 import com.btg47.tldr.correo.Sincronizador
 import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.fondo.Fondo
@@ -52,11 +53,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 @Composable
 fun Inicio(
     alAbrir: Revision,
-    enEspera: ResumenEnEspera? = null,
     almacen: Almacen? = null,
     sincronizador: Sincronizador? = null,
     vistas: Map<Int, Vista> = emptyMap(),
@@ -78,7 +79,8 @@ fun Inicio(
             armada++
         }
     }
-    val aviso = sincronizador?.aviso
+    // La pila solo cede su cinta si hay que volver a conectar; las demás se resuelven desde la mesa
+    val aviso = sincronizador?.aviso?.takeIf { estado.pantalla != Pantalla.EnEspera || it == Aviso.Desconectado }
     SideEffect {
         estado.avisa(aviso?.texto)
         estado.alJalar = { sincronizador?.actualiza(aMano = true) }
@@ -93,25 +95,52 @@ fun Inicio(
             Medidas(maxWidth, maxHeight, barraArriba, barraAbajo, densidad.fontScale).also(estado::acomoda)
         }
         val toque = remember { Toque() }
-        BackHandler(enabled = estado.abierto != null) { estado.regresa(Fondo.INICIO_X, Fondo.INICIO_Y) }
+        BackHandler(enabled = !estado.seJala) {
+            if (estado.detalle != null) estado.cierraDetalle() else estado.regresa(Fondo.INICIO_X, Fondo.INICIO_Y)
+        }
 
         Box(Modifier.fillMaxSize().anotaToques(estado, toque, medidas)) {
             Escenario(estado, medidas)
-            LetraContenida { Mesa(estado, medidas, aviso, buscando = sincronizador?.vueltas == 0, alConectar) }
+            LetraContenida {
+                Mesa(estado, medidas, aviso, buscando = sincronizador?.vueltas == 0)
+                Fin(estado, medidas, aviso, sincronizador?.hoy?.invoke() ?: LocalDate.now())
+                PilaEnEspera(estado, medidas, toque, quieto)
+                val enTarjeta = estado.abierto != null || estado.detalle != null
+                if (aviso != null && !enTarjeta) CintaDeAviso(aviso, medidas, alConectar)
+            }
             estado.relevo?.let { NombreQueCruza(it.mundo, estado.revision.mazo(it).size, estado, medidas) }
             Tablero(estado, medidas)
             Etiquetas(estado, medidas)
             Delante(estado, medidas)
             Cunas(estado, medidas)
-            LetraContenida { Pie(estado, medidas, toque, enEspera) }
+            LetraContenida { Pie(estado, medidas, toque) }
         }
     }
 }
 
-/** Lleva a la pantalla lo que dejó cada sincronización. */
+/** Con la hora a la vista también sirve si cambia la zona horaria. */
+private const val REVISA_EL_DIA_MS = 5_000L
+
+/** Lleva a la pantalla lo que dejó cada sincronización, y el cambio de día. */
 @Composable
 private fun Recibe(estado: EstadoInicio, almacen: Almacen, sincronizador: Sincronizador, rearma: (Revision) -> Unit) {
     val dia = remember(estado) { sincronizador.hoy() }
+    suspend fun otraVez() {
+        almacen.borraCaducadas(sincronizador.hoy())
+        rearma(almacen.lee(sincronizador.hoy()))
+    }
+    val dueno = LocalLifecycleOwner.current
+    LaunchedEffect(estado, dueno) {
+        dueno.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            // Al volver a la app otro día se empieza de nuevo. Si el día termina con ella a la vista,
+            // lo que se esté revisando sigue ahí hasta regresar a la mesa
+            if (sincronizador.hoy() == dia) {
+                while (sincronizador.hoy() == dia) delay(REVISA_EL_DIA_MS)
+                snapshotFlow { estado.cuadro; estado.enReposo }.first { it }
+            }
+            otraVez()
+        }
+    }
     LaunchedEffect(estado, sincronizador.vueltas) {
         val leida = almacen.lee(sincronizador.hoy())
         if (dia == sincronizador.hoy() && leida.newsletters == estado.revision.newsletters) {
@@ -119,7 +148,7 @@ private fun Recibe(estado: EstadoInicio, almacen: Almacen, sincronizador: Sincro
         } else {
             // Cambian las etiquetas o ya es otro día: la mesa se arma de nuevo, sin interrumpir lo que se esté haciendo
             snapshotFlow { estado.cuadro; estado.enReposo }.first { it }
-            rearma(almacen.lee(sincronizador.hoy()))
+            otraVez()
         }
     }
 }
@@ -176,7 +205,7 @@ private fun Escenario(estado: EstadoInicio, medidas: Medidas) {
 /** Cartas que pasan por delante de las etiquetas. */
 @Composable
 private fun Delante(estado: EstadoInicio, medidas: Medidas) {
-    if (estado.abierto != null) return
+    if (estado.pantalla != Pantalla.Mesa) return
     val letras = rememberTextMeasurer()
     val pinta = remember(letras) { PintaFondo(letras) }
     Canvas(Modifier.fillMaxSize()) {
@@ -197,10 +226,10 @@ private const val ENSAYO_MS = 900L
 @Composable
 private fun Ensayo(estado: EstadoInicio, medidas: Medidas) {
     var pendiente by remember(estado) { mutableStateOf(true) }
-    if (!pendiente || estado.abierto != null) return
+    if (!pendiente || estado.pantalla != Pantalla.Mesa) return
     val muestra = remember(estado) {
         val revision = estado.revision
-        revision.newsletters.firstNotNullOfOrNull { revision.mazo(it).firstOrNull() }?.let { TarjetaViva(it, turno = -1) }
+        (revision.newsletters.firstNotNullOfOrNull { revision.mazo(it).firstOrNull() } ?: revision.enEspera.firstOrNull()?.noticia)?.let { TarjetaViva(it, turno = -1) }
     }
     LaunchedEffect(estado) {
         delay(ENSAYO_MS)
@@ -209,7 +238,7 @@ private fun Ensayo(estado: EstadoInicio, medidas: Medidas) {
     if (muestra != null) Tarjeta(muestra, estado, medidas, ENSAYO)
 }
 
-/** Las tarjetas del mazo abierto y las que van saliendo, de atrás hacia adelante. */
+/** Las tarjetas del mazo abierto, o la de la pila, y las que van saliendo, de atrás hacia adelante. */
 @Composable
 private fun Tablero(estado: EstadoInicio, medidas: Medidas) {
     val frente = estado.mano.firstOrNull()

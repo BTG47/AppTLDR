@@ -39,11 +39,12 @@ import com.btg47.tldr.ui.titular
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Contador, Después o el acceso a En espera, y la navegación. */
+/** Contador; Después, Cerrar o el acceso a En espera; y la navegación. */
 @Composable
-internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque, enEspera: ResumenEnEspera?) {
+internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
     val abierto = estado.abierto
-    val porVer = abierto?.let { estado.revision.mazo(it).size } ?: estado.revision.porVer
+    val enEspera = estado.revision.enEspera
+    val conPlaca = estado.pantalla == Pantalla.Mesa && enEspera.isNotEmpty()
     Box(
         Modifier.offset(y = medidas.linea).fillMaxWidth().height(48.dp).graphicsLayer {
             estado.cuadro
@@ -51,17 +52,22 @@ internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque, enEspera:
             alpha = if (estado.relevo != null) ((estado.tiempoRelevo - .95f) / .3f).coerceIn(0f, 1f) else 1f
         },
     ) {
-        PorVer(porVer)
-        if (abierto != null) {
-            Despues { estado.mano.firstOrNull()?.let { estado.decide(it, Decision.Despues) } }
-        } else if (enEspera != null) {
-            PlacaEnEspera(enEspera, estado)
+        when (estado.pantalla) {
+            Pantalla.Mesa -> Cuantas(estado.revision.porVer, "por ver")
+            Pantalla.Mazo -> Cuantas(abierto?.let { estado.revision.mazo(it).size } ?: 0, "por ver")
+            Pantalla.EnEspera -> Cuantas(enEspera.size, "en espera")
+            Pantalla.Fin -> Unit
+        }
+        when {
+            abierto != null -> Discreto("Después", Iconos.Despues) { estado.mano.firstOrNull()?.let { estado.decide(it, Decision.Despues) } }
+            estado.detalle != null -> Discreto("Cerrar", Iconos.Cerrar) { estado.cierraDetalle() }
+            conPlaca -> PlacaEnEspera(enEspera, estado) { estado.abreEnEspera(toque.x, toque.y) }
         }
     }
     // Fuera de la línea porque también se puede deshacer mientras corre el relevo
     estado.porDeshacer?.let {
         // En la mesa cede lugar a la placa de En espera
-        val x = if (abierto == null && enEspera != null) (-46).dp else 0.dp
+        val x = if (conPlaca) (-46).dp else 0.dp
         key(it) { Deshacer(it, estado, Modifier.offset(x, medidas.linea).fillMaxWidth().wrapContentWidth()) }
     }
     Navegacion(medidas) { estado.regresa(toque.x, toque.y) }
@@ -85,7 +91,7 @@ private fun Deshacer(accion: PorDeshacer, estado: EstadoInicio, modifier: Modifi
         delay(DURA_DESHACER.toLong())
         estado.vence(accion)
     }
-    val color = (estado.abierto?.mundo ?: MundoMesa).textoAcento
+    val color = ((estado.abierto ?: estado.detalle?.noticia?.newsletter)?.mundo ?: MundoMesa).textoAcento
     Row(
         modifier.boton("Deshacer ${accion.decision.name.lowercase()}", estado::deshace).height(48.dp)
             .graphicsLayer {
@@ -109,7 +115,7 @@ private fun Deshacer(accion: PorDeshacer, estado: EstadoInicio, modifier: Modifi
 
 /** Cuántas noticias faltan; el número salta al cambiar. */
 @Composable
-internal fun BoxScope.PorVer(cuantas: Int) {
+internal fun BoxScope.Cuantas(cuantas: Int, que: String) {
     val salto = remember { Animatable(1f) }
     LaunchedEffect(cuantas) {
         salto.snapTo(0f)
@@ -124,18 +130,18 @@ internal fun BoxScope.PorVer(cuantas: Int) {
             },
             titular(28.sp),
         )
-        BasicText("por ver", Modifier.alignByBaseline(), cuerpo(13.5.sp))
+        BasicText(que, Modifier.alignByBaseline(), cuerpo(13.5.sp))
     }
 }
 
 @Composable
-internal fun BoxScope.Despues(alTocar: () -> Unit) {
+internal fun BoxScope.Discreto(texto: String, icono: ImageVector, alTocar: () -> Unit) {
     Row(
         Modifier.align(Alignment.CenterEnd).padding(end = 24.dp).boton(null, alTocar).height(48.dp),
         Arrangement.spacedBy(5.dp), Alignment.CenterVertically,
     ) {
-        Icono(Iconos.Despues, Colores.Texto, 15.dp)
-        BasicText("Después", style = cuerpo(13.5.sp))
+        Icono(icono, Colores.Texto, 15.dp)
+        BasicText(texto, style = cuerpo(13.5.sp))
     }
 }
 

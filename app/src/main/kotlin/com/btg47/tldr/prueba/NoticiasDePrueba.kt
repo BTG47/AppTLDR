@@ -1,6 +1,6 @@
 package com.btg47.tldr.prueba
 
-import com.btg47.tldr.inicio.ResumenEnEspera
+import com.btg47.tldr.revision.EnEspera
 import com.btg47.tldr.revision.Newsletter
 import com.btg47.tldr.revision.Noticia
 import com.btg47.tldr.revision.Revision
@@ -111,4 +111,51 @@ val NoticiasDeOchoNewsletters = listOf("Design", "Founders", "Product", "Marketi
         )
     }
 
-val EnEsperaDePrueba = ResumenEnEspera(total = 5, caducanEnUnDia = 1, urgente = InfoSec)
+/** Las del prototipo, para agregarlas a cualquiera de las anteriores. */
+val EnEsperaDePrueba = listOf(
+    EnEspera(
+        Noticia(
+            31, InfoSec, "Launches & Tools", "2 min",
+            "GPT-6.2 Cyber Is Really Good at Make-Me-Root Exploit Chains",
+            "OpenAI released GPT-6.2 Cyber to select Daybreak Red customers. It chained six vulnerabilities across kernel and userspace in an unnamed vendor's appliance firmware with the chain giving a remote attacker root without credentials.",
+            "https://tldr.tech/infosec",
+        ),
+        dias = 1,
+    ),
+    EnEspera(
+        Noticia(
+            32, AI, "Headlines & Launches", "9 min",
+            "China's Scrappy AI Industry Rewires for a World Without Nvidia Chips",
+            "US export controls are forcing Chinese companies to adapt by doing more with less. The country's edge is in making technology run leaner and work harder. Chinese developers are redesigning models and training systems to run on domestic alternatives.",
+            "https://tldr.tech/ai",
+        ),
+        dias = 2,
+    ),
+    EnEspera(
+        Noticia(
+            33, Dev, "Launches & Tools", "Website",
+            "Aurora Silicon",
+            "Aurora Silicon released its beta, bringing open-source Linux support to Apple Silicon Macs from M1 through M6 and the A18 Pro MacBook Neo. The installer supports Omarchy alongside Fedora, Arch Linux ARM, Debian, NixOS, and Ubuntu.",
+            "https://tldr.tech/dev",
+        ),
+        dias = 4,
+    ),
+    EnEspera(
+        Noticia(
+            34, Dev, "Opinions & Advice", "12 min",
+            "An agent-run software company",
+            "Jaana Dogan simulated a nine-agent software company where technical lead agents could propose, build, and review projects alongside assigned product work. Across 44 releases, the agents shipped 29 developer tools but only 15 products.",
+            "https://tldr.tech/dev",
+        ),
+        dias = 5,
+    ),
+    EnEspera(
+        Noticia(
+            35, AI, "Engineering & Research", "5 min",
+            "OSS Scanner: early results and updates",
+            "Anthropic's free, opt-in OSS Scanner has enrolled 594 open-source projects since October, and maintainers have patched 21,337 issues it reported.",
+            "https://tldr.tech/ai",
+        ),
+        dias = 6,
+    ),
+)
