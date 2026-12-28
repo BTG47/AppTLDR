@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.btg47.tldr.articulos.Vista
 import com.btg47.tldr.correo.Sincronizador
 import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.fondo.Fondo
@@ -58,6 +59,7 @@ fun Inicio(
     enEspera: ResumenEnEspera? = null,
     almacen: Almacen? = null,
     sincronizador: Sincronizador? = null,
+    vistas: Map<Int, Vista> = emptyMap(),
     alConectar: () -> Unit = {},
 ) {
     var inicial by remember(alAbrir) { mutableStateOf(alAbrir) }
@@ -66,7 +68,7 @@ fun Inicio(
     // Al rearmar, lo leído puede ser igual a lo que había al abrir
     var armada by remember { mutableIntStateOf(0) }
     val estado = remember(inicial, armada) {
-        EstadoInicio(inicial, Fondo(), quieto, almacen) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
+        EstadoInicio(inicial, Fondo(), quieto, almacen, vistas) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
     LaunchedEffect(estado, quieto) { estado.quieto = quieto }
     if (!quieto) Reloj(estado)

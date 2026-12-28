@@ -11,6 +11,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -129,6 +130,19 @@ class SincronizadorTest {
         bandeja = { throw FallaOutlook("500") }
         sincronizador.sincroniza()
         assertEquals(Aviso.Falla, sincronizador.aviso)
+    }
+
+    @Test
+    fun `lo que sigue después de sincronizar no la retrasa, y se repite cada vez`() = runBlocking {
+        var veces = 0
+        val sincronizador = Sincronizador(almacen, buzon, cuenta, app.getSharedPreferences("prueba", 0), MainScope(), { veces++; awaitCancellation() }) { hoy }
+        bandeja = { listOf(ai) }
+        sincronizador.sincroniza()
+        bandeja = { throw IOException() }
+        sincronizador.sincroniza()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(2, sincronizador.vueltas)
+        assertEquals(2, veces)
     }
 
     private val pantalla by lazy { Robolectric.buildActivity(Activity::class.java).get() }

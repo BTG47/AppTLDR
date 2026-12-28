@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.btg47.tldr.articulos.Vista
 import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.fondo.Fondo
 import com.btg47.tldr.fondo.Fondo.Companion.ANCHO
@@ -52,6 +53,7 @@ class EstadoInicio(
     val fondo: Fondo,
     quieto: Boolean,
     private val almacen: Almacen? = null,
+    private val vistas: Map<Int, Vista> = emptyMap(),
     private val vibra: () -> Unit,
 ) {
     var cuadro by mutableIntStateOf(0)
@@ -130,6 +132,9 @@ class EstadoInicio(
     }
 
     private fun cuentaPorVer() = llavero.etiquetas.forEach { it.cuenta(revision.mazo(it.newsletter).size) }
+
+    /** El link y la imagen de [noticia], que pueden llegar cuando su tarjeta ya se ve. */
+    fun vista(noticia: Noticia) = vistas[noticia.id] ?: Vista(noticia.url, noticia.imagen)
 
     fun cuna(decision: Decision) = cunas[decision.ordinal]
 

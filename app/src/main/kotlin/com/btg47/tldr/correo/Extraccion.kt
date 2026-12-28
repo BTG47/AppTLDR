@@ -124,7 +124,7 @@ private fun destino(link: String): String {
     return sinUtm(url)
 }
 
-private fun sinUtm(url: String): String {
+internal fun sinUtm(url: String): String {
     val base = url.substringBefore('#')
     val ancla = url.removePrefix(base)
     val parametros = base.substringAfter('?', "").split('&').filter { it.isNotEmpty() && !it.startsWith("utm_") }

@@ -82,7 +82,7 @@ Una sección puede traer patrocinios mezclados con noticias normales.
 
 ## Modelo de datos
 
-**Noticia:** id, título, resumen, URL final, URL de imagen y archivo en caché, etiqueta, newsletter, sección (texto y emoji), es patrocinio, fecha de la edición, estado, fecha de cambio de estado, id del correo de origen, posición en el mazo.
+**Noticia:** id, título, resumen, URL final, archivo de su imagen, si ya se buscaron su link e imagen, etiqueta, newsletter, sección (texto y emoji), es patrocinio, fecha de la edición, estado, fecha de cambio de estado, id del correo de origen, posición en el mazo.
 
 **Correo procesado:** `internetMessageId`, id de Graph, newsletter, fecha, número de noticias extraídas, estado (extraído, movido a eliminados, con error), primer intento y último error.
 

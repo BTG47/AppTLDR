@@ -1,6 +1,7 @@
 package com.btg47.tldr.inicio
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,6 +23,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -120,7 +122,7 @@ internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, medidas: Medida
             LetraContenida {
                 Acciones(
                     tarjeta.noticia, mundo, alFrente,
-                    abre = { if (estado.tarjetaALaVista) contexto.abreArticulo(tarjeta.noticia.url) },
+                    abre = { if (estado.tarjetaALaVista) contexto.abreArticulo(estado.vista(tarjeta.noticia).url) },
                     decide = { estado.decide(tarjeta, it) },
                 )
             }
@@ -156,7 +158,11 @@ private fun Modifier.llega(tarjeta: TarjetaViva, estado: EstadoInicio, orden: In
 
 @Composable
 private fun ImagenDeNoticia(tarjeta: TarjetaViva, estado: EstadoInicio, mundo: Mundo, modifier: Modifier) {
-    val imagen = tarjeta.noticia.imagen?.let { imagenDePrueba(it) }
+    val archivo by remember(estado, tarjeta) { derivedStateOf { estado.vista(tarjeta.noticia).imagen } }
+    val imagen = archivo?.let { imagenDeNoticia(it) }
+    // Si llega cuando la tarjeta ya se ve, aparece poco a poco sobre la palabra
+    val aparece = animateFloatAsState(if (imagen != null) 1f else 0f, tween(340), label = "aparece")
+    val cubre by remember(aparece) { derivedStateOf { aparece.value == 1f } }
     Box(
         modifier.graphicsLayer {
             clip = true
@@ -168,20 +174,7 @@ private fun ImagenDeNoticia(tarjeta: TarjetaViva, estado: EstadoInicio, mundo: M
             }
         }.background(mundo.hondo),
     ) {
-        if (imagen != null) {
-            Image(
-                imagen, contentDescription = null, contentScale = ContentScale.Crop,
-                colorFilter = remember(mundo) { dosTintas(mundo.tinte) },
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    estado.cuadro
-                    val t = vaiven(estado.fondo.tiempo, 22f)
-                    scaleX = mezcla(1.03f, 1.12f, t)
-                    scaleY = scaleX
-                    translationX = -.02f * size.width * t
-                    translationY = .015f * size.height * t
-                },
-            )
-        } else {
+        if (imagen == null || !cubre) {
             val densidad = LocalDensity.current
             val palabra = titular(densidad.fijo(132f), .8f).copy(color = mundo.acento, letterSpacing = (-.03).em)
             BasicText(
@@ -193,6 +186,21 @@ private fun ImagenDeNoticia(tarjeta: TarjetaViva, estado: EstadoInicio, mundo: M
                     .sinAire(palabra),
                 style = palabra,
                 softWrap = false, maxLines = 1,
+            )
+        }
+        if (imagen != null) {
+            Image(
+                imagen, contentDescription = null, contentScale = ContentScale.Crop,
+                colorFilter = remember(mundo) { dosTintas(mundo.tinte) },
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    estado.cuadro
+                    alpha = aparece.value
+                    val t = vaiven(estado.fondo.tiempo, 22f)
+                    scaleX = mezcla(1.03f, 1.12f, t)
+                    scaleY = scaleX
+                    translationX = -.02f * size.width * t
+                    translationY = .015f * size.height * t
+                },
             )
         }
     }

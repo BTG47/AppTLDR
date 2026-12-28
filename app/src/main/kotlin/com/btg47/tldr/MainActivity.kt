@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
         val sincronizador = app.sincronizador
         lifecycleScope.launch {
             val revision = app.almacen.lee(sincronizador.hoy())
-            setContent { Inicio(revision, almacen = app.almacen, sincronizador = sincronizador, alConectar = { sincronizador.conecta(this@MainActivity) }) }
+            setContent { Inicio(revision, almacen = app.almacen, sincronizador = sincronizador, vistas = app.preparador.vistas, alConectar = { sincronizador.conecta(this@MainActivity) }) }
             repeatOnLifecycle(Lifecycle.State.STARTED) { sincronizador.actualiza() }
         }
     }

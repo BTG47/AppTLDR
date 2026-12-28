@@ -10,6 +10,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.btg47.tldr.correo.Edicion
 import com.btg47.tldr.revision.Decision
 import com.btg47.tldr.revision.Newsletter
@@ -38,6 +40,8 @@ data class FilaNoticia(
     val estado: Estado = Estado.Nueva,
     /** Cuándo cambió de estado, en milisegundos. */
     val cambio: Long? = null,
+    /** Ya se siguió su link y se buscó su imagen: no hay nada que reintentar. */
+    val completa: Boolean = false,
 )
 
 @Entity(tableName = "newsletter", primaryKeys = ["id"])
@@ -101,9 +105,24 @@ interface Consultas {
 
     @Query("UPDATE noticia SET posicion = (SELECT MAX(posicion) + 1 FROM noticia) WHERE id = :id")
     fun mandaAlFinal(id: Int)
+
+    // shortcut: los patrocinios tampoco se preparan, hasta que Config (#15) deje encenderlos
+    @Query("SELECT * FROM noticia WHERE NOT completa AND estado != 'Eliminada' AND NOT patrocinio AND fecha >= :desde ORDER BY posicion")
+    fun incompletas(desde: String): List<FilaNoticia>
+
+    @Query("UPDATE noticia SET url = :url, imagen = :imagen, completa = :completa WHERE id = :id")
+    fun completa(id: Int, url: String, imagen: String?, completa: Boolean)
+
+    @Query("SELECT imagen FROM noticia WHERE imagen IS NOT NULL AND (estado != 'Eliminada' OR cambio > :desde)")
+    fun imagenes(desde: Long): List<String>
 }
 
-@Database(entities = [FilaNoticia::class, FilaNewsletter::class, FilaCorreo::class], version = 2, exportSchema = false)
+/** Las noticias de la versión 2 son reales y se conservan. */
+private val De2A3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE noticia ADD COLUMN completa INTEGER NOT NULL DEFAULT 0")
+}
+
+@Database(entities = [FilaNoticia::class, FilaNewsletter::class, FilaCorreo::class], version = 3, exportSchema = false)
 abstract class Base : RoomDatabase() {
     abstract fun consultas(): Consultas
 }
@@ -113,7 +132,7 @@ class Almacen(context: Context, archivo: String?) {
     private val base = when (archivo) {
         null -> Room.inMemoryDatabaseBuilder(context, Base::class.java)
         // La versión 1 solo tuvo noticias de prueba
-        else -> Room.databaseBuilder(context, Base::class.java, archivo).fallbackToDestructiveMigrationFrom(true, 1)
+        else -> Room.databaseBuilder(context, Base::class.java, archivo).addMigrations(De2A3).fallbackToDestructiveMigrationFrom(true, 1)
     }.build()
     private val consultas by lazy { base.consultas() }
 
@@ -142,6 +161,19 @@ class Almacen(context: Context, archivo: String?) {
 
     /** Conserva la posición que tenía, que era la primera de su mazo. */
     fun deshace(noticia: Noticia) = enOrden.execute { consultas.cambia(noticia.id, Estado.Nueva) }
+
+    /** Las que siguen sin link final o sin imagen, de las ediciones a partir de [desde]. */
+    suspend fun incompletas(desde: LocalDate): List<Noticia> = withContext(enOrden.asCoroutineDispatcher()) {
+        consultas.incompletas("$desde").map { it.noticia }
+    }
+
+    /** [completa]: si no, se vuelve a intentar después. */
+    suspend fun completa(noticia: Noticia, url: String, imagen: String?, completa: Boolean) = withContext(enOrden.asCoroutineDispatcher()) {
+        consultas.completa(noticia.id, url, imagen, completa)
+    }
+
+    /** Los archivos de imagen que siguen en uso, con los de las Eliminadas después de [desde], en milisegundos. */
+    suspend fun imagenes(desde: Long): Set<String> = withContext(enOrden.asCoroutineDispatcher()) { consultas.imagenes(desde).toSet() }
 
     fun cierra() {
         enOrden.shutdown()
