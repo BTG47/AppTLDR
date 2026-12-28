@@ -49,6 +49,7 @@ fun extrae(remitente: String, html: String): Edicion {
     for (bloque in bloques.subList(inicio + 1, fin)) {
         val texto = bloque.text()
         when {
+            bloque.esEncuesta() -> Unit
             bloque.selectFirst("h1")?.text() == texto -> {
                 seccion = Seccion(emoji ?: falla("Sección sin emoji: $texto"), texto)
                 emoji = null
@@ -82,6 +83,10 @@ private fun Element.bloques(): List<Element> {
         .toList()
     return celdas.filterIndexed { i, celda -> i == 0 || celda !== celdas[i - 1] }
 }
+
+/** TLDR marca así las encuestas a sus lectores. Con un título de noticia adentro ya no es solo una encuesta. */
+private fun Element.esEncuesta() =
+    closest("#reader-survey") != null && select("a").none { TituloConEtiqueta.matches(it.text()) }
 
 private fun noticia(bloque: Element, seccion: Seccion?): NoticiaExtraida {
     val texto = bloque.text()
