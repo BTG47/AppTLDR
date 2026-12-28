@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -72,11 +73,13 @@ fun Inicio(
     val haptica by rememberUpdatedState(LocalHapticFeedback.current)
     // Al rearmar, lo leído puede ser igual a lo que había al abrir
     var armada by remember { mutableIntStateOf(0) }
+    val filtros = rememberSaveable { mutableStateOf(Filtros()) }
     val estado = remember(inicial, armada) {
         EstadoInicio(
             inicial, Fondo(), quieto, almacen, vistas,
             enLista = preferencias?.getBoolean(EN_LISTA, false) == true,
             recuerda = { preferencias?.edit { putBoolean(EN_LISTA, it) } },
+            filtros = filtros,
         ) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
     LaunchedEffect(estado, quieto) { estado.quieto = quieto }
@@ -149,7 +152,9 @@ private fun Recibe(estado: EstadoInicio, almacen: Almacen, sincronizador: Sincro
         dueno.repeatOnLifecycle(Lifecycle.State.STARTED) {
             // Al volver a la app otro día se empieza de nuevo. Si el día termina con ella a la vista, lo que se
             // esté revisando sigue ahí hasta regresar a la mesa, aunque se salga un momento a leer un artículo
-            if (sincronizador.hoy() == visto) {
+            // En la Lista no hay nada a medias: también se empieza de nuevo si el día terminó antes de salir
+            val listaDeAyer = sincronizador.hoy() != dia && estado.pantalla == Pantalla.Lista && estado.detalle == null
+            if (sincronizador.hoy() == visto && !listaDeAyer) {
                 while (sincronizador.hoy() == dia) delay(REVISA_EL_DIA_MS)
                 visto = sincronizador.hoy()
                 snapshotFlow { estado.cuadro; estado.enReposo }.first { it }

@@ -74,29 +74,29 @@ class Pila {
     var regresada by mutableStateOf<FilaViva?>(null)
         private set
 
-    fun abre(nuevas: List<FilaViva>) {
+    fun abre(enOrden: List<FilaViva>) {
         filas.clear()
         tiempo = 0f
         atras = 0f
         regresada = null
-        acomoda(nuevas)
+        acomoda(enOrden)
     }
 
-    /** Deja las de [nuevas], en ese orden, sin perder el movimiento de las que ya estaban. */
-    fun acomoda(nuevas: List<FilaViva>) {
+    /** Deja las de [enOrden], en ese orden, sin perder el movimiento de las que ya estaban. */
+    fun acomoda(enOrden: List<FilaViva>) {
         val estaban = filas.associateBy { it.noticia.id }
-        val quedan = nuevas.map { estaban[it.noticia.id] ?: it }.toMutableList()
+        val quedan = enOrden.map { estaban[it.noticia.id] ?: it }.toMutableList()
         filas.forEachIndexed { i, fila -> if (fila.saliendo && fila !in quedan) quedan.add(i.coerceAtMost(quedan.size), fila) }
         if (quedan == filas.toList()) return
         filas.clear()
         filas += quedan
     }
 
-    /** [noticia] volvió a su lugar entre las [nuevas]. Si ya había salido, llega desde [x]; si no, desde donde esté. */
-    fun regresa(noticia: Noticia, nuevas: List<FilaViva>, x: Float) {
+    /** [noticia] volvió a su lugar en [enOrden]. Si ya había salido, llega desde [x]; si no, desde donde esté. */
+    fun regresa(noticia: Noticia, enOrden: List<FilaViva>, x: Float) {
         filas.firstOrNull { it.noticia == noticia }?.vuelve()
         val seguiaAhi = filas.any { it.noticia == noticia }
-        acomoda(nuevas)
+        acomoda(enOrden)
         val fila = filas.first { it.noticia == noticia }
         if (!seguiaAhi) fila.x = x
         regresada = fila

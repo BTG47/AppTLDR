@@ -56,7 +56,7 @@ La animación se detiene cuando la app no está visible y con las animaciones de
 - **Acceso a En espera en la mesa:** placa blanca con cuántas hay y cuántas caducan en 1 día, con filo en el acento de la más urgente.
 - **Botón principal:** paralelogramo en el acento. Solo uno por pantalla.
 - **Cuñas:** Guardar es blanca con filo del acento y entra por la izquierda; Eliminar es negra con filo blanco y entra por la derecha. Siempre con ícono y texto.
-- **Deshacer:** ícono y palabra a 18 sp, al centro de la línea del contador, con una línea de 3 dp en el texto de acento que se agota en 5 s. En la mesa se corre 46 dp a la izquierda para no tocar la placa de En espera.
+- **Deshacer:** ícono y palabra a 18 sp, al centro de la línea del contador, con una línea de 3 dp en el texto de acento que se agota en 5 s. En la mesa, y en la Lista sin Nuevas, se corre 46 dp a la izquierda para no tocar la placa de En espera.
 - **Íconos:** trazo de 2.2, esquinas rectas, pequeños.
 
 ## Mesa

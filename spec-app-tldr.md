@@ -100,7 +100,7 @@ Base local con Room. Nada sale del teléfono salvo las llamadas a Microsoft y a 
 Reglas:
 
 - El día termina a medianoche, hora del teléfono, y los 7 días cuentan desde esa medianoche: al día siguiente de su edición le quedan 7 días y el último dice 1.
-- Si la medianoche llega con un mazo o la pila a la vista, lo que se está revisando sigue ahí hasta regresar a la mesa. Al volver a la app otro día se empieza en la última vista usada, la mesa o la Lista.
+- Si la medianoche llega con un mazo, la pila o la Lista a la vista, lo que se está revisando sigue ahí hasta regresar a la mesa. La Lista se pone al día también al volver a la app. Al volver a la app otro día se empieza en la última vista usada, la mesa o la Lista.
 - Si al cambiar de zona horaria vuelve a ser el día anterior, sus noticias vuelven a ser Nuevas.
 - Manda la fecha de la edición: una edición del lunes procesada el martes entra directo a En espera.
 - **Después** no cambia el estado: manda la Nueva al final de las de su newsletter.

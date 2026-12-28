@@ -71,7 +71,7 @@ internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
         val x = if (conPlaca) (-46).dp else 0.dp
         key(it) { Deshacer(it, estado, Modifier.offset(x, medidas.linea).fillMaxWidth().wrapContentWidth()) }
     }
-    Navegacion(medidas, enInicio = estado.pantalla != Pantalla.Lista) { estado.regresa(toque.x, toque.y) }
+    Navegacion(medidas, resaltaInicio = estado.pantalla != Pantalla.Lista) { estado.regresa(toque.x, toque.y) }
 }
 
 private const val DURA_DESHACER = 5000
@@ -148,13 +148,13 @@ internal fun BoxScope.Discreto(texto: String, icono: ImageVector, alTocar: () ->
 }
 
 @Composable
-internal fun Navegacion(medidas: Medidas, enInicio: Boolean, alInicio: () -> Unit) {
+internal fun Navegacion(medidas: Medidas, resaltaInicio: Boolean, alInicio: () -> Unit) {
     Row(
         Modifier.offset(y = medidas.alto - medidas.abajo - 88.dp).fillMaxWidth().height(64.dp).padding(horizontal = 24.dp),
         Arrangement.SpaceAround, Alignment.CenterVertically,
     ) {
-        val color = if (enInicio) Color.White else Colores.Navegacion
-        Destino("Inicio", Iconos.Inicio, color, if (enInicio) FontWeight.Black else FontWeight.Bold, Modifier.boton(null, alInicio))
+        val color = if (resaltaInicio) Color.White else Colores.Navegacion
+        Destino("Inicio", Iconos.Inicio, color, if (resaltaInicio) FontWeight.Black else FontWeight.Bold, Modifier.boton(null, alInicio))
         // Su pantalla llega en #14
         Destino("Guardado", Iconos.Guardar, Colores.Navegacion, FontWeight.Bold, Modifier)
     }

@@ -24,17 +24,19 @@ private val listas = LruCache<String, ImageBitmap>(8)
 /** Las miniaturas de la Lista, de unos 0.6 MB: alcanzan para ir y venir unas tres pantallas. */
 private val miniaturas = LruCache<String, ImageBitmap>(24)
 
+private fun guardadas(mini: Boolean) = if (mini) miniaturas else listas
+
 /** La imagen de una noticia, o null mientras carga o si no existe. [mini]: para una fila de la Lista. */
 @Composable
 internal fun imagenDeNoticia(nombre: String, mini: Boolean = false): ImageBitmap? {
     val contexto = LocalContext.current.applicationContext
-    val imagen by produceState((if (mini) miniaturas else listas)[nombre], nombre) {
+    val imagen by produceState(guardadas(mini)[nombre], nombre) {
         if (value == null) value = withContext(Dispatchers.IO) { carga(contexto, nombre, mini) }
     }
     return imagen
 }
 
-private fun carga(contexto: Context, nombre: String, mini: Boolean): ImageBitmap? = (if (mini) miniaturas else listas)[nombre] ?: try {
+private fun carga(contexto: Context, nombre: String, mini: Boolean): ImageBitmap? = guardadas(mini)[nombre] ?: try {
     // Las de las noticias de prueba vienen con la app
     val guardada = File(contexto.carpetaDeImagenes, nombre)
     fun abre() = if (guardada.exists()) guardada.inputStream() else contexto.assets.open(nombre)
@@ -44,7 +46,7 @@ private fun carga(contexto: Context, nombre: String, mini: Boolean): ImageBitmap
     opciones.inSampleSize = Integer.highestOneBit((opciones.outWidth / if (mini) 400 else 1000).coerceAtLeast(1))
     opciones.inJustDecodeBounds = false
     abre().use { BitmapFactory.decodeStream(it, null, opciones) }
-        ?.also { it.prepareToDraw() }?.asImageBitmap()?.also { (if (mini) miniaturas else listas).put(nombre, it) }
+        ?.also { it.prepareToDraw() }?.asImageBitmap()?.also { guardadas(mini).put(nombre, it) }
 } catch (_: IOException) {
     null
 }

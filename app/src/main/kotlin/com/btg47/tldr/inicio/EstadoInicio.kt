@@ -1,5 +1,6 @@
 package com.btg47.tldr.inicio
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,6 +24,7 @@ import com.btg47.tldr.ui.MundoEnEspera
 import com.btg47.tldr.ui.MundoLista
 import com.btg47.tldr.ui.MundoMesa
 import com.btg47.tldr.ui.mundo
+import java.io.Serializable
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
@@ -56,6 +58,9 @@ private const val AL_PIE = 690f
  */
 class PorDeshacer(val noticia: Noticia, val decision: Decision, val espera: EnEspera?, val lugar: Int, val enLista: Boolean)
 
+/** Lo que se eligió ver en la Lista: el id de un newsletter y una de sus secciones. */
+data class Filtros(val newsletter: String? = null, val seccion: String? = null) : Serializable
+
 /** [Fin] es "Terminaste por hoy". */
 enum class Pantalla { Mesa, Lista, Mazo, EnEspera, Fin }
 
@@ -76,6 +81,8 @@ class EstadoInicio(
     private var enLista: Boolean = false,
     /** Recibe [enLista] cuando cambia, para la próxima vez que se abra la app. */
     private val recuerda: (Boolean) -> Unit = {},
+    /** Viven fuera para que duren hasta cerrar la app, aunque la pantalla se vuelva a armar. */
+    private val filtros: MutableState<Filtros> = mutableStateOf(Filtros()),
     private val vibra: () -> Unit,
 ) {
     var cuadro by mutableIntStateOf(0)
@@ -102,11 +109,9 @@ class EstadoInicio(
     var detalle by mutableStateOf<FilaViva?>(null)
         private set
 
-    /** Lo que se eligió ver en la Lista. Dura hasta cerrar la app. */
-    var filtro by mutableStateOf<Newsletter?>(null)
-        private set
-    var seccion by mutableStateOf<String?>(null)
-        private set
+    /** El newsletter y la sección que se eligieron ver en la Lista. */
+    val filtro get() = revision.newsletters.firstOrNull { it.id == filtros.value.newsletter }
+    val seccion get() = filtros.value.seccion
 
     /** Cuánto se han ido las etiquetas para dejar su lugar a otra pantalla, de 0 a 1. */
     var fuera = if (pantalla == Pantalla.Mesa) 0f else 1f
@@ -173,6 +178,7 @@ class EstadoInicio(
             fondo.abre(MundoEnEspera, Fondo.INICIO_X, Fondo.INICIO_Y, inmediato = true, letrero = LISTO, avisa = true)
         }
         if (pantalla == Pantalla.Lista) {
+            sueltaSeccionAcabada()
             pila.abre(filas())
             fondo.abre(mundoDeLista, Fondo.INICIO_X, Fondo.INICIO_Y, inmediato = true, letrero = MundoLista.nombre, avisa = true)
         }
@@ -353,28 +359,37 @@ class EstadoInicio(
 
     /** El mundo de la pantalla con filas que se ve. */
     private fun abreSuMundo(x: Float, y: Float) {
-        val lista = pantalla == Pantalla.Lista
-        fondo.abre(if (lista) mundoDeLista else MundoEnEspera, x, y, quieto, letrero = (if (lista) MundoLista else MundoEnEspera).nombre, avisa = true)
+        fondo.abre(if (pantalla == Pantalla.Lista) mundoDeLista else MundoEnEspera, x, y, quieto, letrero = suLetrero, avisa = true)
     }
+
+    private val suLetrero get() = (if (pantalla == Pantalla.Lista) MundoLista else MundoEnEspera).nombre
 
     /** Cambia la mesa por la Lista, con el círculo desde ([x], [y]). */
     fun abreLista(x: Float, y: Float) {
         if (pantalla == Pantalla.Lista) return
         deja(Pantalla.Lista)
         cambiaDeVista(aLista = true)
+        sueltaSeccionAcabada()
         pila.abre(filas())
         abreSuMundo(x, y)
         asienta()
     }
 
+    /** Pudo acabarse en su mazo, o al cambiar el día. */
+    private fun sueltaSeccionAcabada() {
+        if (revision.lista(filtro, seccion).isEmpty()) filtros.value = Filtros(filtro?.id)
+    }
+
     /** Deja en la Lista solo las de [newsletter] y [seccion]; sin ellos, todas. */
     fun filtra(newsletter: Newsletter?, seccion: String? = null, x: Float = ANCHO / 2, y: Float = AL_PIE) {
         if (pantalla != Pantalla.Lista || detalle != null || newsletter == filtro && seccion == this.seccion) return
-        filtro = newsletter
-        this.seccion = seccion
+        filtros.value = Filtros(newsletter?.id, seccion)
+        val ibanSaliendo = pila.filas.isNotEmpty()
         pila.abre(filas())
         abreSuMundo(x, y)
         asienta()
+        // La última podía ir todavía de salida
+        if (ibanSaliendo) siSalioLaUltima()
     }
 
     /** Abre la pila de En espera, con el círculo desde ([x], [y]). */
@@ -403,7 +418,7 @@ class EstadoInicio(
             it.y = y * medidas.escala - (medidas.tarjetaArriba + medidas.tarjetaAlto / 2).value
             it.entrada = 0f
         }
-        fondo.abre(noticia.newsletter.mundo, x, y, quieto, letrero = (if (pantalla == Pantalla.Lista) MundoLista else MundoEnEspera).nombre)
+        fondo.abre(noticia.newsletter.mundo, x, y, quieto, letrero = suLetrero)
         asienta()
     }
 

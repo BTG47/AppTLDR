@@ -21,6 +21,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -285,6 +286,54 @@ class ListaTest {
         assertEquals(listOf("Ruby"), titulos())
     }
 
+    @Test
+    fun `una sección que se acabó en su mazo ya no filtra la Lista`() {
+        muestra()
+        abreLista()
+        toca("AI")
+        pasan(100)
+        toca("Deep Dives")
+        toca("Inicio")
+        pasan(1000)
+        compose.onNodeWithContentDescription("AI, 3 por ver").performClick()
+        pasan(1500)
+        enTarjeta { mueve(0, -170); detente(); up() }
+        pasan(1000)
+        enTarjeta { mueve(170); detente(); up() }
+        pasan(1000)
+        toca("Inicio")
+        pasan(1500)
+        abreLista()
+        assertEquals(listOf("Chips", "Modelo"), titulos())
+    }
+
+    @Test
+    fun `cambiar de filtro mientras sale la última no detiene la Lista`() {
+        muestra(Revision(listOf(ai, dev), listOf(noticia(1, dev, "Ruby")), enEspera))
+        abreLista()
+        desliza(ruby, 150)
+        pasan(32)
+        toca("AI")
+        pasan(1500)
+        assertTrue(hay("Vieja, Dev. Caduca en 1 día"))
+    }
+
+    @Test
+    fun `los filtros siguen si Android recrea la pantalla`() {
+        // Sin animaciones el reloj puede correr solo, y hace falta para que la pantalla se vuelva a armar
+        sinAnimaciones()
+        compose.mainClock.autoAdvance = true
+        val recrea = StateRestorationTester(compose)
+        recrea.setContent { Inicio(revision, preferencias = preferencias) }
+        pasan(500)
+        abreLista()
+        toca("AI")
+        pasan(100)
+        toca("Deep Dives")
+        recrea.emulateSavedInstanceStateRestore()
+        assertEquals(listOf("Análisis"), titulos())
+    }
+
     // --- Decidir ---
 
     @Test
@@ -379,11 +428,17 @@ class ListaTest {
         enTarjeta { mueve(0, 170); detente(); up() }
         pasan(1000)
         compose.onNodeWithText("Abrir artículo").assertIsDisplayed()
+        // Cancelar no la cierra, y a medio regreso se vuelve a tomar
+        enTarjeta { mueve(0, 170); cancel() }
+        pasan(100)
+        enTarjeta { mueve(0, 60); detente(); up() }
+        pasan(1000)
+        compose.onNodeWithText("Abrir artículo").assertIsDisplayed()
         enTarjeta { mueve(0, 170); detente(); up() }
         pasan(1000)
         compose.onAllNodesWithText("Abrir artículo").assertCountEquals(0)
         porVer(2)
-        assertEquals(1, vibraciones)
+        assertEquals(2, vibraciones)
     }
 
     @Test
@@ -472,7 +527,13 @@ class ListaTest {
         val sincronizador = conCorreo()
         compose.onNodeWithText("Buscando noticias…").assertIsDisplayed()
         correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI"))
-        compose.onRoot().performTouchInput { down(Offset(190.dp.toPx(), 600.dp.toPx())); mueve(0, 200); up() }
+        fun jala(suelta: TouchInjectionScope.() -> Unit) =
+            compose.onRoot().performTouchInput { down(Offset(190.dp.toPx(), 600.dp.toPx())); mueve(0, 200); suelta() }
+        // Cancelado no actualiza, y a medio regreso se vuelve a jalar
+        jala { cancel() }
+        pasan(100)
+        assertEquals(0, sincronizador.vueltas)
+        jala { up() }
         esperaA { sincronizador.vueltas == 1 }
         esperaA { compose.onAllNodesWithText("16").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText("¿Por dónde empiezas?").assertCountEquals(0)
@@ -488,7 +549,6 @@ class ListaTest {
         pasan(6000)
         assertEquals(listOf("Una", "Otra"), titulos())
         compose.runOnUiThread { pantalla.lifecycle.currentState = Lifecycle.State.CREATED }
-        dia = dia.plusDays(1)
         pasan(500)
         compose.runOnUiThread { pantalla.lifecycle.currentState = Lifecycle.State.RESUMED }
         esperaA { titulos().isEmpty() }
