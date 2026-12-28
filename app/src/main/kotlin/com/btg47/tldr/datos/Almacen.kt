@@ -23,6 +23,7 @@ import com.btg47.tldr.revision.diasQueQuedan
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -71,6 +72,9 @@ interface Consultas {
 
     @Query("SELECT EXISTS(SELECT 1 FROM noticia WHERE fecha >= :hoy AND NOT patrocinio)")
     fun llegaron(hoy: String): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM noticia WHERE estado != 'Nueva' AND cambio >= :desde)")
+    fun seDecidio(desde: Long): Boolean
 
     /** La última noticia se queda aunque haya caducado: de su id sale el de la siguiente, y no debe repetirse. */
     @Query("DELETE FROM noticia WHERE estado = 'Nueva' AND fecha < :desde AND id < (SELECT MAX(id) FROM noticia)")
@@ -164,6 +168,7 @@ class Almacen(context: Context, archivo: String?) {
             consultas.enEspera("$dia", desde = "${dia.minusDays(DIAS_EN_ESPERA)}")
                 .map { EnEspera(it.noticia, diasQueQuedan(LocalDate.parse(it.fecha), dia)) },
             consultas.llegaron("$dia"),
+            consultas.seDecidio(desde = dia.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()),
         )
     }
 

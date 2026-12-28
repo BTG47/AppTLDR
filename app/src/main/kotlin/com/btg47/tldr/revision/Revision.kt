@@ -8,6 +8,7 @@ data class Revision(
     val enEspera: List<EnEspera> = emptyList(),
     /** Llegó alguna noticia de hoy, aunque ya se haya decidido. */
     val llegaronHoy: Boolean = true,
+    /** Hoy se guardó o eliminó alguna, aunque fuera de otro día. */
     private val seDecidio: Boolean = false,
 ) {
     /** Noticias sin decidir de todos los mazos. */

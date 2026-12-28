@@ -79,8 +79,9 @@ fun Inicio(
             armada++
         }
     }
-    // La pila solo cede su cinta si hay que volver a conectar; las demás se resuelven desde la mesa
-    val aviso = sincronizador?.aviso?.takeIf { estado.pantalla != Pantalla.EnEspera || it == Aviso.Desconectado }
+    // La pila solo cede su cinta para volver a conectar; los demás avisos se resuelven desde la mesa
+    val hoy = remember(estado) { sincronizador?.hoy?.invoke() ?: LocalDate.now() }
+    val aviso = sincronizador?.aviso?.takeIf { estado.pantalla != Pantalla.EnEspera || it.conecta || it == Aviso.Conectando }
     SideEffect {
         estado.avisa(aviso?.texto)
         estado.alJalar = { sincronizador?.actualiza(aMano = true) }
@@ -103,7 +104,7 @@ fun Inicio(
             Escenario(estado, medidas)
             LetraContenida {
                 Mesa(estado, medidas, aviso, buscando = sincronizador?.vueltas == 0)
-                Fin(estado, medidas, aviso, sincronizador?.hoy?.invoke() ?: LocalDate.now())
+                Fin(estado, medidas, aviso, hoy)
                 PilaEnEspera(estado, medidas, toque, quieto)
                 val enTarjeta = estado.abierto != null || estado.detalle != null
                 if (aviso != null && !enTarjeta) CintaDeAviso(aviso, medidas, alConectar)
@@ -131,11 +132,14 @@ private fun Recibe(estado: EstadoInicio, almacen: Almacen, sincronizador: Sincro
     }
     val dueno = LocalLifecycleOwner.current
     LaunchedEffect(estado, dueno) {
+        // El último día que se vio con la app a la vista
+        var visto = dia
         dueno.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            // Al volver a la app otro día se empieza de nuevo. Si el día termina con ella a la vista,
-            // lo que se esté revisando sigue ahí hasta regresar a la mesa
-            if (sincronizador.hoy() == dia) {
+            // Al volver a la app otro día se empieza de nuevo. Si el día termina con ella a la vista, lo que se
+            // esté revisando sigue ahí hasta regresar a la mesa, aunque se salga un momento a leer un artículo
+            if (sincronizador.hoy() == visto) {
                 while (sincronizador.hoy() == dia) delay(REVISA_EL_DIA_MS)
+                visto = sincronizador.hoy()
                 snapshotFlow { estado.cuadro; estado.enReposo }.first { it }
             }
             otraVez()

@@ -404,6 +404,8 @@ class EstadoInicio(
         revision = revision.deshacer(espera)
         almacen?.deshace(accion.noticia)
         val lado = accion.decision.salida.x
+        // Con otra abierta, la que regresa quedaría escondida detrás
+        cierraDetalle()
         if (pantalla != Pantalla.EnEspera) {
             abreEnEspera(ANCHO / 2 * (1 + lado), 420f)
             pila.filas.removeAll { it.espera == espera }

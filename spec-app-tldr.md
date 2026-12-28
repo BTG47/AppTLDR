@@ -127,7 +127,7 @@ Cuatro cartas que se deslizan: a la derecha se acepta y a la izquierda se deja p
 - **Mazo:** contiene un solo newsletter, en el orden del correo. Su nombre va en la cinta de arriba.
 - **Cambiar de newsletter:** el botón Inicio regresa a la mesa. Al volver a un mazo, sigo donde me quedé.
 - **Al acabar un mazo** sigue directo el siguiente que tenga noticias, con una transición de relevo que se salta con un toque.
-- Si en un mazo solo quedan noticias mandadas a Después, vuelven a salir hasta que decida, regrese a la mesa o termine el día.
+- Si en un mazo solo quedan noticias mandadas a Después, vuelven a salir hasta que decida o regrese a la mesa.
 - **En espera:** se abre desde la mesa y también sola al acabarse las Nuevas. Es una pila con las que caducan antes hasta arriba y los días que le quedan a cada una. Deslizar a los lados guarda o elimina; al tocar una se abre como tarjeta normal, sin “Después”, que se cierra con “Cerrar” o deslizando hacia abajo. El botón Inicio regresa a la mesa, aunque no queden Nuevas.
 - Sin nada por revisar: “Terminaste por hoy”, con un ícono al final. Reemplaza a la mesa hasta que llegue algo, y también se jala para actualizar. Si hoy no llegó nada, se queda la mesa y lo dice.
 

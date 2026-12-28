@@ -3,6 +3,8 @@ package com.btg47.tldr.inicio
 import android.app.Activity
 import android.app.Application
 import android.provider.Settings
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -62,6 +64,7 @@ class EnEsperaTest {
     private val ai = Newsletter("ai", "AI")
     private val dev = Newsletter("dev", "Dev")
     private var vibraciones = 0
+    private lateinit var regresar: OnBackPressedDispatcher
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
 
     private fun noticia(id: Int, de: Newsletter, titulo: String) =
@@ -90,6 +93,7 @@ class EnEsperaTest {
             }
         }
         compose.setContent {
+            regresar = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
             CompositionLocalProvider(LocalHapticFeedback provides cuenta, LocalLifecycleOwner provides pantalla) {
                 Inicio(de, almacen = almacen, sincronizador = sincronizador)
             }
@@ -321,6 +325,40 @@ class EnEsperaTest {
         compose.onNodeWithText("3 en espera").assertIsDisplayed()
     }
 
+    private fun atras() = compose.runOnUiThread { regresar.onBackPressed() }
+
+    @Test
+    fun `una tarjeta que se está abriendo se puede cerrar, volver a abrir y tomar a medio camino`() {
+        muestra()
+        abrePila()
+        compose.onNodeWithContentDescription(urge).performClick()
+        pasan(80)
+        toca("Cerrar")
+        pasan(80)
+        compose.onNodeWithContentDescription(urge).performClick()
+        pasan(80)
+        enTarjeta { mueve(0, 170); cancel() }
+        pasan(1000)
+        // Cancelar no la cierra
+        compose.onNodeWithText("Caduca en 1 día").assertIsDisplayed()
+        enTarjeta { mueve(170); detente(); up() }
+        pasan(1000)
+        assertTrue(!hay(urge) && hay(pronto))
+    }
+
+    @Test
+    fun `el regreso de Android cierra la tarjeta y luego la pila`() {
+        muestra()
+        abreUrge()
+        atras()
+        pasan(1000)
+        assertTrue(hay(urge))
+        compose.onAllNodesWithText("Abrir artículo").assertCountEquals(0)
+        atras()
+        pasan(1500)
+        compose.onNodeWithContentDescription("AI, 1 por ver").assertIsDisplayed()
+    }
+
     // --- Deshacer ---
 
     private fun deshace() = toca("Deshacer")
@@ -390,7 +428,35 @@ class EnEsperaTest {
         compose.onNodeWithText("3 en espera").assertIsDisplayed()
     }
 
+    @Test
+    fun `deshacer con otra tarjeta abierta la cierra para que se vea la que regresa`() {
+        muestra()
+        abrePila()
+        desliza(urge, 150)
+        pasan(500)
+        compose.onNodeWithContentDescription(pronto).performClick()
+        pasan(500)
+        deshace()
+        pasan(1000)
+        assertTrue(hay(urge) && hay(pronto))
+        compose.onAllNodesWithText("Abrir artículo").assertCountEquals(0)
+    }
+
     // --- Terminaste por hoy ---
+
+    @Test
+    fun `se puede deshacer la última mientras sale y a medio terminar el día`() {
+        muestra(Revision(listOf(ai, dev), emptyList(), revision.enEspera.take(1)))
+        abrePila(1)
+        for (espera in listOf(40L, 350L)) {
+            desliza(urge, 150)
+            pasan(espera)
+            deshace()
+            pasan(1000)
+            assertTrue(hay(urge))
+            compose.onAllNodesWithText("Terminaste\npor hoy").assertCountEquals(0)
+        }
+    }
 
     @Test
     fun `al acabar las Nuevas y luego la pila termina el día, y se puede deshacer`() {
@@ -536,6 +602,26 @@ class EnEsperaTest {
         compose.runOnUiThread { pantalla.lifecycle.currentState = Lifecycle.State.RESUMED }
         esperaA { hay("AI, listo") }
         compose.onNodeWithText("1 en espera").assertIsDisplayed()
+    }
+
+    @Test
+    fun `salir a leer un artículo después de medianoche no cierra el mazo`() {
+        edicion(dia, "Una")
+        conCorreo()
+        compose.onNodeWithContentDescription("AI, 1 por ver").performClick()
+        pasan(1500)
+        dia = dia.plusDays(1)
+        pasan(6000)
+        compose.runOnUiThread { pantalla.lifecycle.currentState = Lifecycle.State.CREATED }
+        pasan(500)
+        compose.runOnUiThread { pantalla.lifecycle.currentState = Lifecycle.State.RESUMED }
+        repeat(10) {
+            pasan(100)
+            Thread.sleep(10)
+        }
+        compose.onNodeWithText("Una").assertIsDisplayed()
+        toca("Inicio")
+        esperaA { hay("AI, listo") }
     }
 
     @Test

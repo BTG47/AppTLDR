@@ -210,6 +210,16 @@ class AlmacenTest {
     }
 
     @Test
+    fun `el día sigue terminado al reabrir la app aunque solo se hayan decidido En espera`() {
+        val deVerdad = LocalDate.now()
+        almacen.agrega("a", edicion("Dev", "Ayer", fecha = deVerdad.minusDays(1)))
+        almacen.decide(lee(deVerdad).enEspera.single().noticia, Decision.Guardar)
+        reabre()
+        assertTrue(lee(deVerdad).terminada)
+        assertFalse(lee(deVerdad.plusDays(1)).terminada)
+    }
+
+    @Test
     fun `los patrocinios no se muestran y el tiempo de lectura se abrevia`() {
         val noticias = listOf("Sponsor", "5 minute read", "1 hour read", "GitHub Repo").map { extraida(it, etiqueta = it) }
         almacen.agrega("a", Edicion("Dev", hoy, noticias))
