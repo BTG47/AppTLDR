@@ -23,12 +23,14 @@ import java.time.ZoneId
 /** Lo que dice la cinta de la mesa en lugar de "TLDR". Con [conecta], tocarla inicia sesión. */
 enum class Aviso(val texto: String, val conecta: Boolean = false) {
     SinConectar("Conectar Outlook", conecta = true),
-    Conectando("Conectando…"),
+    Conectando("Conectando con Outlook…"),
     Desconectado("Outlook se desconectó  ///  Volver a conectar", conecta = true),
-    NoConecto("No se pudo conectar  ///  Toca para reintentar", conecta = true),
+    NoConecto("No se pudo conectar Outlook  ///  Toca para reintentar", conecta = true),
+    ConectarSinInternet("Sin internet para conectar Outlook  ///  Toca para reintentar", conecta = true),
     Actualizando("Actualizando…"),
-    SinInternet("Sin internet  ///  Jala para actualizar"),
-    Falla("No se pudo actualizar  ///  Jala para reintentar"),
+    SinInternet("Sin internet  ///  Jala para reintentar"),
+    Falla("No se pudo revisar tu correo  ///  Jala para reintentar"),
+    Ilegible("No se pudo leer un correo de TLDR  ///  Sigue en tu bandeja"),
 }
 
 /** Pasa las ediciones de la bandeja al [Almacen]. Se usa desde el hilo principal. */
@@ -82,7 +84,7 @@ class Sincronizador(
                 if (cuenta.conecta(pantalla)) Aviso.Actualizando else antes
             } catch (e: IOException) {
                 Log.w(TAG, "No se pudo conectar", e)
-                Aviso.NoConecto
+                if (e is FallaOutlook) Aviso.NoConecto else Aviso.ConectarSinInternet
             }
         }
         if (aviso == Aviso.Actualizando) sincroniza()
@@ -95,10 +97,10 @@ class Sincronizador(
         } else {
             val desde = primerDia()
             // Por nombre, para que la primera vez la mesa quede en el orden AI, Dev, InfoSec
-            buzon.correos(token, desde.atStartOfDay(ZoneId.systemDefault()).toInstant()).sortedBy { it.remitente }
+            val ilegibles = buzon.correos(token, desde.atStartOfDay(ZoneId.systemDefault()).toInstant()).sortedBy { it.remitente }
                 .filterNot { almacen.yaExtraido(it.id) }
-                .forEach { extraeUno(token, it, desde) }
-            null
+                .count { !extraeUno(token, it, desde) }
+            if (ilegibles > 0) Aviso.Ilegible else null
         }
     } catch (_: SesionCaducada) {
         Aviso.Desconectado
@@ -109,14 +111,17 @@ class Sincronizador(
         Aviso.SinInternet
     }
 
-    private fun extraeUno(token: String, correo: Correo, desde: LocalDate) {
+    /** Devuelve si se entendió. */
+    private fun extraeUno(token: String, correo: Correo, desde: LocalDate): Boolean {
         val html = buzon.html(token, correo)
-        try {
+        return try {
             val edicion = extrae(correo.remitente, html)
             if (edicion.fecha >= desde) almacen.agrega(correo.id, edicion)
+            true
         } catch (e: CorreoIlegible) {
-            // shortcut: se reintenta en cada sincronización y solo queda en el registro, hasta que #9 y #15 lo manejen
+            // shortcut: se reintenta y se avisa en cada sincronización, sin decir cuál es, hasta que #9 y #15 lo manejen
             Log.w(TAG, "Correo ilegible de ${correo.remitente}", e)
+            false
         }
     }
 

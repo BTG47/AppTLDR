@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -82,14 +83,25 @@ class ResumenEnEspera(val total: Int, val caducanEnUnDia: Int, val urgente: News
 
 /** Lo que se toca de la mesa: el llavero, el globo y el encabezado. Las etiquetas las dibuja [Etiquetas], por encima. */
 @Composable
-internal fun Mesa(estado: EstadoInicio, medidas: Medidas, aviso: Aviso?, alConectar: () -> Unit) {
+internal fun Mesa(estado: EstadoInicio, medidas: Medidas, aviso: Aviso?, buscando: Boolean, alConectar: () -> Unit) {
     // Sigue compuesta aunque no se vea, para que regresar no cueste un cuadro
     Box(Modifier.fillMaxSize().then(if (estado.abierto == null) Modifier else Modifier.clearAndSetSemantics {})) {
         Box(Modifier.fillMaxSize().gestoDeLlavero(estado, medidas))
-        Encabezado(estado, medidas, Modifier.offset(20.dp, medidas.mesa).width(medidas.tarjetaAncho))
+        Encabezado(estado, medidas, vacia(aviso, buscando), Modifier.offset(20.dp, medidas.mesa).width(medidas.tarjetaAncho))
         Accesos(estado, medidas)
         if (aviso != null && estado.abierto == null) CintaDeAviso(aviso, medidas, alConectar)
     }
+}
+
+/** El título y la explicación de la mesa cuando todavía no hay ningún newsletter. */
+private fun vacia(aviso: Aviso?, buscando: Boolean): Pair<String, String> = when (aviso) {
+    null if !buscando -> "Hoy no han llegado noticias" to "TLDR suele llegar entre semana, de 6:30 a 9:00. Jala hacia abajo para volver a buscar."
+    null, Aviso.Actualizando -> "Buscando noticias…" to ""
+    Aviso.Conectando -> "Aún no hay noticias" to "Termina de iniciar sesión en la página de Microsoft."
+    Aviso.SinInternet -> "Aún no hay noticias" to "Cuando tengas internet, jala hacia abajo para buscarlas."
+    Aviso.Falla -> "Aún no hay noticias" to "Puede ser algo pasajero. Espera unos minutos y jala hacia abajo."
+    Aviso.Ilegible -> "Aún no hay noticias" to "Llegó un correo de TLDR que la app no entiende. Puedes leerlo en Outlook."
+    else -> "Aún no hay noticias" to "Toca la cinta e inicia sesión. La app buscará los TLDR que lleguen a tu correo."
 }
 
 /** Lo que se toca y se lee de la cinta. La dibuja el fondo. */
@@ -188,23 +200,33 @@ internal fun Etiquetas(estado: EstadoInicio, medidas: Medidas) {
 }
 
 @Composable
-private fun Encabezado(estado: EstadoInicio, medidas: Medidas, modifier: Modifier) {
-    Row(
-        modifier.height(44.dp).graphicsLayer {
+private fun Encabezado(estado: EstadoInicio, medidas: Medidas, vacia: Pair<String, String>, modifier: Modifier) {
+    val sinNewsletters = estado.llavero.etiquetas.isEmpty()
+    Column(
+        modifier.graphicsLayer {
             estado.cuadro
             alpha = 1 - tramo(estado.llavero.avance, 0f, .2f)
             // Baja con la cinta al jalar, para que no lo tape
             translationY = estado.fondo.jalon.valor * medidas.escala * density
         },
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        val titulo = if (estado.llavero.etiquetas.isEmpty()) "Aún no hay noticias" else "¿Por dónde empiezas?"
-        // Jalar no se puede con el lector de pantalla
-        val actualiza = Modifier.semantics { customActions = listOf(CustomAccessibilityAction("Actualizar") { estado.alJalar(); true }) }
-        BasicText(titulo, Modifier.padding(start = 4.dp).weight(1f).then(actualiza), titular(27.sp), maxLines = 1)
-        // Se ven como en el diseño, pero sus pantallas llegan en #13 y #15
-        IconoDeMesa(Iconos.Lista, "Ver como lista")
-        IconoDeMesa(Iconos.Config, "Config", Modifier.offset(x = 10.dp))
+        Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+            val titulo = when {
+                sinNewsletters -> vacia.first
+                estado.revision.porVer == 0 -> "No hay noticias por ver"
+                else -> "¿Por dónde empiezas?"
+            }
+            // Jalar no se puede con el lector de pantalla
+            val actualiza = Modifier.semantics { customActions = listOf(CustomAccessibilityAction("Actualizar") { estado.alJalar(); true }) }
+            BasicText(
+                titulo, Modifier.padding(start = 4.dp).weight(1f).then(actualiza), titular(27.sp), maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 27.sp),
+            )
+            // Se ven como en el diseño, pero sus pantallas llegan en #13 y #15
+            IconoDeMesa(Iconos.Lista, "Ver como lista")
+            IconoDeMesa(Iconos.Config, "Config", Modifier.offset(x = 10.dp))
+        }
+        if (sinNewsletters) BasicText(vacia.second, Modifier.padding(horizontal = 4.dp), cuerpo(15.5.sp).copy(color = Colores.Secundario))
     }
 }
 

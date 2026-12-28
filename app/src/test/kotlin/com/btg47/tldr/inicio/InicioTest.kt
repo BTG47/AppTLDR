@@ -980,7 +980,8 @@ class InicioTest {
         override fun token() = token
         override suspend fun conecta(pantalla: Activity) = true
         override fun correos(token: String, desde: Instant) = correos.also { consultas++ }
-        override fun html(token: String, correo: Correo) = javaClass.getResource("/correos/${correo.idGraph}.html")!!.readText()
+        var html: String? = null
+        override fun html(token: String, correo: Correo) = html ?: javaClass.getResource("/correos/${correo.idGraph}.html")!!.readText()
     }
 
     private var dia = LocalDate.of(2026, 12, 23)
@@ -1155,4 +1156,26 @@ class InicioTest {
         },
         { pasan(5000) },
     )
+
+    @Test
+    fun `sin noticias, la mesa distingue si todavía busca, si no llegó nada y si algo falló`() {
+        val bandeja = Bandeja()
+        val sincronizador = conBandeja(bandeja, vacia)
+        compose.onNodeWithText("Buscando noticias…").assertIsDisplayed()
+        sincronizador.actualiza()
+        esperaA { sincronizador.vueltas == 1 }
+        compose.onNodeWithText("Hoy no han llegado noticias").assertIsDisplayed()
+        bandeja.correos = listOf(Correo("1", "no-existe", "Otro remitente"))
+        bandeja.html = "<p>Otra cosa</p>"
+        sincronizador.actualiza()
+        esperaA { sincronizador.vueltas == 2 }
+        compose.onAllNodesWithText("Hoy no han llegado noticias").assertCountEquals(0)
+        compose.onNodeWithText("Llegó un correo de TLDR que la app no entiende. Puedes leerlo en Outlook.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `con newsletters pero nada por ver, la mesa no pregunta por dónde empezar`() {
+        muestra(Revision(listOf(ai, dev), emptyList()))
+        compose.onNodeWithText("No hay noticias por ver").assertIsDisplayed()
+    }
 }

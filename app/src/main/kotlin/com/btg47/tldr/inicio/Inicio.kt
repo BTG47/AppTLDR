@@ -95,7 +95,7 @@ fun Inicio(
 
         Box(Modifier.fillMaxSize().anotaToques(estado, toque, medidas)) {
             Escenario(estado, medidas)
-            LetraContenida { Mesa(estado, medidas, aviso, alConectar) }
+            LetraContenida { Mesa(estado, medidas, aviso, buscando = sincronizador?.vueltas == 0, alConectar) }
             estado.relevo?.let { NombreQueCruza(it.mundo, estado.revision.mazo(it).size, estado, medidas) }
             Tablero(estado, medidas)
             Etiquetas(estado, medidas)

@@ -27,6 +27,6 @@ internal fun Context.abreArticulo(url: String) {
     try {
         startActivity(pestana)
     } catch (_: ActivityNotFoundException) {
-        Toast.makeText(this, "No hay navegador para abrir el artículo", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "No hay un navegador para abrir el artículo. Instala o activa uno.", Toast.LENGTH_LONG).show()
     }
 }

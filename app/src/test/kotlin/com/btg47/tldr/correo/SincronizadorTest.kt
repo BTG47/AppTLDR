@@ -95,8 +95,10 @@ class SincronizadorTest {
         html = { if (it == ai) "<p>Otra cosa</p>" else bueno(it) }
         sincronizador.sincroniza()
         assertEquals(mapOf("Dev" to 16), lee().cuentas())
+        assertEquals(Aviso.Ilegible, sincronizador.aviso)
         html = bueno
         sincronizador.sincroniza()
+        assertEquals(null, sincronizador.aviso)
         assertEquals(mapOf("Dev" to 16, "AI" to 16), lee().cuentas())
     }
 
@@ -139,6 +141,9 @@ class SincronizadorTest {
         sincronizador.iniciaSesion(pantalla)
         assertEquals(Aviso.SinConectar, sincronizador.aviso)
         conecta = { throw IOException() }
+        sincronizador.iniciaSesion(pantalla)
+        assertEquals(Aviso.ConectarSinInternet, sincronizador.aviso)
+        conecta = { throw FallaOutlook("server_error") }
         sincronizador.iniciaSesion(pantalla)
         assertEquals(Aviso.NoConecto, sincronizador.aviso)
         conecta = { token = { "token" }; true }
