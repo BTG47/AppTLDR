@@ -54,6 +54,18 @@ class ArticulosTest {
     }
 
     @Test
+    fun `un acortador se reconoce aunque su nombre aparezca en el destino`() {
+        val casos = mapOf(
+            "https://t.co/abc" to "https://www.reddit.com/r/android",
+            "https://fandf.co/abc" to "https://example.com/nota?ref=fandf.co",
+        )
+        casos.forEach { (corto, destino) ->
+            redirige(corto, destino)
+            assertEquals(destino, articulos.investiga(corto).url)
+        }
+    }
+
+    @Test
     fun `el link de un artículo no se cambia aunque su sitio redirija`() {
         redirige("https://example.com/2026/12/nota", "https://login.example.org/entrar?sesion=1")
         redirige("https://example.com/nota", "https://www.example.com/nota/")
@@ -65,7 +77,7 @@ class ArticulosTest {
     @Test
     fun `si el acortador falla se queda el link que había, para reintentar`() {
         val corto = "https://links.tldrnewsletter.com/CJYvaC"
-        listOf<() -> Respuesta>({ throw IOException() }, { Respuesta(503) }, { Respuesta(429) }).forEach { falla ->
+        listOf<() -> Respuesta>({ throw IOException() }, { Respuesta(503) }, { Respuesta(429) }, { Respuesta(403) }, { Respuesta(302) }).forEach { falla ->
             sitios[corto] = falla
             val hallazgo = articulos.investiga(corto)
             assertEquals(corto, hallazgo.url)
@@ -114,14 +126,24 @@ class ArticulosTest {
         pagina("https://example.com/sin")
         pagina("https://example.com/vacia", og(""))
         pagina("https://example.com/404", og("https://example.com/no-existe.png"))
-        sitios["https://example.com/403"] = { Respuesta(403) }
+        sitios["https://example.com/2026/403"] = { Respuesta(403) }
         redirige("https://example.com/vueltas", "https://example.com/vueltas")
         redirige("https://example.com/app", "intent://example.com")
-        listOf("sin", "vacia", "404", "403", "vueltas", "app").forEach {
+        listOf("sin", "vacia", "404", "2026/403", "2026/borrada", "vueltas", "app").forEach {
             val hallazgo = articulos.investiga("https://example.com/$it")
             assertNull(it, hallazgo.imagen)
             assertTrue(it, hallazgo.completa)
         }
+    }
+
+    @Test
+    fun `si og image no baja se usa twitter image`() {
+        pagina("https://example.com/a", og("https://example.com/o.png"), twitter("https://example.com/t.png"))
+        sitios["https://example.com/o.png"] = { throw IOException() }
+        imagen("https://example.com/t.png", 400, 200)
+        val hallazgo = articulos.investiga("https://example.com/a")
+        assertEquals(400 to 200, hallazgo.medidas())
+        assertTrue(hallazgo.completa)
     }
 
     @Test

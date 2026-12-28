@@ -23,7 +23,10 @@ class Hallazgo(val url: String, val imagen: Bitmap?, val completa: Boolean)
 
 private const val ESPERA_MS = 15_000
 private const val ESPERA_TOTAL_MS = 30_000L
-private const val MAXIMO_BYTES = 10_000_000
+private const val MAXIMO_IMAGEN = 10_000_000
+
+/** La imagen se anuncia al principio de la página: lo demás no hace falta. */
+private const val MAXIMO_PAGINA = 1_000_000
 private const val SALTOS = 10
 private const val DEMASIADO_PRONTO = 425
 private const val DEMASIADAS_PETICIONES = 429
@@ -33,13 +36,25 @@ class Articulos(private val ancho: Int, private val pide: (String) -> Respuesta 
     fun investiga(url: String): Hallazgo {
         var link = url
         return try {
-            val imagen = sigue(url) { link = sinUtm(it) }?.let { (lugar, pagina) ->
-                vistasPrevias(lugar, pagina).firstNotNullOfOrNull { vista -> sigue(vista)?.let { reduce(it.second, ancho) } }
-            }
+            val imagen = sigue(url) { link = sinUtm(it) }?.let { (lugar, pagina) -> primeraQueBaje(vistasPrevias(lugar, pagina)) }
             Hallazgo(link, imagen, completa = true)
         } catch (_: IOException) {
             Hallazgo(link, null, completa = false)
         }
+    }
+
+    /** Si ninguna sirve y alguna falló por la red, lanza esa falla: vale la pena reintentar. */
+    private fun primeraQueBaje(direcciones: List<String>): Bitmap? {
+        var falla: IOException? = null
+        for (direccion in direcciones) {
+            try {
+                sigue(direccion)?.let { reduce(it.second, ancho) }?.let { return it }
+            } catch (e: IOException) {
+                falla = e
+            }
+        }
+        falla?.let { throw it }
+        return null
     }
 
     /**
@@ -55,7 +70,12 @@ class Articulos(private val ancho: Int, private val pide: (String) -> Respuesta 
                 HttpURLConnection.HTTP_CLIENT_TIMEOUT, DEMASIADO_PRONTO, DEMASIADAS_PETICIONES, in 500..599 ->
                     throw IOException("Respondió ${respuesta.codigo}")
             }
-            if (respuesta.destino == null) return if (respuesta.codigo == HttpURLConnection.HTTP_OK) lugar to respuesta.cuerpo else null
+            if (respuesta.destino == null) {
+                if (respuesta.codigo == HttpURLConnection.HTTP_OK) return lugar to respuesta.cuerpo
+                // Puede ser un acortador que no quiso contestar, y su link todavía no es el final
+                if (acortado && pareceCodigo(lugar)) throw IOException("Respondió ${respuesta.codigo}")
+                return null
+            }
             val siguiente = direccion(lugar, respuesta.destino) ?: return null
             acortado = acortado && esAcortador(lugar, siguiente)
             if (acortado) alAcortar(siguiente)
@@ -65,16 +85,18 @@ class Articulos(private val ancho: Int, private val pide: (String) -> Respuesta 
     }
 }
 
+/** La dirección es un sitio y una sola palabra, como https://fandf.co/3VE2iuy. */
+private fun pareceCodigo(url: String) = URL(url).path.trim('/').let { it.isNotEmpty() && '/' !in it && '.' !in it }
+
 /** Un acortador es un código corto que lleva a otro sitio. Si [destino] menciona el sitio de origen es para volver a él, como al iniciar sesión. */
 private fun esAcortador(url: String, destino: String): Boolean {
-    val origen = URL(url)
-    val sitio = origen.host.removePrefix("www.")
+    val sitio = URL(url).host.removePrefix("www.")
     val enPlano = try {
         URLDecoder.decode(destino, Charsets.UTF_8)
     } catch (_: IllegalArgumentException) {
         destino
     }
-    return origen.path.trim('/').let { it.isNotEmpty() && '/' !in it } && sitio !in enPlano
+    return pareceCodigo(url) && !Regex("://(www\\.)?${Regex.escape(sitio)}([/:?#&]|$)").containsMatchIn(enPlano)
 }
 
 /** [link] puede ser relativo a [base]. Null si no lleva a una página. */
@@ -107,7 +129,7 @@ private fun reduce(bytes: ByteArray, ancho: Int): Bitmap? = try {
 
 private fun pideALaWeb(url: String): Respuesta {
     // Android no permite conexiones sin cifrar, y casi todos los sitios aceptan la cifrada
-    val conexion = URL(url.replaceFirst("http://", "https://")).openConnection() as HttpURLConnection
+    val conexion = URL(if (url.startsWith("http://")) "https://" + url.removePrefix("http://") else url).openConnection() as HttpURLConnection
     try {
         conexion.connectTimeout = ESPERA_MS
         conexion.readTimeout = ESPERA_MS
@@ -117,7 +139,7 @@ private fun pideALaWeb(url: String): Respuesta {
         conexion.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13; Mobile) TLDR/0.1")
         val codigo = conexion.responseCode
         return when (codigo) {
-            HttpURLConnection.HTTP_OK -> Respuesta(codigo, cuerpo = conexion.inputStream.lee())
+            HttpURLConnection.HTTP_OK -> Respuesta(codigo, cuerpo = conexion.inputStream.lee(if ("html" in conexion.contentType.orEmpty()) MAXIMO_PAGINA else MAXIMO_IMAGEN))
             in 300..399 -> Respuesta(codigo, destino = conexion.getHeaderField("Location"))
             else -> Respuesta(codigo)
         }
@@ -127,11 +149,11 @@ private fun pideALaWeb(url: String): Respuesta {
 }
 
 /** Con un límite de tamaño y de tiempo: un sitio que manda de a poco no ocupa la conexión para siempre. */
-private fun InputStream.lee(): ByteArray {
+private fun InputStream.lee(maximo: Int): ByteArray {
     val limite = System.nanoTime() + ESPERA_TOTAL_MS * 1_000_000
     val leido = ByteArrayOutputStream()
     val trozo = ByteArray(16 * 1024)
-    while (leido.size() < MAXIMO_BYTES) {
+    while (leido.size() < maximo) {
         val cuantos = read(trozo)
         if (cuantos < 0) break
         leido.write(trozo, 0, cuantos)

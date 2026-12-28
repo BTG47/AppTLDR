@@ -938,17 +938,22 @@ class InicioTest {
         return pixeles[(330 * densidad).toInt(), (altoDeLaImagen().value * densidad).toInt()]
     }
 
+    /** La imagen de la noticia 1, toda blanca. */
+    private fun guardaImagen() {
+        val carpeta = ApplicationProvider.getApplicationContext<Application>().carpetaDeImagenes.apply { mkdirs() }
+        File(carpeta, "1.webp").outputStream().use {
+            Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
+                .compress(Bitmap.CompressFormat.WEBP_LOSSY, 90, it)
+        }
+    }
+
     /** Poco abajo de la orilla de arriba de la tarjeta. */
     private fun altoDeLaImagen() = compose.onNodeWithText("Alfa").getUnclippedBoundsInRoot().top - 200.dp
 
     @Test
     fun `la imagen y el link final llegan con la tarjeta ya abierta, sin moverla`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        app.carpetaDeImagenes.mkdirs()
-        val archivo = File(app.carpetaDeImagenes, "1.webp")
-        archivo.outputStream().use {
-            Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }.compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
+        guardaImagen()
         val vistas = mutableStateMapOf<Int, Vista>()
         muestra(vistas = vistas)
         abreAI()
@@ -960,7 +965,38 @@ class InicioTest {
         pasan(500)
         assertEquals("https://example.org/final", shadowOf(app).nextStartedActivity.dataString)
         quedan(3, enFrente = "Alfa")
-        archivo.delete()
+    }
+
+    @Test
+    fun `mientras aparece la imagen se puede arrastrar, decidir, deshacer y regresar a la mesa`() {
+        guardaImagen()
+        val vistas = mutableStateMapOf<Int, Vista>()
+        muestra(vistas = vistas)
+        abreAI()
+        val sinImagen = colorDeLaImagen()
+        // Llega con el dedo en la tarjeta, que no se suelta
+        dedo { baja(); mueve(60) }
+        pasan(32)
+        val arrastrada = izquierdaDe("Alfa")
+        vistas[1] = Vista("https://example.org/final", "1.webp")
+        esperaA { colorDeLaImagen().luminance() > sinImagen.luminance() + .02f }
+        assertEquals(arrastrada.value, izquierdaDe("Alfa").value, 1f)
+        // Se decide y se deshace a medio aparecer
+        dedo { mueve(110); detente(); up() }
+        pasan(100)
+        deshace("guardar")
+        pasan(1000)
+        assertTrue("al deshacer perdió su imagen", colorDeLaImagen().luminance() > sinImagen.luminance() + .1f)
+        // Se quita y vuelve a llegar mientras se regresa a la mesa
+        vistas -= 1
+        pasan(100)
+        vistas[1] = Vista("https://example.org/final", "1.webp")
+        pasan(50)
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(1500)
+        abreAI()
+        quedan(3, enFrente = "Alfa")
+        assertTrue("al volver perdió su imagen", colorDeLaImagen().luminance() > sinImagen.luminance() + .1f)
     }
 
     @Test

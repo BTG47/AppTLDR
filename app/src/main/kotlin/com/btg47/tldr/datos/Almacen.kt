@@ -106,6 +106,7 @@ interface Consultas {
     @Query("UPDATE noticia SET posicion = (SELECT MAX(posicion) + 1 FROM noticia) WHERE id = :id")
     fun mandaAlFinal(id: Int)
 
+    // shortcut: los patrocinios tampoco se preparan, hasta que Config (#15) deje encenderlos
     @Query("SELECT * FROM noticia WHERE NOT completa AND estado != 'Eliminada' AND NOT patrocinio AND fecha >= :desde ORDER BY posicion")
     fun incompletas(desde: String): List<FilaNoticia>
 
