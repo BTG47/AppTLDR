@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -35,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.btg47.tldr.correo.Sincronizador
 import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.fondo.Fondo
 import com.btg47.tldr.fondo.PintaFondo
@@ -45,17 +49,38 @@ import com.btg47.tldr.ui.LetraContenida
 import com.btg47.tldr.ui.mundo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 @Composable
-fun Inicio(inicial: Revision, enEspera: ResumenEnEspera? = null, almacen: Almacen? = null) {
+fun Inicio(
+    alAbrir: Revision,
+    enEspera: ResumenEnEspera? = null,
+    almacen: Almacen? = null,
+    sincronizador: Sincronizador? = null,
+    alConectar: () -> Unit = {},
+) {
+    var inicial by remember(alAbrir) { mutableStateOf(alAbrir) }
     val quieto = animacionesDesactivadas()
     val haptica by rememberUpdatedState(LocalHapticFeedback.current)
-    val estado = remember(inicial) {
+    // Al rearmar, lo leído puede ser igual a lo que había al abrir
+    var armada by remember { mutableIntStateOf(0) }
+    val estado = remember(inicial, armada) {
         EstadoInicio(inicial, Fondo(), quieto, almacen) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
     LaunchedEffect(estado, quieto) { estado.quieto = quieto }
     if (!quieto) Reloj(estado)
+    if (almacen != null && sincronizador != null) {
+        Recibe(estado, almacen, sincronizador) {
+            inicial = it
+            armada++
+        }
+    }
+    val aviso = sincronizador?.aviso
+    SideEffect {
+        estado.avisa(aviso?.texto)
+        estado.alJalar = { sincronizador?.actualiza(aMano = true) }
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Colores.Fondo)) {
         val densidad = LocalDensity.current
@@ -70,13 +95,29 @@ fun Inicio(inicial: Revision, enEspera: ResumenEnEspera? = null, almacen: Almace
 
         Box(Modifier.fillMaxSize().anotaToques(estado, toque, medidas)) {
             Escenario(estado, medidas)
-            LetraContenida { Mesa(estado, medidas) }
+            LetraContenida { Mesa(estado, medidas, aviso, buscando = sincronizador?.vueltas == 0, alConectar) }
             estado.relevo?.let { NombreQueCruza(it.mundo, estado.revision.mazo(it).size, estado, medidas) }
             Tablero(estado, medidas)
             Etiquetas(estado, medidas)
             Delante(estado, medidas)
             Cunas(estado, medidas)
             LetraContenida { Pie(estado, medidas, toque, enEspera) }
+        }
+    }
+}
+
+/** Lleva a la pantalla lo que dejó cada sincronización. */
+@Composable
+private fun Recibe(estado: EstadoInicio, almacen: Almacen, sincronizador: Sincronizador, rearma: (Revision) -> Unit) {
+    val dia = remember(estado) { sincronizador.hoy() }
+    LaunchedEffect(estado, sincronizador.vueltas) {
+        val leida = almacen.lee(sincronizador.hoy())
+        if (dia == sincronizador.hoy() && leida.newsletters == estado.revision.newsletters) {
+            estado.llega(leida)
+        } else {
+            // Cambian las etiquetas o ya es otro día: la mesa se arma de nuevo, sin interrumpir lo que se esté haciendo
+            snapshotFlow { estado.cuadro; estado.enReposo }.first { it }
+            rearma(almacen.lee(sincronizador.hoy()))
         }
     }
 }

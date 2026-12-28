@@ -151,6 +151,10 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 
 - **Patrocinio:** etiqueta blanca inclinada con texto negro, antes de la sección, en tarjetas y filas. Sin imagen, su bloque va en gris (#2A2C34 con #5E616E) y no en el acento.
 - **Outlook desconectado:** la cinta de la mesa, En espera y “Terminaste por hoy” crece a 46 dp y dice “Outlook se desconectó /// Volver a conectar”. Al tocarla reconecta. Config ofrece lo mismo; dentro de un mazo la cinta no cambia.
+- **La cinta de la mesa avisa:** con la misma forma de 46 dp, blanca y con texto negro de 28 sp, dice “Conectar Outlook” la primera vez, “Conectando con Outlook…”, “Actualizando…” al jalar, “Sin internet /// Jala para reintentar”, “No se pudo revisar tu correo /// Jala para reintentar”, “No se pudo leer un correo de TLDR /// Sigue en tu bandeja”, “No se pudo conectar Outlook /// Toca para reintentar” o “Sin internet para conectar Outlook /// Toca para reintentar”. Se toca solo cuando pide conectar. Al abrir la app se actualiza sin avisar.
+- **Jalar para actualizar:** hacia abajo desde cualquier lugar de la mesa que no sea una etiqueta ni la cinta cuando pide conectar. La cinta y el encabezado bajan con el dedo, hasta 46 dp y con resistencia (35 %). Vibra al pasar 110 dp y actualiza al soltar; si no, regresa con resorte.
+- **Mesa sin newsletters:** el encabezado dice “Buscando noticias…”, “Hoy no han llegado noticias” o, si algo falta o falló, “Aún no hay noticias”. Debajo, a 15.5 sp, qué hacer. El título se encoge si no cabe.
+- **Mesa sin nada por ver:** el encabezado dice “No hay noticias por ver”.
 - **Más de tres newsletters:** en la mesa caben cinco etiquetas; desde la sexta se gira el globo y la siguiente asoma. Los newsletters nuevos usan el tema neutro.
 - **Noticia sin imagen:** la primera parte del nombre de su sección, a 132 sp en el acento, recortada por el borde y con deriva lenta.
 - **Terminaste por hoy:** título a 76 sp, cuándo llegan las siguientes y una luna. El horizonte sube.

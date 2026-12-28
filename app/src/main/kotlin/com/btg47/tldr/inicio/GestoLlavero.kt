@@ -3,12 +3,15 @@ package com.btg47.tldr.inicio
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
 
 /** Antes de este tiempo, mover el dedo gira el globo; después, pasa de una etiqueta a otra. */
 private const val ELIGE_MS = 180L
@@ -31,6 +34,7 @@ private suspend fun PointerInputScope.atiende(estado: EstadoInicio, medidas: Med
         val primera = llavero.bajo(inicio.position.x / unidad, inicio.position.y / unidad)
         if (primera == null) {
             estado.tocaGlobo(inicio.position.x / unidad, inicio.position.y / unidad)
+            jala(estado, inicio, unidad)
             return@awaitEachGesture
         }
         estado.enfoca(primera)
@@ -74,6 +78,31 @@ private suspend fun PointerInputScope.atiende(estado: EstadoInicio, medidas: Med
                 velocidad.anota(cambio.uptimeMillis, 0f, llavero.rollo)
             }
         }
+    }
+}
+
+/** Fuera de las etiquetas, jalar hacia abajo actualiza. */
+private suspend fun AwaitPointerEventScope.jala(estado: EstadoInicio, inicio: PointerInputChange, unidad: Float) {
+    var jalando = false
+    var cancelado = true
+    try {
+        while (true) {
+            val cambio = awaitPointerEvent(PointerEventPass.Main).changes.firstOrNull { it.id == inicio.id }
+            if (cambio == null || cambio.isConsumed || estado.abierto != null) return
+            if (cambio.changedToUp()) {
+                cancelado = false
+                return
+            }
+            val recorrido = cambio.position - inicio.position
+            if (!jalando && recorrido.y > viewConfiguration.touchSlop && recorrido.y > abs(recorrido.x)) {
+                jalando = true
+                estado.tomaJalon()
+            }
+            if (jalando) estado.jala(recorrido.y / unidad)
+        }
+    } finally {
+        // También si la pantalla cambia de medidas con el dedo abajo
+        if (jalando) estado.sueltaJalon(cancelado)
     }
 }
 

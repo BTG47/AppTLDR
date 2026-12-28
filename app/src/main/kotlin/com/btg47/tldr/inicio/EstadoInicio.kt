@@ -31,6 +31,9 @@ private const val ENTRE_TARJETAS = .04f
 private const val DURA_RELEVO = 1.35f
 internal const val FUERA_ABAJO = 760f
 
+/** Lo más que baja la cinta al jalar la mesa. */
+private const val BAJA_LA_CINTA = 46f
+
 /** Desde dónde regresa a los lados una tarjeta que ya había salido. */
 private const val FUERA_AL_LADO = 420f
 
@@ -73,6 +76,14 @@ class EstadoInicio(
         private set
 
     val llavero = Llavero(inicial.newsletters, fondo)
+
+    /** La noticia más nueva que ya se mostró. */
+    private var ultimoId = inicial.ultimoId
+
+    /** Se jaló la mesa para actualizar. */
+    var alJalar: () -> Unit = {}
+    private var desdeJalon = 0f
+    private var pasoElJalon = false
 
     /** La tarjeta que se quedó en su lugar al regresar, hasta que su etiqueta la cubre. */
     private var cubierta: TarjetaViva? = null
@@ -121,6 +132,51 @@ class EstadoInicio(
     private fun cuentaPorVer() = llavero.etiquetas.forEach { it.cuenta(revision.mazo(it.newsletter).size) }
 
     fun cuna(decision: Decision) = cunas[decision.ordinal]
+
+    // --- El correo ---
+
+    /** Nada a medias: la pantalla se puede volver a armar sin que se note. */
+    val enReposo get() = llavero.enMesa && porDeshacer == null && llavero.enfocada == null && !fondo.jalando
+
+    /** Llegaron noticias de los newsletters que ya están en la mesa: van al final de su mazo. */
+    fun llega(leida: Revision) {
+        revision = revision.conPosteriores(leida, ultimoId)
+        ultimoId = maxOf(ultimoId, leida.ultimoId)
+        cuentaPorVer()
+        if (abierto != null) faltaReponer = ENTRE_TARJETAS
+        asienta()
+        repinta()
+    }
+
+    fun avisa(texto: String?) {
+        if (fondo.aviso == texto) return
+        fondo.aviso = texto
+        repinta()
+    }
+
+    /** El dedo atrapa la cinta donde esté, aunque venga de regreso. */
+    fun tomaJalon() {
+        fondo.jalando = true
+        desdeJalon = fondo.jalon.valor
+        pasoElJalon = false
+    }
+
+    /** [dy]: cuánto ha bajado el dedo. La cinta se resiste. */
+    fun jala(dy: Float) {
+        fondo.jalon.fija((desdeJalon + max(0f, dy) * .35f).coerceAtMost(BAJA_LA_CINTA))
+        val paso = dy > PUNTO
+        if (paso && !pasoElJalon) vibra()
+        pasoElJalon = paso
+        repinta()
+    }
+
+    /** Solo actualiza si pasó el punto y el gesto no se canceló. */
+    fun sueltaJalon(cancelado: Boolean = false) {
+        fondo.jalando = false
+        if (pasoElJalon && !cancelado) alJalar()
+        pasoElJalon = false
+        asienta()
+    }
 
     // --- Cambiar de mazo ---
 

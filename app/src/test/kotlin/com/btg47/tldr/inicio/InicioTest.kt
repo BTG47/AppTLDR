@@ -1,5 +1,7 @@
 package com.btg47.tldr.inicio
 
+import android.app.Activity
+import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -27,10 +30,19 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.btg47.tldr.correo.Aviso
+import com.btg47.tldr.correo.Buzon
+import com.btg47.tldr.correo.Correo
+import com.btg47.tldr.correo.Cuenta
+import com.btg47.tldr.correo.Edicion
+import com.btg47.tldr.correo.NoticiaExtraida
+import com.btg47.tldr.correo.Seccion
+import com.btg47.tldr.correo.Sincronizador
 import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.revision.Newsletter
 import com.btg47.tldr.revision.Noticia
 import com.btg47.tldr.revision.Revision
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,6 +51,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import java.time.Instant
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class InicioTest {
@@ -48,6 +62,7 @@ class InicioTest {
     private val ai = Newsletter("ai", "AI")
     private val dev = Newsletter("dev", "Dev")
     private var vibraciones = 0
+    private var conexiones = 0
 
     private fun noticia(id: Int, de: Newsletter, titulo: String) =
         Noticia(id, de, "Quick Links", "2 min", titulo, "Resumen de $titulo", "https://example.com/$id")
@@ -62,14 +77,16 @@ class InicioTest {
         compose.mainClock.autoAdvance = false
     }
 
-    private fun muestra(de: Revision = revision, almacen: Almacen? = null) {
+    private fun muestra(de: Revision = revision, almacen: Almacen? = null, sincronizador: Sincronizador? = null) {
         val cuenta = object : HapticFeedback {
             override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
                 vibraciones++
             }
         }
         compose.setContent {
-            CompositionLocalProvider(LocalHapticFeedback provides cuenta) { Inicio(de, almacen = almacen) }
+            CompositionLocalProvider(LocalHapticFeedback provides cuenta) {
+                Inicio(de, almacen = almacen, sincronizador = sincronizador, alConectar = { conexiones++ })
+            }
         }
         pasan(500)
     }
@@ -862,7 +879,10 @@ class InicioTest {
     @Test
     fun `lo decidido y lo deshecho en el mazo se conservan`() {
         val almacen = Almacen(ApplicationProvider.getApplicationContext(), archivo = null)
-        fun lee() = runBlocking { almacen.lee(siVacio = revision) }
+        val hoy = LocalDate.now()
+        val extraidas = listOf("Alfa", "Beta", "Gama").map { NoticiaExtraida(it, "2 minute read", "Resumen", "https://example.com", Seccion("⚡", "Quick Links")) }
+        almacen.agrega("correo", Edicion("AI", hoy, extraidas))
+        fun lee() = runBlocking { almacen.lee(hoy) }
         muestra(lee(), almacen)
         abreAI()
         guarda()
@@ -948,5 +968,214 @@ class InicioTest {
         compose.onNodeWithContentDescription("Eliminar Larga").performClick()
         pasan(1000)
         quedan(1, enFrente = "Corta")
+    }
+
+    // --- El correo ---
+
+    /** Bandeja de mentiras: cuenta cuántas veces se consulta. */
+    private inner class Bandeja(val token: String? = "token") : Buzon, Cuenta {
+        @Volatile var consultas = 0
+
+        @Volatile var correos = emptyList<Correo>()
+        override fun token() = token
+        override suspend fun conecta(pantalla: Activity) = true
+        override fun correos(token: String, desde: Instant) = correos.also { consultas++ }
+        var html: String? = null
+        override fun html(token: String, correo: Correo) = html ?: javaClass.getResource("/correos/${correo.idGraph}.html")!!.readText()
+    }
+
+    private var dia = LocalDate.of(2026, 12, 23)
+    private val almacen by lazy { Almacen(ApplicationProvider.getApplicationContext(), archivo = null) }
+
+    private fun conBandeja(bandeja: Bandeja, de: Revision = revision): Sincronizador {
+        val preferencias = ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("prueba", 0)
+        val sincronizador = Sincronizador(almacen, bandeja, bandeja, preferencias, MainScope()) { dia }
+        muestra(de, almacen, sincronizador)
+        return sincronizador
+    }
+
+    private fun esperaA(que: () -> Boolean) {
+        repeat(200) {
+            pasan(32)
+            if (que()) return
+            Thread.sleep(10)
+        }
+        throw AssertionError("No pasó lo que se esperaba")
+    }
+
+    /** Desde el encabezado, donde no hay etiquetas. */
+    private fun TouchInjectionScope.bajaFuera() = down(Offset(190.dp.toPx(), 130.dp.toPx()))
+
+    private val vacia = Revision(emptyList(), emptyList())
+
+    @Test
+    fun `jalar fuera de las etiquetas actualiza una vez, y solo al soltar pasado el punto`() {
+        val bandeja = Bandeja()
+        val sincronizador = conBandeja(bandeja, vacia)
+        dedo { bajaFuera(); mueve(0, 80); detente(); up() }
+        pasan(500)
+        assertEquals(0, vibraciones)
+        dedo { bajaFuera(); mueve(0, 200) }
+        pasan(100)
+        assertEquals(1, vibraciones)
+        assertEquals(0, bandeja.consultas)
+        dedo { up() }
+        esperaA { sincronizador.vueltas == 1 }
+        assertEquals(1, bandeja.consultas)
+    }
+
+    @Test
+    fun `jalar y regresar, o que Android cancele, no actualiza, y se puede volver a jalar`() {
+        val bandeja = Bandeja()
+        val sincronizador = conBandeja(bandeja, vacia)
+        dedo { bajaFuera(); mueve(0, 200); mueve(0, -180); up() }
+        pasan(50)
+        // A medio regreso de la cinta
+        dedo { bajaFuera(); mueve(0, 200); cancel() }
+        pasan(50)
+        assertEquals(null, sincronizador.aviso)
+        dedo { bajaFuera(); mueve(0, 200); up() }
+        esperaA { sincronizador.vueltas == 1 }
+        assertEquals(1, bandeja.consultas)
+    }
+
+    @Test
+    fun `mover el dedo hacia abajo desde una etiqueta la enfoca y no actualiza`() {
+        val bandeja = Bandeja()
+        conBandeja(bandeja)
+        // Sobre la etiqueta de AI
+        dedo { down(Offset(190.dp.toPx(), 330.dp.toPx())); mueve(0, 200); mueve(150, 200); up() }
+        pasan(500)
+        // La vibración es la de pasar a la etiqueta de Dev
+        assertEquals(1, vibraciones)
+        assertEquals(0, bandeja.consultas)
+    }
+
+    @Test
+    fun `sin conectar, la cinta pide conectar Outlook y se toca`() {
+        val sincronizador = conBandeja(Bandeja(token = null), vacia)
+        sincronizador.actualiza()
+        esperaA { sincronizador.aviso == Aviso.SinConectar }
+        compose.onNodeWithText("Aún no hay noticias").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Conectar Outlook").performClick()
+        assertEquals(1, conexiones)
+    }
+
+    @Test
+    fun `las noticias que llegan aparecen en la mesa`() {
+        val bandeja = Bandeja()
+        val sincronizador = conBandeja(bandeja, vacia)
+        bandeja.correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI"))
+        sincronizador.actualiza()
+        esperaA { compose.onAllNodesWithContentDescription("AI, 16 por ver").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun `un newsletter nuevo no interrumpe el mazo abierto y aparece al regresar a la mesa`() {
+        val bandeja = Bandeja()
+        almacen.agrega("0", Edicion("AI", dia, listOf(NoticiaExtraida("Alfa", "Website", "Resumen", "https://example.com", Seccion("⚡", "Quick Links")))))
+        val sincronizador = conBandeja(bandeja, runBlocking { almacen.lee(dia) })
+        compose.onNodeWithContentDescription("AI, 1 por ver").performClick()
+        pasan(1500)
+        bandeja.correos = listOf(Correo("1", "dev-2026-12-23", "TLDR Dev"))
+        sincronizador.actualiza()
+        esperaA { sincronizador.vueltas == 1 }
+        pasan(1000)
+        quedan(1, enFrente = "Alfa")
+        compose.onNodeWithText("Inicio").performClick()
+        esperaA { compose.onAllNodesWithContentDescription("Dev, 16 por ver").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun `lo que llega a un mazo abierto va al final y no regresa lo decidido`() {
+        almacen.agrega("0", Edicion("AI", dia, listOf("Alfa", "Beta").map { NoticiaExtraida(it, "Website", "Resumen", "https://example.com", Seccion("⚡", "Quick Links")) }))
+        val bandeja = Bandeja()
+        val sincronizador = conBandeja(bandeja, runBlocking { almacen.lee(dia) })
+        compose.onNodeWithContentDescription("AI, 2 por ver").performClick()
+        pasan(1500)
+        dedo { baja(); mueve(170); detente(); up() }
+        pasan(1000)
+        bandeja.correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI"))
+        sincronizador.actualiza()
+        esperaA { compose.onAllNodesWithText("17").fetchSemanticsNodes().isNotEmpty() }
+        pasan(1000)
+        quedan(17, enFrente = "Beta")
+    }
+
+    private fun esperaEtiqueta(descripcion: String) =
+        esperaA { compose.onAllNodesWithContentDescription(descripcion).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun `al día siguiente ya no están las de ayer, aunque la app siga abierta y no haya correos nuevos`() {
+        almacen.agrega("0", Edicion("AI", dia.minusDays(1), listOf(NoticiaExtraida("Vieja", "Website", "Resumen", "https://example.com", Seccion("⚡", "Quick Links")))))
+        val bandeja = Bandeja()
+        val sincronizador = conBandeja(bandeja, runBlocking { almacen.lee(dia) })
+        bandeja.correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI"))
+        sincronizador.actualiza()
+        esperaEtiqueta("AI, 16 por ver")
+        dia = dia.plusDays(1)
+        sincronizador.actualiza()
+        esperaEtiqueta("AI, listo")
+    }
+
+    /** Llega un newsletter nuevo mientras se hace [algo] en la mesa; no aparece hasta que [termina]. */
+    private fun llegaDevMientras(algo: () -> Unit, termina: () -> Unit) {
+        almacen.agrega("0", Edicion("AI", dia, listOf("Alfa", "Beta").map { NoticiaExtraida(it, "Website", "Resumen", "https://example.com", Seccion("⚡", "Quick Links")) }))
+        val bandeja = Bandeja()
+        val sincronizador = conBandeja(bandeja, runBlocking { almacen.lee(dia) })
+        bandeja.correos = listOf(Correo("1", "dev-2026-12-23", "TLDR Dev"))
+        algo()
+        sincronizador.actualiza()
+        esperaA { sincronizador.vueltas == 1 }
+        repeat(10) {
+            pasan(32)
+            Thread.sleep(10)
+        }
+        compose.onAllNodesWithContentDescription("Dev, 16 por ver").assertCountEquals(0)
+        termina()
+        esperaEtiqueta("Dev, 16 por ver")
+    }
+
+    @Test
+    fun `un newsletter nuevo espera a que se suelte la mesa`() =
+        llegaDevMientras({ dedo { bajaFuera(); mueve(0, 90) } }, { dedo { cancel() } })
+
+    @Test
+    fun `un newsletter nuevo espera a que se suelte la etiqueta`() =
+        llegaDevMientras({ dedo { down(Offset(190.dp.toPx(), 402.dp.toPx())) } }, { dedo { cancel() } })
+
+    @Test
+    fun `un newsletter nuevo espera a que venza Deshacer`() = llegaDevMientras(
+        {
+            compose.onNodeWithContentDescription("AI, 2 por ver").performClick()
+            pasan(1500)
+            guarda()
+            pasan(300)
+            compose.onNodeWithText("Inicio").performClick()
+            pasan(1200)
+        },
+        { pasan(5000) },
+    )
+
+    @Test
+    fun `sin noticias, la mesa distingue si todavía busca, si no llegó nada y si algo falló`() {
+        val bandeja = Bandeja()
+        val sincronizador = conBandeja(bandeja, vacia)
+        compose.onNodeWithText("Buscando noticias…").assertIsDisplayed()
+        sincronizador.actualiza()
+        esperaA { sincronizador.vueltas == 1 }
+        compose.onNodeWithText("Hoy no han llegado noticias").assertIsDisplayed()
+        bandeja.correos = listOf(Correo("1", "no-existe", "Otro remitente"))
+        bandeja.html = "<p>Otra cosa</p>"
+        sincronizador.actualiza()
+        esperaA { sincronizador.vueltas == 2 }
+        compose.onAllNodesWithText("Hoy no han llegado noticias").assertCountEquals(0)
+        compose.onNodeWithText("Llegó un correo de TLDR que la app no entiende. Puedes leerlo en Outlook.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `con newsletters pero nada por ver, la mesa no pregunta por dónde empezar`() {
+        muestra(Revision(listOf(ai, dev), emptyList()))
+        compose.onNodeWithText("No hay noticias por ver").assertIsDisplayed()
     }
 }

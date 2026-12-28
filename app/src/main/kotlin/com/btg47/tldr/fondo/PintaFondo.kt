@@ -42,6 +42,9 @@ private const val RADIO = Globo.RADIO
 private const val CENTRO_X = Globo.CENTRO_X
 private const val CENTRO_Y = Globo.CENTRO_Y
 
+/** Centro de la cinta cuando avisa algo, en unidades del diseño. */
+internal const val ALTURA_AVISO = 61f
+
 /**
  * Dibuja el [Fondo] en las medidas del diseño: quien lo llama ya escaló el lienzo a 384 de ancho.
  * [baja] es lo que sobra o falta de alto respecto a los 832 del diseño; el horizonte sigue al borde de abajo.
@@ -216,18 +219,24 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
     private fun DrawScope.cinta(mundo: Mundo, fondo: Fondo) {
         val t = fondo.tiempo
         val mecida = fondo.mecidaX
-        franja(62f, .034f - sin(t * .4f) * .012f - mecida * .0005f) {
+        val enMesa = mundo === MundoMesa
+        val jalon = if (enMesa) fondo.jalon.valor else 0f
+        val aviso = if (enMesa) fondo.aviso else null
+        franja(62f + jalon, .034f - sin(t * .4f) * .012f - mecida * .0005f) {
             drawRect(mundo.horizonteArriba, Offset(-230f, -13f), Size(460f, 26f))
         }
-        val texto = textos.getOrPut(mundo.nombre) {
-            val uno = "${mundo.nombre}  ///  "
-            val estilo = titular(23.sp).copy(color = if (mundo.cinta == mundo.acento) mundo.sobreAcento else Colores.Tinta)
+        val dice = aviso ?: mundo.nombre
+        val texto = textos.getOrPut(dice) {
+            val uno = "$dice  ///  "
+            val tinta = if (aviso == null && mundo.cinta == mundo.acento) mundo.sobreAcento else Colores.Tinta
+            val estilo = titular(if (aviso == null) 23.sp else 28.sp).copy(color = tinta)
             val veces = (560 / letras.measure(uno, estilo, density = UNIDAD).size.width) + 2
             letras.measure(uno.repeat(veces), estilo, softWrap = false, maxLines = 1, density = UNIDAD)
         }
-        val periodo = texto.getHorizontalPosition(mundo.nombre.length + 7, true)
-        franja(60f, -.056f + sin(t * .5f) * .006f + mecida * .0007f) {
-            drawRect(mundo.cinta, Offset(-230f, -17f), Size(460f, 34f))
+        val periodo = texto.getHorizontalPosition(dice.length + 7, true)
+        val alto = if (aviso == null) 34f else 46f
+        franja((if (aviso == null) 60f else ALTURA_AVISO) + jalon, -.056f + sin(t * .5f) * .006f + mecida * .0007f) {
+            drawRect(if (aviso == null) mundo.cinta else Color.White, Offset(-230f, -alto / 2), Size(460f, alto))
             drawText(texto, topLeft = Offset(fondo.cinta % periodo - periodo - 230, -texto.size.height / 2f))
         }
     }

@@ -61,6 +61,13 @@ class Fondo {
         private set
     private var prisa = 0f
 
+    /** Lo que dice la cinta de la mesa en lugar de su nombre. */
+    var aviso: String? = null
+
+    /** Cuánto baja la cinta de la mesa al jalarla. */
+    val jalon = Resorte(rigidez = 330f, amortiguacion = 26f)
+    var jalando = false
+
     private val vaivenX = Resorte(rigidez = 70f, amortiguacion = 9f)
     private val vaivenY = Resorte(rigidez = 110f, amortiguacion = 11f)
     private var arrastre = 0f
@@ -101,6 +108,7 @@ class Fondo {
         this.enMesa = enMesa
         vaivenX.avanza(0f, dt, .01f)
         vaivenY.avanza(0f, dt, .01f)
+        if (!jalando) jalon.avanza(0f, dt, .01f)
         prisa *= exp(-dt * 3.2f)
         cinta += (22 + prisa) * dt
         arrastre += (arrastreTarjeta * .07f - arrastre) * min(1f, dt * 9)
@@ -139,6 +147,7 @@ class Fondo {
         prisa = 0f
         vaivenX.fija(0f)
         vaivenY.fija(0f)
+        if (!jalando) jalon.fija(0f)
         while (capas.size > 1) capas.removeAt(0)
         capas.single().avance = 1f
     }
