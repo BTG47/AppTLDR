@@ -7,9 +7,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.time.Instant
+import java.time.format.DateTimeParseException
 
 /** Un correo de la bandeja, todavía sin leer su contenido. [id] es el que trae el mensaje; [idGraph], el de Outlook. */
-data class Correo(val id: String, val idGraph: String, val remitente: String)
+data class Correo(val id: String, val idGraph: String, val remitente: String, val recibido: Instant)
 
 /** Hay que volver a iniciar sesión. */
 class SesionCaducada : Exception()
@@ -38,7 +39,7 @@ private const val ESPERA_MS = 15_000
 class BuzonDeOutlook(private val pide: (String, String, String?) -> String = ::pideAGraph) : Buzon {
     override fun correos(token: String, desde: Instant): List<Correo> = entiende {
         val filtro = "receivedDateTime ge $desde and from/emailAddress/address eq '$REMITENTE'"
-        var pagina = GRAPH + "mailFolders/inbox/messages?\$select=id,internetMessageId,from&\$top=50&\$filter=" + codifica(filtro)
+        var pagina = GRAPH + "mailFolders/inbox/messages?\$select=id,internetMessageId,from,receivedDateTime&\$top=50&\$filter=" + codifica(filtro)
         val correos = mutableListOf<Correo>()
         while (pagina.isNotEmpty()) {
             // El token solo viaja a Graph
@@ -48,7 +49,8 @@ class BuzonDeOutlook(private val pide: (String, String, String?) -> String = ::p
             for (i in 0 until mensajes.length()) {
                 val mensaje = mensajes.getJSONObject(i)
                 val nombre = mensaje.getJSONObject("from").getJSONObject("emailAddress").getString("name")
-                correos += Correo(mensaje.getString("internetMessageId"), mensaje.getString("id"), nombre)
+                val recibido = Instant.parse(mensaje.getString("receivedDateTime"))
+                correos += Correo(mensaje.getString("internetMessageId"), mensaje.getString("id"), nombre, recibido)
             }
             pagina = respuesta.optString("@odata.nextLink")
         }
@@ -69,6 +71,8 @@ class BuzonDeOutlook(private val pide: (String, String, String?) -> String = ::p
         lee()
     } catch (e: JSONException) {
         throw FallaOutlook("Respuesta ilegible", e)
+    } catch (e: DateTimeParseException) {
+        throw FallaOutlook("Fecha ilegible", e)
     }
 }
 

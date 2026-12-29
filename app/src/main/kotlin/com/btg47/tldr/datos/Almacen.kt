@@ -55,21 +55,28 @@ data class FilaNoticia(
 @Entity(tableName = "newsletter", primaryKeys = ["id"])
 data class FilaNewsletter(@Embedded val newsletter: Newsletter, val posicion: Int)
 
-/** Cuánto se intenta leer un correo con error, contando el día del primer intento. */
+/** Cuánto se intenta leer un correo con error, o se avisa de uno con dudas, contando el primer día. */
 private const val DIAS_DE_REINTENTO = 3L
 
 /** [Movido]: ya pasó a Elementos eliminados; si está en la bandeja es porque se regresó a mano. */
-enum class EstadoCorreo { Extraido, Movido, ConError }
+enum class EstadoCorreo {
+    Extraido,
+    Movido,
+    ConError,
+
+    /** Se extrajo, pero pudo faltar una noticia: se queda en la bandeja para revisarlo ahí. */
+    ConDudas,
+}
 
 /** Un correo procesado, por su internetMessageId. */
 @Entity(tableName = "correo", primaryKeys = ["id"])
 data class FilaCorreo(
     val id: String,
     val estado: EstadoCorreo = EstadoCorreo.Extraido,
-    /** El día del primer intento que falló, como 2026-12-23. */
+    /** El día en que falló por primera vez o se extrajo con dudas, como 2026-12-23. */
     val primerError: String? = null,
 ) {
-    /** Ya no se intenta leer en [dia]. */
+    /** En [dia] ya no se intenta leer ni se avisa. */
     fun seAbandono(dia: LocalDate) = primerError != null && dia >= LocalDate.parse(primerError).plusDays(DIAS_DE_REINTENTO)
 }
 
@@ -130,9 +137,9 @@ interface Consultas {
 
     /** Todo o nada: si se interrumpe, el correo se vuelve a extraer completo. */
     @Transaction
-    fun agrega(correo: String, edicion: Edicion) {
+    fun agrega(correo: String, edicion: Edicion, dia: LocalDate) {
         if (correo(correo).let { it != null && it.estado != EstadoCorreo.ConError }) return
-        pon(FilaCorreo(correo))
+        pon(if (edicion.dudas.isEmpty()) FilaCorreo(correo) else FilaCorreo(correo, EstadoCorreo.ConDudas, "$dia"))
         val conocidos = newsletters()
         val idNewsletter = edicion.newsletter.lowercase()
         val newsletter = conocidos.firstOrNull { it.newsletter.id == idNewsletter }?.newsletter
@@ -243,9 +250,9 @@ class Almacen(context: Context, archivo: String?) {
     /** El correo no se entendió en [dia]. */
     fun marcaError(correo: String, dia: LocalDate) = enOrden.execute { consultas.ponSiFalta(FilaCorreo(correo, EstadoCorreo.ConError, "$dia")) }
 
-    /** Guarda las noticias de un correo, una sola vez. Vuelve cuando ya están escritas. */
-    fun agrega(correo: String, edicion: Edicion) {
-        enOrden.submit { consultas.agrega(correo, edicion) }.get()
+    /** Guarda las noticias de un correo que se leyó en [dia], una sola vez. Vuelve cuando ya están escritas. */
+    fun agrega(correo: String, edicion: Edicion, dia: LocalDate = LocalDate.now()) {
+        enOrden.submit { consultas.agrega(correo, edicion, dia) }.get()
     }
 
     fun decide(noticia: Noticia, decision: Decision) = enOrden.execute {

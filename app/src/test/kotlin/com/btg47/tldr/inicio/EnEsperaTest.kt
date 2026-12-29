@@ -631,7 +631,7 @@ class EnEsperaTest {
         almacen.decide(runBlocking { almacen.lee(dia) }.mazo(ai).single(), Decision.Guardar)
         val sincronizador = conCorreo()
         terminoElDia()
-        correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI"))
+        correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI", Instant.EPOCH))
         // También se jala desde aquí
         compose.onRoot().performTouchInput { down(Offset(190.dp.toPx(), 130.dp.toPx())); mueve(0, 200); up() }
         esperaA { sincronizador.vueltas == 1 }
@@ -644,7 +644,7 @@ class EnEsperaTest {
         val sincronizador = conCorreo()
         abrePila(1)
         app.getSharedPreferences("prueba", 0).edit().putString("desde", "2026-12-20").commit()
-        correos = listOf(Correo("1", "ai-2026-12-22", "TLDR AI"))
+        correos = listOf(Correo("1", "ai-2026-12-22", "TLDR AI", Instant.EPOCH))
         sincronizador.actualiza()
         // La base se lee en otro hilo: se espera a que cambie la cuenta, no un tiempo fijo
         esperaA { compose.onAllNodesWithText("1").fetchSemanticsNodes().isEmpty() }

@@ -52,9 +52,9 @@ class SincronizadorTest {
     private fun nuevo() = Sincronizador(almacen, buzon, cuenta, app.getSharedPreferences("prueba", 0), MainScope()) { hoy }
     private val sincronizador = nuevo()
 
-    private val ai = Correo("1", "ai-2026-12-23", "TLDR AI")
-    private val dev = Correo("2", "dev-2026-12-23", "TLDR Dev")
-    private val deAyer = Correo("3", "infosec-2026-12-22", "TLDR InfoSec")
+    private val ai = Correo("1", "ai-2026-12-23", "TLDR AI", Instant.EPOCH)
+    private val dev = Correo("2", "dev-2026-12-23", "TLDR Dev", Instant.EPOCH)
+    private val deAyer = Correo("3", "infosec-2026-12-22", "TLDR InfoSec", Instant.EPOCH)
 
     private fun lee(): Revision = runBlocking { almacen.lee(hoy) }
     private fun Revision.cuentas() = newsletters.associate { it.nombre to mazo(it).size }
@@ -191,6 +191,44 @@ class SincronizadorTest {
         assertEquals(null, sincronizador.aviso)
         assertEquals(listOf("1"), movidos)
         assertEquals(mapOf("AI" to 16), runBlocking { almacen.lee(llegada) }.cuentas())
+    }
+
+    /** El correo de AI con una noticia sin etiqueta. */
+    private fun conDudas() {
+        val bueno = html
+        html = { bueno(it).replace("11 months later (2 minute read)", "11 months later") }
+    }
+
+    @Test
+    fun `si pudo faltar una noticia se muestran las demás una vez, y el correo se queda con su aviso`() = runBlocking {
+        conDudas()
+        bandeja = { listOf(ai, dev) }
+        sincronizador.sincroniza()
+        nuevo().let {
+            it.sincroniza()
+            assertEquals(Aviso.ConDudas, it.aviso)
+        }
+        assertEquals(mapOf("AI" to 15, "Dev" to 16), lee().cuentas())
+        assertEquals(listOf("1", "2"), leidos)
+        assertEquals(listOf("2"), movidos)
+    }
+
+    @Test
+    fun `el aviso de duda se quita al sacar el correo de la bandeja, o a los 3 días`() = runBlocking {
+        conDudas()
+        bandeja = { listOf(ai) }
+        repeat(3) {
+            sincronizador.sincroniza()
+            assertEquals(Aviso.ConDudas, sincronizador.aviso)
+            hoy = hoy.plusDays(1)
+        }
+        sincronizador.sincroniza()
+        assertEquals(null, sincronizador.aviso)
+        assertEquals(emptyList<String>(), movidos)
+        hoy = hoy.minusDays(2)
+        bandeja = { emptyList() }
+        sincronizador.sincroniza()
+        assertEquals(null, sincronizador.aviso)
     }
 
     @Test
