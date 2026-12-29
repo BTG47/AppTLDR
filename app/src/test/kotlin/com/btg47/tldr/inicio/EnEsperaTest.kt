@@ -525,6 +525,7 @@ class EnEsperaTest {
         val buzon = object : Buzon {
             override fun correos(token: String, desde: Instant) = correos
             override fun html(token: String, correo: Correo) = javaClass.getResource("/correos/${correo.idGraph}.html")!!.readText()
+            override fun mueveAEliminados(token: String, correo: Correo) = Unit
         }
         val cuenta = object : Cuenta {
             override fun token() = "token"

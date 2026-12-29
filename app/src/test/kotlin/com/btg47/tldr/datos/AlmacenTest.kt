@@ -104,8 +104,8 @@ class AlmacenTest {
         llena()
         almacen.agrega("a", edicion("Dev", "1", "2", "3"))
         assertEquals(listOf("1", "2", "3"), lee().titulos())
-        assertTrue(almacen.yaExtraido("a"))
-        assertFalse(almacen.yaExtraido("c"))
+        assertEquals(EstadoCorreo.Extraido, almacen.correo("a")?.estado)
+        assertEquals(null, almacen.correo("c"))
     }
 
     @Test
@@ -116,10 +116,13 @@ class AlmacenTest {
             db.execSQL("CREATE TABLE `correo` (`id` TEXT NOT NULL, PRIMARY KEY(`id`))")
             db.execSQL("INSERT INTO noticia VALUES (1, '$hoy', 0, '⚡', 'a', 'Nueva', NULL, 1, 'Quick Links', '2 min', 'Vieja', 'Resumen', 'https://example.com', NULL, 'dev', 'Dev')")
             db.execSQL("INSERT INTO newsletter VALUES (1, 'dev', 'Dev')")
+            db.execSQL("INSERT INTO correo VALUES ('a')")
             db.version = 2
         }
         assertEquals(listOf("Vieja"), lee().titulos())
         assertEquals(listOf("Vieja"), runBlocking { almacen.incompletas(hoy) }.map { it.titulo })
+        // Su correo sigue en la bandeja: falta moverlo, no volver a extraerlo
+        assertEquals(FilaCorreo("a", EstadoCorreo.Extraido), almacen.correo("a"))
     }
 
     private fun enEspera(dia: LocalDate) = lee(dia).enEspera.map { it.noticia.titulo to it.dias }
@@ -187,7 +190,7 @@ class AlmacenTest {
         assertEquals(setOf("${guardada.id}.webp"), runBlocking { almacen.imagenes(0) })
         assertEquals(listOf("Último día" to 1), enEspera(hoy))
         // Su correo ya se procesó: no vuelve
-        assertTrue(almacen.yaExtraido("a"))
+        assertEquals(EstadoCorreo.Extraido, almacen.correo("a")?.estado)
     }
 
     @Test

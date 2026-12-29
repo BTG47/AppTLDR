@@ -13,9 +13,12 @@ import java.time.Instant
 class BuzonTest {
     private val pedidas = mutableListOf<String>()
 
-    private fun buzon(vararg respuestas: String) = BuzonDeOutlook { url, token ->
+    private val enviados = mutableListOf<String?>()
+
+    private fun buzon(vararg respuestas: String) = BuzonDeOutlook { url, token, cuerpo ->
         assertEquals("token", token)
         pedidas += url
+        enviados += cuerpo
         respuestas[pedidas.size - 1]
     }
 
@@ -55,6 +58,21 @@ class BuzonTest {
         val html = buzon("""{"body":{"contentType":"html","content":"<p>Hola</p>"}}""").html("token", Correo("1", "g/1=", "TLDR AI"))
         assertEquals("<p>Hola</p>", html)
         assertTrue(pedidas.single(), "/messages/g%2F1%3D?" in pedidas.single())
+    }
+
+    @Test
+    fun `mueve un correo a Elementos eliminados, sin borrarlo`() {
+        buzon("""{"id":"g/9="}""").mueveAEliminados("token", Correo("1", "g/1=", "TLDR AI"))
+        assertEquals("https://graph.microsoft.com/v1.0/me/messages/g%2F1%3D/move", pedidas.single())
+        assertEquals("""{"destinationId":"deleteditems"}""", enviados.single())
+    }
+
+    @Test
+    fun `leer no envía nada`() {
+        val buzon = buzon("""{"value":[]}""", """{"body":{"content":""}}""")
+        buzon.correos("token", desde)
+        buzon.html("token", Correo("1", "g/1=", "TLDR AI"))
+        assertEquals(listOf(null, null), enviados)
     }
 
     @Test

@@ -6,6 +6,7 @@ import androidx.room.Database
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -54,9 +55,23 @@ data class FilaNoticia(
 @Entity(tableName = "newsletter", primaryKeys = ["id"])
 data class FilaNewsletter(@Embedded val newsletter: Newsletter, val posicion: Int)
 
-/** Un correo ya extraído, por su internetMessageId. */
+/** Cuánto se intenta leer un correo con error, contando el día del primer intento. */
+private const val DIAS_DE_REINTENTO = 3L
+
+/** [Movido]: ya pasó a Elementos eliminados; si está en la bandeja es porque se regresó a mano. */
+enum class EstadoCorreo { Extraido, Movido, ConError }
+
+/** Un correo procesado, por su internetMessageId. */
 @Entity(tableName = "correo", primaryKeys = ["id"])
-data class FilaCorreo(val id: String)
+data class FilaCorreo(
+    val id: String,
+    val estado: EstadoCorreo = EstadoCorreo.Extraido,
+    /** El día del primer intento que falló, como 2026-12-23. */
+    val primerError: String? = null,
+) {
+    /** Ya no se intenta leer en [dia]. */
+    fun seAbandono(dia: LocalDate) = primerError != null && dia >= LocalDate.parse(primerError).plusDays(DIAS_DE_REINTENTO)
+}
 
 private val Duracion = Regex("""(\d+) (minute|hour) read""")
 
@@ -87,8 +102,15 @@ interface Consultas {
     @Query("DELETE FROM noticia WHERE estado = 'Nueva' AND fecha < :desde AND id < (SELECT MAX(id) FROM noticia)")
     fun borraCaducadas(desde: String)
 
-    @Query("SELECT EXISTS(SELECT 1 FROM correo WHERE id = :id)")
-    fun yaExtraido(id: String): Boolean
+    @Query("SELECT * FROM correo WHERE id = :id")
+    fun correo(id: String): FilaCorreo?
+
+    @Query("UPDATE correo SET estado = 'Movido' WHERE id = :id")
+    fun marcaMovido(id: String)
+
+    /** Si ya había fallado, conserva el día de la primera vez. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun ponSiFalta(correo: FilaCorreo)
 
     @Query("SELECT IFNULL(MAX(id), 0) FROM noticia")
     fun ultimoId(): Int
@@ -96,7 +118,8 @@ interface Consultas {
     @Query("SELECT IFNULL(MAX(posicion), 0) FROM noticia")
     fun ultimaPosicion(): Int
 
-    @Insert
+    /** Reemplaza al que tenía error. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun pon(correo: FilaCorreo)
 
     @Insert
@@ -108,7 +131,7 @@ interface Consultas {
     /** Todo o nada: si se interrumpe, el correo se vuelve a extraer completo. */
     @Transaction
     fun agrega(correo: String, edicion: Edicion) {
-        if (yaExtraido(correo)) return
+        if (correo(correo).let { it != null && it.estado != EstadoCorreo.ConError }) return
         pon(FilaCorreo(correo))
         val conocidos = newsletters()
         val idNewsletter = edicion.newsletter.lowercase()
@@ -168,7 +191,15 @@ private val De3A4 = object : Migration(3, 4) {
     }
 }
 
-@Database(entities = [FilaNoticia::class, FilaNewsletter::class, FilaCorreo::class], version = 4, exportSchema = false)
+/** Todos los correos de la versión 4 están extraídos y siguen en la bandeja. */
+private val De4A5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE correo ADD COLUMN estado TEXT NOT NULL DEFAULT 'Extraido'")
+        db.execSQL("ALTER TABLE correo ADD COLUMN primerError TEXT")
+    }
+}
+
+@Database(entities = [FilaNoticia::class, FilaNewsletter::class, FilaCorreo::class], version = 5, exportSchema = false)
 abstract class Base : RoomDatabase() {
     abstract fun consultas(): Consultas
 }
@@ -178,7 +209,7 @@ class Almacen(context: Context, archivo: String?) {
     private val base = when (archivo) {
         null -> Room.inMemoryDatabaseBuilder(context, Base::class.java)
         // La versión 1 solo tuvo noticias de prueba
-        else -> Room.databaseBuilder(context, Base::class.java, archivo).addMigrations(De2A3, De3A4).fallbackToDestructiveMigrationFrom(true, 1)
+        else -> Room.databaseBuilder(context, Base::class.java, archivo).addMigrations(De2A3, De3A4, De4A5).fallbackToDestructiveMigrationFrom(true, 1)
     }.build()
     private val consultas by lazy { base.consultas() }
 
@@ -204,7 +235,13 @@ class Almacen(context: Context, archivo: String?) {
     /** Aparte de [lee], para que nada se borre mientras todavía se ve en la pantalla. */
     fun borraCaducadas(dia: LocalDate) = enOrden.execute { consultas.borraCaducadas("${dia.minusDays(DIAS_EN_ESPERA)}") }
 
-    fun yaExtraido(correo: String): Boolean = enOrden.submit(Callable { consultas.yaExtraido(correo) }).get()
+    /** Lo que se sabe de un correo por su internetMessageId, o nada si no se ha procesado. */
+    fun correo(id: String): FilaCorreo? = enOrden.submit(Callable { consultas.correo(id) }).get()
+
+    fun marcaMovido(correo: String) = enOrden.execute { consultas.marcaMovido(correo) }
+
+    /** El correo no se entendió en [dia]. */
+    fun marcaError(correo: String, dia: LocalDate) = enOrden.execute { consultas.ponSiFalta(FilaCorreo(correo, EstadoCorreo.ConError, "$dia")) }
 
     /** Guarda las noticias de un correo, una sola vez. Vuelve cuando ya están escritas. */
     fun agrega(correo: String, edicion: Edicion) {

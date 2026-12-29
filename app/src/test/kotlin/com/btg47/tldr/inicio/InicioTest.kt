@@ -1070,6 +1070,7 @@ class InicioTest {
         override fun correos(token: String, desde: Instant) = correos.also { consultas++ }
         var html: String? = null
         override fun html(token: String, correo: Correo) = html ?: javaClass.getResource("/correos/${correo.idGraph}.html")!!.readText()
+        override fun mueveAEliminados(token: String, correo: Correo) = Unit
     }
 
     private var dia = LocalDate.of(2026, 12, 23)
