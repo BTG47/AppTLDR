@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -197,6 +198,29 @@ class GuardadoTest {
         abreGuardado()
         compose.onNodeWithText("Nada guardado").assertIsDisplayed()
         compose.onNodeWithText("Desliza una noticia a la derecha y se queda aquí hasta que la borres.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `al guardar salta el ícono de Guardado, también si se guarda otra a medio salto, y al eliminar no`() {
+        muestra(Revision(listOf(ai), (1..4).map { noticia(it, ai, "Noticia $it") }))
+        fun icono() = compose.onNodeWithTag(ICONO_GUARDADO, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val quieto = icono()
+        compose.onNodeWithContentDescription("AI, 4 por ver").performClick()
+        pasan(1500)
+        compose.onNodeWithContentDescription("Eliminar Noticia 1").performClick()
+        pasan(170)
+        assertEquals(quieto, icono())
+        compose.onNodeWithContentDescription("Guardar Noticia 2").performClick()
+        pasan(170)
+        assertTrue("no subió", icono().center.y < quieto.center.y - 5)
+        assertTrue("no creció", icono().height > quieto.height * 1.15f)
+        // A medio regreso se guarda otra
+        pasan(60)
+        compose.onNodeWithContentDescription("Guardar Noticia 3").performClick()
+        pasan(170)
+        assertTrue("no volvió a subir", icono().center.y < quieto.center.y - 5)
+        pasan(1000)
+        assertEquals(quieto, icono())
     }
 
     // --- Filtros ---
@@ -429,6 +453,15 @@ class GuardadoTest {
     fun `sin animaciones todo cambia al momento`() {
         Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         muestra()
+        val icono = { compose.onNodeWithTag(ICONO_GUARDADO, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
+        val quieto = icono()
+        compose.onNodeWithContentDescription("AI, 1 por ver").performClick()
+        pasan(64)
+        compose.onNodeWithContentDescription("Guardar Nueva").performClick()
+        pasan(170)
+        assertEquals("sin animaciones no salta", quieto, icono())
+        toca("Deshacer")
+        pasan(64)
         toca("Guardado")
         pasan(64)
         assertEquals(todas, titulos())

@@ -1,6 +1,7 @@
 package com.btg47.tldr.inicio
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,7 +74,7 @@ internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
         val x = if (conPlaca) (-46).dp else 0.dp
         key(it) { Deshacer(it, estado, Modifier.offset(x, medidas.linea).fillMaxWidth().wrapContentWidth()) }
     }
-    Navegacion(medidas, estado.conFiltros, estado.pantalla == Pantalla.Guardado, { estado.regresa(toque.x, toque.y) }, { estado.abreGuardado(toque.x, toque.y) })
+    Navegacion(estado, medidas, { estado.regresa(toque.x, toque.y) }, { estado.abreGuardado(toque.x, toque.y) })
 }
 
 private const val DURA_DESHACER = 5000
@@ -148,25 +150,46 @@ internal fun BoxScope.Discreto(texto: String, icono: ImageVector, alTocar: () ->
     }
 }
 
+internal const val ICONO_GUARDADO = "ícono de Guardado"
+
+/** Se pasa un poco de su meta, al subir y al bajar. */
+private val Rebota = CubicBezierEasing(.2f, 1.8f, .4f, 1f)
+
+/** Al guardar una noticia, el ícono salta. Si se guarda otra a medio salto, sube desde donde esté. */
 @Composable
-internal fun Navegacion(medidas: Medidas, conFiltros: Boolean, enGuardado: Boolean, alInicio: () -> Unit, alGuardado: () -> Unit) {
-    Row(
-        Modifier.offset(y = medidas.alto - medidas.abajo - 88.dp).fillMaxWidth().height(64.dp).padding(horizontal = 24.dp),
-        Arrangement.SpaceAround, Alignment.CenterVertically,
-    ) {
-        Destino("Inicio", Iconos.Inicio, !conFiltros, alInicio)
-        Destino("Guardado", Iconos.Guardar, enGuardado, alGuardado)
+private fun Modifier.salta(estado: EstadoInicio): Modifier {
+    val alto = remember { Animatable(0f) }
+    LaunchedEffect(estado, estado.saltos) {
+        if (estado.quieto) return@LaunchedEffect alto.snapTo(0f)
+        if (estado.saltos > 0) alto.animateTo(1f, tween(170, easing = Rebota))
+        alto.animateTo(0f, tween(250, easing = Rebota))
+    }
+    return graphicsLayer {
+        translationY = -7.dp.toPx() * alto.value
+        scaleX = 1 + .25f * alto.value
+        scaleY = scaleX
     }
 }
 
 @Composable
-private fun Destino(nombre: String, icono: ImageVector, resalta: Boolean, alTocar: () -> Unit) {
+internal fun Navegacion(estado: EstadoInicio, medidas: Medidas, alInicio: () -> Unit, alGuardado: () -> Unit) {
+    Row(
+        Modifier.offset(y = medidas.alto - medidas.abajo - 88.dp).fillMaxWidth().height(64.dp).padding(horizontal = 24.dp),
+        Arrangement.SpaceAround, Alignment.CenterVertically,
+    ) {
+        Destino("Inicio", Iconos.Inicio, !estado.conFiltros, alInicio)
+        Destino("Guardado", Iconos.Guardar, estado.pantalla == Pantalla.Guardado, alGuardado, Modifier.salta(estado).testTag(ICONO_GUARDADO))
+    }
+}
+
+@Composable
+private fun Destino(nombre: String, icono: ImageVector, resalta: Boolean, alTocar: () -> Unit, modifierDelIcono: Modifier = Modifier) {
     val color = if (resalta) Color.White else Colores.Navegacion
     Row(
         Modifier.boton(null, alTocar).height(48.dp).padding(horizontal = 18.dp),
         Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
     ) {
-        Icono(icono, color, 20.dp)
+        Box(modifierDelIcono) { Icono(icono, color, 20.dp) }
         BasicText(nombre, style = titular(17.sp, peso = if (resalta) FontWeight.Black else FontWeight.Bold).copy(color = color), maxLines = 1)
     }
 }
