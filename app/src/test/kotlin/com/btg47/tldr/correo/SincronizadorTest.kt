@@ -34,6 +34,8 @@ class SincronizadorTest {
     private var conecta: suspend () -> Boolean = { true }
     private var bandeja: () -> List<Correo> = { emptyList() }
     private var html: (Correo) -> String = { javaClass.getResource("/correos/${it.idGraph}.html")!!.readText() }
+    private var mueve: (Correo) -> Unit = {}
+    private val movidos = mutableListOf<String>()
     private val leidos = mutableListOf<String>()
     private var desde: Instant? = null
 
@@ -44,6 +46,7 @@ class SincronizadorTest {
     private val buzon = object : Buzon {
         override fun correos(token: String, desde: Instant) = bandeja().also { this@SincronizadorTest.desde = desde }
         override fun html(token: String, correo: Correo) = html(correo).also { leidos += correo.id }
+        override fun mueveAEliminados(token: String, correo: Correo) = mueve(correo).also { movidos += correo.id }
     }
 
     private fun nuevo() = Sincronizador(almacen, buzon, cuenta, app.getSharedPreferences("prueba", 0), MainScope()) { hoy }
@@ -101,6 +104,93 @@ class SincronizadorTest {
         sincronizador.sincroniza()
         assertEquals(null, sincronizador.aviso)
         assertEquals(mapOf("Dev" to 16, "AI" to 16), lee().cuentas())
+    }
+
+    @Test
+    fun `un correo extraído pasa a Eliminados cuando sus noticias ya están guardadas`() = runBlocking {
+        val alMover = mutableListOf<Map<String, Int>>()
+        mueve = { alMover += lee().cuentas() }
+        bandeja = { listOf(ai) }
+        sincronizador.sincroniza()
+        assertEquals(listOf("1"), movidos)
+        assertEquals(listOf(mapOf("AI" to 16)), alMover)
+    }
+
+    @Test
+    fun `un correo ilegible y uno anterior al primer día se quedan en la bandeja`() = runBlocking {
+        val bueno = html
+        bandeja = { listOf(ai, dev, deAyer) }
+        html = { if (it == ai) "<p>Otra cosa</p>" else bueno(it) }
+        sincronizador.sincroniza()
+        assertEquals(listOf("2"), movidos)
+    }
+
+    @Test
+    fun `si se corta entre guardar y mover, después solo se mueve`() = runBlocking {
+        bandeja = { listOf(ai) }
+        mueve = { throw IOException() }
+        sincronizador.sincroniza()
+        assertEquals(Aviso.SinInternet, sincronizador.aviso)
+        assertEquals(mapOf("AI" to 16), lee().cuentas())
+        mueve = {}
+        nuevo().sincroniza()
+        assertEquals(listOf("1"), movidos)
+        assertEquals(listOf("1"), leidos)
+        assertEquals(mapOf("AI" to 16), lee().cuentas())
+    }
+
+    @Test
+    fun `que Outlook no deje mover un correo no detiene a los demás, y se vuelve a intentar`() = runBlocking {
+        bandeja = { listOf(ai, dev) }
+        mueve = { if (it == ai) throw FallaOutlook("404") }
+        sincronizador.sincroniza()
+        assertEquals(null, sincronizador.aviso)
+        assertEquals(listOf("2"), movidos)
+        assertEquals(mapOf("AI" to 16, "Dev" to 16), lee().cuentas())
+        mueve = {}
+        bandeja = { listOf(ai) }
+        sincronizador.sincroniza()
+        assertEquals(listOf("2", "1"), movidos)
+    }
+
+    @Test
+    fun `un correo que se regresa a la bandeja a mano se queda ahí`() = runBlocking {
+        bandeja = { listOf(ai) }
+        sincronizador.sincroniza()
+        nuevo().sincroniza()
+        assertEquals(listOf("1"), movidos)
+    }
+
+    @Test
+    fun `un correo ilegible se intenta durante 3 días, y después ni se lee ni se avisa`() = runBlocking {
+        bandeja = { listOf(ai) }
+        html = { "<p>Otra cosa</p>" }
+        repeat(3) {
+            sincronizador.sincroniza()
+            assertEquals(Aviso.Ilegible, sincronizador.aviso)
+            hoy = hoy.plusDays(1)
+        }
+        nuevo().let {
+            it.sincroniza()
+            assertEquals(null, it.aviso)
+        }
+        assertEquals(3, leidos.size)
+        assertEquals(emptyList<String>(), movidos)
+    }
+
+    @Test
+    fun `un correo que se entiende al tercer día se guarda una vez y se mueve`() = runBlocking {
+        val bueno = html
+        bandeja = { listOf(ai) }
+        html = { "<p>Otra cosa</p>" }
+        sincronizador.sincroniza()
+        val llegada = hoy
+        hoy = hoy.plusDays(2)
+        html = bueno
+        repeat(2) { sincronizador.sincroniza() }
+        assertEquals(null, sincronizador.aviso)
+        assertEquals(listOf("1"), movidos)
+        assertEquals(mapOf("AI" to 16), runBlocking { almacen.lee(llegada) }.cuentas())
     }
 
     @Test

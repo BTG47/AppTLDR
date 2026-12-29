@@ -76,17 +76,18 @@ A veces hay una encuesta a los lectores (`id="reader-survey"`, vista en AI el 20
 
 ## Correos: borrado y errores
 
-- Cuando todas las noticias de un correo se extrajeron bien, el correo se mueve a Elementos eliminados (`move` a `deleteditems` en Graph). No se borra de forma permanente.
+- Cuando todas las noticias de un correo se extrajeron bien, el correo se mueve a Elementos eliminados (`move` a `deleteditems` en Graph). No se borra de forma permanente. Primero se guardan las noticias; si no se puede mover, se intenta en la siguiente sincronización.
+- Si regreso a la bandeja un correo ya movido, se queda ahí.
 - **Es error:** no reconocer la estructura del correo o no poder extraer el título, el resumen o el link de alguna noticia. También, encontrar en el resumen otro link con forma de título (en negrita y seguido de dos saltos de línea): sería una segunda noticia sin etiqueta.
 - **No es error:** que falle la imagen o el redirect.
-- Si hay error, no se muestra ninguna noticia de esa edición y el correo se queda en la bandeja. Se reintenta en cada sincronización durante 3 días y después se deja de intentar.
+- Si hay error, no se muestra ninguna noticia de esa edición y el correo se queda en la bandeja. Se reintenta en cada sincronización durante 3 días, contando el del primer intento, y después se deja de intentar y de avisar en la cinta.
 - Config muestra un aviso con el newsletter, la fecha y un botón de Reintentar.
 
 ## Modelo de datos
 
 **Noticia:** id, título, resumen, URL final, archivo de su imagen, si ya se buscaron su link e imagen, etiqueta, newsletter, sección (texto y emoji), es patrocinio, fecha de la edición, estado, fecha de cambio de estado, cuándo se guardó, id del correo de origen, posición en el mazo.
 
-**Correo procesado:** `internetMessageId`, id de Graph, newsletter, fecha, número de noticias extraídas, estado (extraído, movido a eliminados, con error), primer intento y último error.
+**Correo procesado:** `internetMessageId`, estado (extraído, movido a eliminados, con error) y día del primer error. Config necesitará además el newsletter y la fecha de los que tienen error.
 
 **Newsletter:** nombre, encendido o apagado, posición en mi orden.
 

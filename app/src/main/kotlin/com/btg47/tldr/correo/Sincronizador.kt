@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.btg47.tldr.datos.Almacen
+import com.btg47.tldr.datos.EstadoCorreo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -101,8 +102,7 @@ class Sincronizador(
             val desde = primerDia()
             // Por nombre, para que la primera vez la mesa quede en el orden AI, Dev, InfoSec
             val ilegibles = buzon.correos(token, desde.atStartOfDay(ZoneId.systemDefault()).toInstant()).sortedBy { it.remitente }
-                .filterNot { almacen.yaExtraido(it.id) }
-                .count { !extraeUno(token, it, desde) }
+                .count { !procesa(token, it, desde) }
             if (ilegibles > 0) Aviso.Ilegible else null
         }
     } catch (_: SesionCaducada) {
@@ -114,17 +114,38 @@ class Sincronizador(
         Aviso.SinInternet
     }
 
-    /** Devuelve si se entendió. */
-    private fun extraeUno(token: String, correo: Correo, desde: LocalDate): Boolean {
-        val html = buzon.html(token, correo)
-        return try {
-            val edicion = extrae(correo.remitente, html)
-            if (edicion.fecha >= desde) almacen.agrega(correo.id, edicion)
-            true
-        } catch (e: CorreoIlegible) {
-            // shortcut: se reintenta y se avisa en cada sincronización, sin decir cuál es, hasta que #9 y #15 lo manejen
-            Log.w(TAG, "Correo ilegible de ${correo.remitente}", e)
-            false
+    /** Devuelve si no hay nada que avisar. El correo solo se mueve con sus noticias ya guardadas. */
+    private fun procesa(token: String, correo: Correo, desde: LocalDate): Boolean {
+        val previo = almacen.correo(correo.id)
+        when (previo?.estado) {
+            EstadoCorreo.Movido -> return true
+            EstadoCorreo.Extraido -> Unit
+            EstadoCorreo.ConError, null -> {
+                if (previo?.primerError?.let { hoy() >= LocalDate.parse(it).plusDays(DIAS_DE_REINTENTO) } == true) return true
+                val html = buzon.html(token, correo)
+                val edicion = try {
+                    extrae(correo.remitente, html)
+                } catch (e: CorreoIlegible) {
+                    // shortcut: se avisa sin decir cuál es, hasta que Config (#15) lo muestre
+                    Log.w(TAG, "Correo ilegible de ${correo.remitente}", e)
+                    almacen.marcaError(correo.id, hoy())
+                    return false
+                }
+                if (edicion.fecha < desde) return true
+                almacen.agrega(correo.id, edicion)
+            }
+        }
+        mueve(token, correo)
+        return true
+    }
+
+    /** Si Outlook no deja, sus noticias ya llegaron: no se avisa y se intenta en la siguiente sincronización. */
+    private fun mueve(token: String, correo: Correo) {
+        try {
+            buzon.mueveAEliminados(token, correo)
+            almacen.marcaMovido(correo.id)
+        } catch (e: FallaOutlook) {
+            Log.w(TAG, "No se pudo mover un correo de ${correo.remitente}", e)
         }
     }
 
@@ -135,5 +156,8 @@ class Sincronizador(
     private companion object {
         const val TAG = "Sincronizador"
         const val DESDE = "desde"
+
+        /** Contando el día del primer intento. */
+        const val DIAS_DE_REINTENTO = 3L
     }
 }
