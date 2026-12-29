@@ -29,7 +29,7 @@ La app toma el lenguaje visual de Persona 3 Reload y Persona 5 Royal y lo traduc
 
 - **Comunes:** fondo #000000, tarjeta #15161C, texto #F4F4F6, resumen #DEDFE5, secundario #B4B5BF.
 - **Neutro:** la mesa, Lista y Guardado sin filtro, y los newsletters nuevos. Su cinta es #E9E9ED.
-- **Config:** blanco #FFFFFF sobre negro, sin horizonte.
+- **Config:** cinta y filos en blanco #FFFFFF y botones en #F1F1F4, sobre negro y sin horizonte.
 
 ## Fondo
 
@@ -170,7 +170,8 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 
 - **Cuatro cartas** con los gestos del mazo, cada una en un mundo: Outlook (AI), avisos (Dev), batería (InfoSec) y orden (neutro). La cinta dice “Paso 1 de 4” y la imagen es una palabra enorme.
 - **Derecha acepta, izquierda es “Ahora no”.** Cada carta tiene botones equivalentes. Outlook no avanza hasta conectar; ya conectada, la carta enseña a deslizar.
-- **Si no se pudo conectar:** el texto de la carta dice por qué y el botón vuelve a intentarlo.
+- **Si no se pudo conectar:** el texto de la tarjeta dice por qué y el botón vuelve a intentarlo.
+- **Texto:** título de 42 sp, 38 en Orden, y cuerpo de 17 sp.
 - **Orden:** los newsletters a 42 sp, numerados, con flecha para subir.
 
 ## Widget

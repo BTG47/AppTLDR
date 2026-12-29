@@ -107,9 +107,9 @@ class RevisionTest {
 
     @Test
     fun `solo termina el día sin Nuevas, sin En espera y si hubo algo que revisar`() {
-        val nada = Revision(listOf(ai), emptyList(), llegaronHoy = false)
+        val nada = Revision(listOf(ai), emptyList(), llegaron = emptySet())
         assertEquals(false, nada.terminada)
-        assertEquals(true, nada.copy(llegaronHoy = true).terminada)
+        assertEquals(true, nada.copy(llegaron = setOf(ai)).terminada)
         assertEquals(false, conEspera.decidir(noticia(9, ai), Guardar).terminada)
         val soloEspera = nada.copy(esperando = listOf(EnEspera(noticia(1, ai), 6)))
         assertEquals(true, soloEspera.decidir(noticia(1, ai), Guardar).terminada)
@@ -143,7 +143,7 @@ class RevisionTest {
 
     @Test
     fun `una Guardada solo se elimina, y al deshacer vuelve a su lugar`() {
-        val tres = Revision(listOf(ai), emptyList(), llegaronHoy = false, guardadas = listOf(noticia(3, ai), noticia(2, dev), noticia(1, ai)))
+        val tres = Revision(listOf(ai), emptyList(), llegaron = emptySet(), guardadas = listOf(noticia(3, ai), noticia(2, dev), noticia(1, ai)))
         val dos = noticia(2, dev)
         assertEquals(tres, tres.decidir(dos, Guardar).decidir(dos, Despues))
         val sinDos = tres.decidir(dos, Eliminar)
@@ -217,5 +217,12 @@ class RevisionTest {
         val falla = CorreoConError("a", dev, java.time.LocalDate.of(2026, 12, 22))
         assertEquals(listOf(falla), revision.copy(errores = listOf(falla)).conError)
         assertEquals(emptyList<CorreoConError>(), revision.copy(errores = listOf(falla)).enciende(dev, false).conError)
+    }
+
+    @Test
+    fun `lo que llegó de un newsletter apagado no cuenta como terminado`() {
+        val soloAI = Revision(listOf(ai, dev), listOf(noticia(1, ai)), llegaron = setOf(ai))
+        assertEquals(false, soloAI.enciende(ai, false).terminada)
+        assertEquals(true, soloAI.enciende(dev, false).decidir(1, Eliminar).terminada)
     }
 }

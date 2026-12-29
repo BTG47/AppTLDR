@@ -32,7 +32,6 @@ import com.btg47.tldr.revision.Newsletter
 import com.btg47.tldr.revision.Noticia
 import com.btg47.tldr.revision.Revision
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -114,7 +113,6 @@ class PrimeraVezTest {
 
     private val hoy = LocalDate.of(2026, 12, 23)
     private val almacen by lazy { Almacen(app, archivo = null) }
-    private fun lee() = runBlocking { almacen.lee(hoy) }
     private fun sincronizador(outlook: Outlook) = Sincronizador(almacen, outlook, outlook, app.getSharedPreferences("prueba", 0), MainScope()) { hoy }
 
     private fun esperaA(que: () -> Boolean) {
@@ -279,5 +277,28 @@ class PrimeraVezTest {
         compose.onNodeWithText("Empezar").performClick()
         pasan(100)
         compose.onNodeWithContentDescription("Dev, 1 por ver").assertIsDisplayed()
+    }
+
+    @Test
+    fun `la tarjeta se puede atrapar mientras se asoma al conectar`() {
+        val outlook = Outlook()
+        val sincronizador = sincronizador(outlook)
+        muestra(ajustes = ajustes, almacen = almacen, sincronizador = sincronizador)
+        sincronizador.actualiza()
+        esperaA { hay("Outlook conectado") }
+        pasan(48)
+        desliza(180)
+        enPaso("Un aviso al día")
+    }
+
+    @Test
+    fun `al terminar, un mazo se puede abrir aunque la mesa vaya llegando`() {
+        ajustes.pasos = 3
+        muestra(ajustes = ajustes)
+        compose.onNodeWithText("Empezar").performClick()
+        pasan(80)
+        compose.onNodeWithContentDescription("AI, 1 por ver").performClick()
+        pasan(1500)
+        compose.onNodeWithText("Alfa").assertIsDisplayed()
     }
 }

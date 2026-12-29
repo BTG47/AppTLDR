@@ -15,8 +15,8 @@ data class Revision(
     private val porRevisar: List<Noticia>,
     /** La que caduca antes va primero. */
     private val esperando: List<EnEspera> = emptyList(),
-    /** Llegó alguna noticia de hoy, aunque ya se haya decidido. */
-    val llegaronHoy: Boolean = true,
+    /** De cuáles llegó alguna noticia de hoy, aunque ya se haya decidido. */
+    private val llegaron: Set<Newsletter> = todos.toSet(),
     /** Hoy se guardó o eliminó alguna, aunque fuera de otro día. */
     private val seDecidio: Boolean = false,
     /** La más reciente primero. */
@@ -29,6 +29,7 @@ data class Revision(
     val newsletters = todos.filter { it !in apagados }
     private val nuevas = porRevisar.filter(::seVe)
     val enEspera = esperando.filter { seVe(it.noticia) }
+    val llegaronHoy get() = newsletters.any { it in llegaron }
     val conError get() = errores.filter { it.newsletter !in apagados }
 
     private fun seVe(noticia: Noticia) = noticia.newsletter !in apagados && (conPatrocinios || !noticia.patrocinio)
@@ -87,7 +88,7 @@ data class Revision(
         todos = todos + (otra.todos - todos.toSet()),
         porRevisar = porRevisar + otra.porRevisar.filter { it.id > id },
         esperando = (esperando + otra.esperando.filter { it.noticia.id > id }).sortedWith(porCaducar),
-        llegaronHoy = llegaronHoy || otra.llegaronHoy,
+        llegaron = llegaron + otra.llegaron,
         errores = otra.errores,
     )
 

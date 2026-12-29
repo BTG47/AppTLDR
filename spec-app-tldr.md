@@ -37,7 +37,7 @@ App personal de Android que lee los newsletters de TLDR que llegan a mi Hotmail,
 - Siempre al abrir la app y al jalar hacia abajo para actualizar.
 - Cada correo procesado se registra por su `internetMessageId` para no extraerlo dos veces.
 - **Primera sincronización:** solo se procesan las ediciones de ese día en adelante. Las anteriores no se leen ni se borran.
-- **Newsletter apagado:** sus correos no se leen ni se mueven.
+- **Newsletter apagado:** sus correos no se leen ni se mueven. Al encenderlo llegan los de los últimos 7 días; los anteriores se quedan en la bandeja, porque sus noticias ya habrían caducado.
 - **Batería:** Samsung puede dormir la app, así que se pide quitarle la restricción de batería. Aun así, Android decide el momento exacto de cada sincronización.
 
 ## Extracción de noticias
@@ -86,13 +86,13 @@ A veces hay una encuesta a los lectores (`id="reader-survey"`, vista en AI el 20
   - una sección trae links y ninguna noticia;
   - no aparece nada del final del correo, señal de que llegó cortado.
 - **No es error ni duda:** que falle la imagen o el redirect, un patrocinio incompleto, una encuesta o cualquier otra cosa que no sea una noticia.
-- Config muestra los correos con error que siguen en la bandeja, con su newsletter, la fecha en que llegaron y un botón de Reintentar, que los vuelve a leer aunque ya hayan pasado los 3 días. Los que tienen dudas solo los avisa la cinta, porque volver a extraerlos duplicaría sus noticias.
+- Config muestra los correos con error que siguen en la bandeja, con su newsletter, la fecha en que llegaron y un botón de Reintentar, que los vuelve a leer aunque ya hayan pasado los 3 días. No aparecen los de un newsletter apagado ni los de hace más de 7 días. Los que tienen dudas solo los avisa la cinta, porque volver a extraerlos duplicaría sus noticias.
 
 ## Modelo de datos
 
 **Noticia:** id, título, resumen, URL final, archivo de su imagen, si ya se buscaron su link e imagen, etiqueta, newsletter, sección (texto y emoji), es patrocinio, fecha de la edición, estado, fecha de cambio de estado, cuándo se guardó, id del correo de origen, posición en el mazo.
 
-**Correo procesado:** `internetMessageId`, estado (extraído, movido a eliminados, con error, con dudas) día del primer error o de la duda y, si tiene error, su newsletter y la fecha en que llegó.
+**Correo procesado:** `internetMessageId`, estado (extraído, movido a eliminados, con error, con dudas), día del primer error o de la duda y, si tiene error, su newsletter y la fecha en que llegó.
 
 **Newsletter:** nombre, encendido o apagado, posición en mi orden.
 
@@ -113,7 +113,7 @@ Reglas:
 - Manda la fecha de la edición: una edición del lunes procesada el martes entra directo a En espera.
 - **Después** no cambia el estado: manda la Nueva al final de las de su newsletter.
 - Al apagar un newsletter, sus Nuevas y En espera se ocultan, pero siguen caducando. Sus Guardadas siguen visibles.
-- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente, aunque ya se haya pasado al mazo siguiente; si se decidió en la Lista o es lo que se ve, regresa a su lugar en ella. Una eliminada en Guardado regresa a su lugar ahí. Si cierro la app antes, la acción queda firme.
+- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente, aunque ya se haya pasado al mazo siguiente; si se decidió en la Lista o es lo que se ve, regresa a su lugar en ella. Una eliminada en Guardado regresa a su lugar ahí. Si cierro la app o abro Config antes, la acción queda firme.
 
 ## Pantallas
 

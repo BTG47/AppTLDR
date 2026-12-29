@@ -102,8 +102,9 @@ interface Consultas {
     @Query("SELECT * FROM noticia WHERE estado = 'Guardada' ORDER BY guardada DESC, id DESC")
     fun guardadas(): List<FilaNoticia>
 
-    @Query("SELECT EXISTS(SELECT 1 FROM noticia WHERE fecha >= :hoy AND NOT patrocinio)")
-    fun llegaron(hoy: String): Boolean
+    /** Los ids de los newsletters con alguna noticia de hoy. */
+    @Query("SELECT DISTINCT newsletter_id FROM noticia WHERE fecha >= :hoy AND NOT patrocinio")
+    fun llegaron(hoy: String): List<String>
 
     /** Eliminar una que se guardó antes no cuenta: no era parte de lo que había por revisar. */
     @Query("SELECT EXISTS(SELECT 1 FROM noticia WHERE estado != 'Nueva' AND IFNULL(guardada, cambio) >= :desde)")
@@ -126,8 +127,8 @@ interface Consultas {
     @Query("UPDATE correo SET newsletter = :newsletter, recibido = :recibido WHERE id = :id")
     fun describe(id: String, newsletter: String, recibido: String)
 
-    @Query("SELECT * FROM correo WHERE estado = 'ConError' AND newsletter IS NOT NULL ORDER BY recibido, newsletter")
-    fun conError(): List<FilaCorreo>
+    @Query("SELECT * FROM correo WHERE estado = 'ConError' AND newsletter IS NOT NULL AND recibido >= :desde ORDER BY recibido, newsletter")
+    fun conError(desde: String): List<FilaCorreo>
 
     @Query("DELETE FROM correo WHERE estado = 'ConError' AND id NOT IN (:enBandeja)")
     fun olvidaErrores(enBandeja: List<String>)
@@ -270,12 +271,13 @@ class Almacen(context: Context, archivo: String?, private val conPatrocinios: ()
             consultas.nuevas("$dia").map { it.noticia },
             consultas.enEspera("$dia", desde = "${dia.minusDays(DIAS_EN_ESPERA)}")
                 .map { EnEspera(it.noticia, diasQueQuedan(LocalDate.parse(it.fecha), dia)) },
-            consultas.llegaron("$dia"),
+            consultas.llegaron("$dia").let { ids -> newsletters.map { it.newsletter }.filter { it.id in ids }.toSet() },
             consultas.seDecidio(desde = dia.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()),
             consultas.guardadas().map { it.noticia },
             newsletters.filter { !it.encendido }.map { it.newsletter }.toSet(),
             conPatrocinios(),
-            consultas.conError().map { fila ->
+            // Reintentar uno más viejo no serviría: sus noticias ya caducaron
+            consultas.conError(desde = "${dia.minusDays(DIAS_EN_ESPERA)}").map { fila ->
                 val nombre = fila.newsletter.orEmpty()
                 val newsletter = newsletters.firstOrNull { it.newsletter.id == nombre.lowercase() }?.newsletter ?: Newsletter(nombre.lowercase(), nombre)
                 CorreoConError(fila.id, newsletter, LocalDate.parse(fila.recibido))

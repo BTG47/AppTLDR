@@ -53,9 +53,9 @@ class SincronizadorTest {
     private fun nuevo() = Sincronizador(almacen, buzon, cuenta, app.getSharedPreferences("prueba", 0), MainScope()) { hoy }
     private val sincronizador = nuevo()
 
-    private val ai = Correo("1", "ai-2026-12-23", "TLDR AI", Instant.EPOCH)
-    private val dev = Correo("2", "dev-2026-12-23", "TLDR Dev", Instant.EPOCH)
-    private val deAyer = Correo("3", "infosec-2026-12-22", "TLDR InfoSec", Instant.EPOCH)
+    private val ai = Correo("1", "ai-2026-12-23", "TLDR AI", Instant.parse("2026-12-23T14:00:00Z"))
+    private val dev = Correo("2", "dev-2026-12-23", "TLDR Dev", Instant.parse("2026-12-23T14:00:00Z"))
+    private val deAyer = Correo("3", "infosec-2026-12-22", "TLDR InfoSec", Instant.parse("2026-12-22T14:00:00Z"))
 
     private fun lee(): Revision = runBlocking { almacen.lee(hoy) }
     private fun Revision.cuentas() = newsletters.associate { it.nombre to mazo(it).size }
@@ -406,5 +406,48 @@ class SincronizadorTest {
         sincronizador.sincroniza()
         assertEquals(false, sincronizador.conectado)
         assertEquals("usuario@example.com", sincronizador.direccion)
+    }
+
+    @Test
+    fun `al encender un newsletter tras más de una semana, sus correos ya caducados se quedan en la bandeja`() = runBlocking {
+        almacen.conoce(listOf("Dev"))
+        enciende("Dev", false)
+        bandeja = { listOf(dev) }
+        sincronizador.sincroniza()
+        hoy = hoy.plusDays(8)
+        enciende("Dev", true)
+        sincronizador.sincroniza()
+        assertEquals(emptyList<String>(), movidos)
+        assertEquals(emptyList<String>(), leidos)
+        hoy = hoy.minusDays(1)
+        sincronizador.sincroniza()
+        assertEquals(listOf("2"), movidos)
+        assertEquals(16, lee().enEspera.size)
+    }
+
+    @Test
+    fun `apagar un newsletter mientras se lee su correo lo deja en la bandeja, sin sus noticias`() = runBlocking {
+        almacen.conoce(listOf("AI"))
+        val bueno = html
+        html = { enciende("AI", false); bueno(it) }
+        bandeja = { listOf(ai) }
+        sincronizador.sincroniza()
+        assertEquals(emptyList<String>(), movidos)
+        html = bueno
+        enciende("AI", true)
+        assertEquals(0, lee().porVer)
+        sincronizador.sincroniza()
+        assertEquals(mapOf("AI" to 16), lee().cuentas())
+    }
+
+    @Test
+    fun `un correo con error deja de mostrarse cuando sus noticias ya habrían caducado`() = runBlocking {
+        bandeja = { listOf(ai) }
+        html = { "<p>Otra cosa</p>" }
+        sincronizador.sincroniza()
+        hoy = hoy.plusDays(7)
+        assertEquals(1, errores().size)
+        hoy = hoy.plusDays(1)
+        assertEquals(0, errores().size)
     }
 }

@@ -1,5 +1,6 @@
 package com.btg47.tldr.inicio
 
+import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.provider.Settings
@@ -74,6 +75,7 @@ class ConfigTest {
 
     @Before
     fun relojControlado() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         compose.mainClock.autoAdvance = false
     }
 
@@ -355,7 +357,6 @@ class ConfigTest {
         cambia("Aviso diario")
         assertEquals(false, ajustes.aviso)
         compose.onAllNodesWithText("10:00").assertCountEquals(0)
-        shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         cambia("Aviso diario")
         assertEquals(true, ajustes.aviso)
     }
@@ -368,7 +369,7 @@ class ConfigTest {
         val sincronizador = sincronizador(outlook)
         abreConfig(sincronizador = sincronizador, almacen = almacen)
         sincronizador.actualiza()
-        esperaA { hay("Conectado como usuario@example.com") }
+        esperaA { sincronizador.vueltas == 1 && hay("Conectado como usuario@example.com") }
         outlook.sesion = { throw SesionCaducada() }
         sincronizador.actualiza()
         esperaA { hay("Volver a conectar") }
@@ -424,5 +425,59 @@ class ConfigTest {
             pasos = 2
         }
         Ajustes(preferencias).apply { assertEquals(listOf(true, false, 615, 2), listOf(patrocinios, aviso, hora, pasos)) }
+    }
+
+    @Test
+    fun `sin permiso de Android el aviso se ve apagado`() {
+        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        abreConfig()
+        interruptor("Aviso diario").assertIsOff()
+    }
+
+    // --- Interrumpir ---
+
+    @Test
+    fun `entrar y salir de Config sin esperar deja la última pantalla`() {
+        muestra(ajustes = ajustes)
+        repeat(2) {
+            compose.onNodeWithContentDescription("Config").performClick()
+            pasan(80)
+            compose.onNodeWithText("Inicio").performClick()
+            pasan(80)
+        }
+        pasan(1500)
+        compose.onNodeWithContentDescription("AI, 1 por ver").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Config").performClick()
+        pasan(80)
+        compose.onNodeWithText("Guardado").performClick()
+        pasan(1500)
+        compose.onNodeWithText("Nada guardado").assertIsDisplayed()
+    }
+
+    @Test
+    fun `un interruptor tocado a medio camino queda como el último toque`() {
+        abreConfig()
+        repeat(3) {
+            interruptor("Dev").performClick()
+            pasan(60)
+        }
+        pasan(500)
+        interruptor("Dev").assertIsOff()
+        inicio()
+        assertEquals(0, compose.onAllNodes(hasContentDescription("Dev, 1 por ver")).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `la hora se puede abrir y dejar a medio camino`() {
+        abreConfig()
+        repeat(2) {
+            compose.onNodeWithContentDescription("Cambiar la hora del aviso, 10:00").performClick()
+            pasan(80)
+            atras()
+            pasan(80)
+        }
+        pasan(500)
+        interruptor("Dev").assertIsDisplayed()
+        assertEquals(600, ajustes.hora)
     }
 }

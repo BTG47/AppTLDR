@@ -57,7 +57,7 @@ internal fun TextoDePaso(tarjeta: TarjetaViva, paso: Paso, estado: EstadoInicio,
 
 @Composable
 private fun Orden(estado: EstadoInicio, modifier: Modifier) {
-    CambianDeLugar(estado.quieto, modifier.padding(top = 4.dp), estado.revision.todos) { i, newsletter, suModifier ->
+    CambianDeLugar(animacionesDesactivadas(), modifier.padding(top = 4.dp), estado.revision.todos) { i, newsletter, suModifier ->
         Row(suModifier.fillMaxWidth().heightIn(min = 62.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             BasicText("${i + 1}", Modifier.width(30.dp), titular(30.sp).copy(color = newsletter.mundo.textoAcento), maxLines = 1)
             BasicText(newsletter.nombre, Modifier.weight(1f), titular(42.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)

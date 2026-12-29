@@ -11,13 +11,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.btg47.tldr.revision.Noticia
 import com.btg47.tldr.ui.Colores
+import com.btg47.tldr.ui.MundoMesa
 import com.btg47.tldr.ui.Poligono
 import com.btg47.tldr.ui.cuerpo
 import com.btg47.tldr.ui.mundo
 
 private const val PATROCINIO = "Patrocinio"
 private val FormaMarca = Poligono(.07f, 0f, 1f, 0f, .93f, 1f, 0f, 1f)
-private val HondoDePatrocinio = Color(0xFF2A2C34)
 private val PalabraDePatrocinio = Color(0xFF5E616E)
 
 /** Siempre blanca, para que un patrocinio no parezca parte del newsletter. */
@@ -34,7 +34,7 @@ internal val Noticia.tiempo get() = if (patrocinio) "" else etiqueta
 
 /** Lo que se lee en grande cuando no hay imagen. El patrocinio principal va sin sección. */
 internal val Noticia.palabra get() = seccion.ifEmpty { if (patrocinio) PATROCINIO else "" }.substringBefore(" & ")
-internal val Noticia.hondo get() = if (patrocinio) HondoDePatrocinio else newsletter.mundo.hondo
+internal val Noticia.hondo get() = if (patrocinio) MundoMesa.hondo else newsletter.mundo.hondo
 internal val Noticia.colorDePalabra get() = if (patrocinio) PalabraDePatrocinio else newsletter.mundo.acento
 
 /** Lo que el lector de pantalla dice de una fila, después del título. */

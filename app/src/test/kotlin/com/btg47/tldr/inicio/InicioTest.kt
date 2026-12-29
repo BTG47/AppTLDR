@@ -1160,7 +1160,7 @@ class InicioTest {
     fun `las noticias que llegan aparecen en la mesa`() {
         val bandeja = Bandeja()
         val sincronizador = conBandeja(bandeja, vacia)
-        bandeja.correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI", Instant.EPOCH))
+        bandeja.correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI", Instant.parse("2026-12-23T14:00:00Z")))
         sincronizador.actualiza()
         esperaA { compose.onAllNodesWithContentDescription("AI, 16 por ver").fetchSemanticsNodes().isNotEmpty() }
     }
@@ -1172,7 +1172,7 @@ class InicioTest {
         val sincronizador = conBandeja(bandeja, runBlocking { almacen.lee(dia) })
         compose.onNodeWithContentDescription("AI, 1 por ver").performClick()
         pasan(1500)
-        bandeja.correos = listOf(Correo("1", "dev-2026-12-23", "TLDR Dev", Instant.EPOCH))
+        bandeja.correos = listOf(Correo("1", "dev-2026-12-23", "TLDR Dev", Instant.parse("2026-12-23T14:00:00Z")))
         sincronizador.actualiza()
         esperaA { sincronizador.vueltas == 1 }
         pasan(1000)
@@ -1190,7 +1190,7 @@ class InicioTest {
         pasan(1500)
         dedo { baja(); mueve(170); detente(); up() }
         pasan(1000)
-        bandeja.correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI", Instant.EPOCH))
+        bandeja.correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI", Instant.parse("2026-12-23T14:00:00Z")))
         sincronizador.actualiza()
         esperaA { compose.onAllNodesWithText("17").fetchSemanticsNodes().isNotEmpty() }
         pasan(1000)
@@ -1205,7 +1205,7 @@ class InicioTest {
         almacen.agrega("0", Edicion("AI", dia.minusDays(1), listOf(NoticiaExtraida("Vieja", "Website", "Resumen", "https://example.com", Seccion("⚡", "Quick Links")))))
         val bandeja = Bandeja()
         val sincronizador = conBandeja(bandeja, runBlocking { almacen.lee(dia) })
-        bandeja.correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI", Instant.EPOCH))
+        bandeja.correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI", Instant.parse("2026-12-23T14:00:00Z")))
         sincronizador.actualiza()
         esperaEtiqueta("AI, 16 por ver")
         dia = dia.plusDays(1)
@@ -1218,7 +1218,7 @@ class InicioTest {
         almacen.agrega("0", Edicion("AI", dia, listOf("Alfa", "Beta").map { NoticiaExtraida(it, "Website", "Resumen", "https://example.com", Seccion("⚡", "Quick Links")) }))
         val bandeja = Bandeja()
         val sincronizador = conBandeja(bandeja, runBlocking { almacen.lee(dia) })
-        bandeja.correos = listOf(Correo("1", "dev-2026-12-23", "TLDR Dev", Instant.EPOCH))
+        bandeja.correos = listOf(Correo("1", "dev-2026-12-23", "TLDR Dev", Instant.parse("2026-12-23T14:00:00Z")))
         algo()
         sincronizador.actualiza()
         esperaA { sincronizador.vueltas == 1 }
@@ -1260,7 +1260,7 @@ class InicioTest {
         sincronizador.actualiza()
         esperaA { sincronizador.vueltas == 1 }
         compose.onNodeWithText("Hoy no han llegado noticias").assertIsDisplayed()
-        bandeja.correos = listOf(Correo("1", "no-existe", "Otro remitente", Instant.EPOCH))
+        bandeja.correos = listOf(Correo("1", "no-existe", "Otro remitente", Instant.parse("2026-12-23T14:00:00Z")))
         bandeja.html = "<p>Otra cosa</p>"
         sincronizador.actualiza()
         esperaA { sincronizador.vueltas == 2 }

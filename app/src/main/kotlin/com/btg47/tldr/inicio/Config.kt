@@ -93,7 +93,7 @@ internal const val ENGRANAJE = "engranaje"
 @Composable
 internal fun Config(
     estado: EstadoInicio, medidas: Medidas, ajustes: Ajustes, sincronizador: Sincronizador?, quieto: Boolean,
-    avisosNegados: Boolean, alPedirAvisos: () -> Unit,
+    avisosPermitidos: Boolean, avisosNegados: Boolean, alPedirAvisos: () -> Unit,
 ) {
     if (estado.pantalla != Pantalla.Config) return
     if (estado.eligiendoHora) {
@@ -114,14 +114,15 @@ internal fun Config(
                 estado.muestraPatrocinios(it)
             }
         }
+        val conAviso = ajustes.aviso && avisosPermitidos
         val explica = when {
-            ajustes.aviso -> "Toca la hora para cambiarla"
+            conAviso -> "Toca la hora para cambiarla"
             avisosNegados -> "Android no lo permite. Cámbialo en sus ajustes"
             else -> "Apagado"
         }
         Ajuste("Aviso diario", explica) {
-            if (ajustes.aviso) HoraDelAviso(ajustes.hora) { estado.eligeHora(ajustes.hora) }
-            Interruptor("Aviso diario", ajustes.aviso, MundoConfig.acento, MundoConfig.sobreAcento) {
+            if (conAviso) HoraDelAviso(ajustes.hora) { estado.eligeHora(ajustes.hora) }
+            Interruptor("Aviso diario", conAviso, MundoConfig.acento, MundoConfig.sobreAcento) {
                 if (it) alPedirAvisos() else ajustes.aviso = false
                 estado.apura(if (it) 260f else -260f)
             }

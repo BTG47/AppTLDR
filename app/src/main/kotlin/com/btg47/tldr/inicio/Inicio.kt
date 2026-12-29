@@ -43,6 +43,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.btg47.tldr.articulos.Vista
@@ -107,12 +108,19 @@ fun Inicio(
     // Sin sincronizador son noticias de prueba
     val conectado = sincronizador?.conectado ?: true
     val avisoDeOutlook = sincronizador?.aviso
+    val contexto = LocalContext.current
+    var avisosPermitidos by remember { mutableStateOf(contexto.puedeAvisar()) }
     var avisosNegados by remember { mutableStateOf(false) }
     val pideAvisos = rememberLauncherForActivityResult(RequestPermission()) {
         ajustes.aviso = it
+        avisosPermitidos = it
         avisosNegados = !it
     }
-    val contexto = LocalContext.current
+    // El permiso también se puede quitar en los ajustes de Android
+    LifecycleResumeEffect(contexto) {
+        avisosPermitidos = contexto.puedeAvisar()
+        onPauseOrDispose {}
+    }
     SideEffect {
         estado.avisa(aviso?.texto)
         estado.sabeDeOutlook(conectado, avisoDeOutlook)
@@ -150,7 +158,7 @@ fun Inicio(
                 Mesa(estado, medidas, vacia, toque)
                 Lista(estado, medidas, vacia, toque, quieto)
                 Fin(estado, medidas, aviso, hoy, toque)
-                Config(estado, medidas, ajustes, sincronizador, quieto, avisosNegados) { pideAvisos.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                Config(estado, medidas, ajustes, sincronizador, quieto, avisosPermitidos, avisosNegados) { pideAvisos.launch(Manifest.permission.POST_NOTIFICATIONS) }
                 PilaEnEspera(estado, medidas, toque, quieto)
                 val sinAviso = estado.abierto != null || estado.detalle != null || estado.pantalla == Pantalla.Guardado || estado.sinMesa
                 if (aviso != null && !sinAviso) CintaDeAviso(aviso, medidas, alConectar)
@@ -197,7 +205,7 @@ private fun Recibe(estado: EstadoInicio, almacen: Almacen, sincronizador: Sincro
     }
     LaunchedEffect(estado, sincronizador.vueltas) {
         val leida = almacen.lee(sincronizador.hoy())
-        if (dia == sincronizador.hoy() && (estado.sinMesa || leida.newsletters == estado.revision.newsletters)) {
+        if (estado.sinMesa || dia == sincronizador.hoy() && leida.newsletters == estado.revision.newsletters) {
             estado.llega(leida)
         } else {
             // Cambian las etiquetas o ya es otro día: la mesa se arma de nuevo, sin interrumpir lo que se esté haciendo

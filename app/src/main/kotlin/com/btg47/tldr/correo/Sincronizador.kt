@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.datos.EstadoCorreo
+import com.btg47.tldr.revision.yaCaduco
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -163,6 +164,8 @@ class Sincronizador(
             EstadoCorreo.Extraido -> Unit
             EstadoCorreo.ConDudas -> return Aviso.ConDudas
             EstadoCorreo.ConError, null -> {
+                // Pasa al encender un newsletter que estuvo días apagado: moverlo perdería noticias que nunca se vieron
+                if (recibido.yaCaduco(hoy())) return null
                 val html = buzon.html(token, correo)
                 val edicion = try {
                     extrae(correo.remitente, html, recibido)
@@ -171,7 +174,9 @@ class Sincronizador(
                     almacen.marcaError(correo.id, newsletter, recibido, hoy())
                     return Aviso.Ilegible
                 }
-                if (edicion.fecha < desde) return null
+                if (edicion.fecha < desde || edicion.fecha.yaCaduco(hoy())) return null
+                // Se pudo apagar mientras se leía
+                if (almacen.estaApagado(newsletter)) return null
                 almacen.agrega(correo.id, edicion, hoy())
                 if (edicion.dudas.isNotEmpty()) {
                     Log.w(TAG, "Dudas en ${correo.remitente}: ${edicion.dudas}")
@@ -179,7 +184,7 @@ class Sincronizador(
                 }
             }
         }
-        mueve(token, correo)
+        if (!almacen.estaApagado(newsletter)) mueve(token, correo)
         return null
     }
 
