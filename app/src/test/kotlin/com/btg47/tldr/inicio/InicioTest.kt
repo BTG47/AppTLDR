@@ -1065,6 +1065,7 @@ class InicioTest {
         @Volatile var consultas = 0
 
         @Volatile var correos = emptyList<Correo>()
+        override fun direccion() = token?.let { "usuario@example.com" }
         override fun token() = token
         override suspend fun conecta(pantalla: Activity) = true
         override fun correos(token: String, desde: Instant) = correos.also { consultas++ }

@@ -311,4 +311,67 @@ class AlmacenTest {
         assertEquals(listOf("1", "4"), leida.guardadas())
         assertFalse(leida.terminada)
     }
+
+    // --- Config ---
+
+    @Test
+    fun `el orden y lo apagado se conservan, y un newsletter nuevo llega encendido y al final`() {
+        llena()
+        almacen.ordena(listOf(ai, dev))
+        almacen.enciende(dev, false)
+        almacen.agrega("c", edicion("Design", "5"))
+        val leida = reabre()
+        assertEquals(listOf("AI", "Dev", "Design"), leida.todos.map { it.nombre })
+        assertEquals(listOf("AI", "Design"), leida.newsletters.map { it.nombre })
+        assertTrue(almacen.estaApagado("DEV"))
+        assertFalse(almacen.estaApagado("AI"))
+    }
+
+    @Test
+    fun `las En espera de un newsletter apagado siguen caducando`() {
+        almacen.agrega("a", edicion("Dev", "Vieja"))
+        almacen.agrega("b", edicion("AI", "Nueva", fecha = hoy.plusDays(8)))
+        almacen.enciende(dev, false)
+        assertEquals(emptyList<Any>(), enEspera(hoy.plusDays(7)))
+        almacen.borraCaducadas(hoy.plusDays(8))
+        almacen.enciende(dev, true)
+        assertEquals(emptyList<Any>(), enEspera(hoy.plusDays(7)))
+    }
+
+    @Test
+    fun `con los patrocinios encendidos se muestran marcados, y también se preparan`() {
+        almacen.cierra()
+        var visibles = false
+        almacen = Almacen(app, "prueba.db") { visibles }
+        almacen.agrega("a", Edicion("Dev", hoy, listOf(extraida("Anuncio", etiqueta = "Sponsor"), extraida("1"))))
+        assertEquals(listOf("1"), lee().titulos())
+        assertEquals(1, runBlocking { almacen.incompletas(hoy) }.size)
+        visibles = true
+        assertEquals(listOf("Anuncio" to true, "1" to false), lee().mazo(dev).map { it.titulo to it.patrocinio })
+        assertEquals(2, runBlocking { almacen.incompletas(hoy) }.size)
+    }
+
+    @Test
+    fun `los newsletters que ya se conocen se pueden ordenar antes de que lleguen, sin repetirse`() {
+        almacen.agrega("a", edicion("Dev", "1"))
+        almacen.conoce(listOf("AI", "Dev", "InfoSec"))
+        assertEquals(listOf("Dev", "AI", "InfoSec"), lee().todos.map { it.nombre })
+    }
+
+    @Test
+    fun `una base de la versión 5 se conserva, con sus newsletters encendidos`() {
+        app.openOrCreateDatabase("prueba.db", 0, null).use { db ->
+            db.execSQL("CREATE TABLE `noticia` (`posicion` INTEGER NOT NULL, `fecha` TEXT NOT NULL, `patrocinio` INTEGER NOT NULL, `emoji` TEXT NOT NULL, `correo` TEXT NOT NULL, `estado` TEXT NOT NULL, `cambio` INTEGER, `completa` INTEGER NOT NULL, `guardada` INTEGER, `id` INTEGER NOT NULL, `seccion` TEXT NOT NULL, `etiqueta` TEXT NOT NULL, `titulo` TEXT NOT NULL, `resumen` TEXT NOT NULL, `url` TEXT NOT NULL, `imagen` TEXT, `newsletter_id` TEXT NOT NULL, `newsletter_nombre` TEXT NOT NULL, PRIMARY KEY(`id`))")
+            db.execSQL("CREATE TABLE `newsletter` (`posicion` INTEGER NOT NULL, `id` TEXT NOT NULL, `nombre` TEXT NOT NULL, PRIMARY KEY(`id`))")
+            db.execSQL("CREATE TABLE `correo` (`id` TEXT NOT NULL, `estado` TEXT NOT NULL, `primerError` TEXT, PRIMARY KEY(`id`))")
+            db.execSQL("INSERT INTO noticia VALUES (1, '$hoy', 0, '⚡', 'a', 'Nueva', NULL, 0, NULL, 1, 'Quick Links', '2 min', 'Vieja', 'Resumen', 'https://example.com', NULL, 'dev', 'Dev')")
+            db.execSQL("INSERT INTO newsletter VALUES (1, 'dev', 'Dev')")
+            db.execSQL("INSERT INTO correo VALUES ('b', 'ConError', '$hoy')")
+            db.version = 5
+        }
+        assertEquals(listOf("Vieja"), lee().titulos())
+        // Sin newsletter ni fecha no hay qué mostrar en Config; sigue contando sus 3 días
+        assertEquals(emptyList<Any>(), lee().conError)
+        assertEquals("$hoy", almacen.correo("b")?.primerError)
+    }
 }

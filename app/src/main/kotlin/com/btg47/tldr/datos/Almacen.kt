@@ -1,6 +1,7 @@
 package com.btg47.tldr.datos
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -14,6 +15,7 @@ import androidx.room.Transaction
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.btg47.tldr.correo.Edicion
+import com.btg47.tldr.revision.CorreoConError
 import com.btg47.tldr.revision.DIAS_EN_ESPERA
 import com.btg47.tldr.revision.Decision
 import com.btg47.tldr.revision.EnEspera
@@ -38,7 +40,6 @@ data class FilaNoticia(
     val posicion: Int,
     /** De la edición, como 2026-12-23. */
     val fecha: String,
-    val patrocinio: Boolean,
     /** De la sección. */
     val emoji: String,
     /** El internetMessageId del que salió. */
@@ -53,7 +54,7 @@ data class FilaNoticia(
 )
 
 @Entity(tableName = "newsletter", primaryKeys = ["id"])
-data class FilaNewsletter(@Embedded val newsletter: Newsletter, val posicion: Int)
+data class FilaNewsletter(@Embedded val newsletter: Newsletter, val posicion: Int, @ColumnInfo(defaultValue = "1") val encendido: Boolean = true)
 
 /** Cuánto se intenta leer un correo con error, o se avisa de uno con dudas, contando el primer día. */
 private const val DIAS_DE_REINTENTO = 3L
@@ -75,6 +76,9 @@ data class FilaCorreo(
     val estado: EstadoCorreo = EstadoCorreo.Extraido,
     /** El día en que falló por primera vez o se extrajo con dudas, como 2026-12-23. */
     val primerError: String? = null,
+    /** El nombre del newsletter y el día en que llegó, de uno con error. Nulos si falló antes de la versión 6 y no se ha vuelto a ver. */
+    val newsletter: String? = null,
+    val recibido: String? = null,
 ) {
     /** En [dia] ya no se intenta leer ni se avisa. */
     fun seAbandono(dia: LocalDate) = primerError != null && dia >= LocalDate.parse(primerError).plusDays(DIAS_DE_REINTENTO)
@@ -87,11 +91,11 @@ interface Consultas {
     @Query("SELECT * FROM newsletter ORDER BY posicion")
     fun newsletters(): List<FilaNewsletter>
 
-    // shortcut: los patrocinios se guardan pero no se muestran, hasta que Config (#15) deje encenderlos
-    @Query("SELECT * FROM noticia WHERE estado = 'Nueva' AND fecha >= :hoy AND NOT patrocinio ORDER BY posicion")
+    /** Con los patrocinios y las de newsletters apagados, igual que [enEspera]: [Revision] sabe cuáles se ven. */
+    @Query("SELECT * FROM noticia WHERE estado = 'Nueva' AND fecha >= :hoy ORDER BY posicion")
     fun nuevas(hoy: String): List<FilaNoticia>
 
-    @Query("SELECT * FROM noticia WHERE estado = 'Nueva' AND fecha < :hoy AND fecha >= :desde AND NOT patrocinio ORDER BY fecha, id")
+    @Query("SELECT * FROM noticia WHERE estado = 'Nueva' AND fecha < :hoy AND fecha >= :desde ORDER BY fecha, id")
     fun enEspera(hoy: String, desde: String): List<FilaNoticia>
 
     /** Con las de newsletters apagados. */
@@ -119,6 +123,24 @@ interface Consultas {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun ponSiFalta(correo: FilaCorreo)
 
+    @Query("UPDATE correo SET newsletter = :newsletter, recibido = :recibido WHERE id = :id")
+    fun describe(id: String, newsletter: String, recibido: String)
+
+    @Query("SELECT * FROM correo WHERE estado = 'ConError' AND newsletter IS NOT NULL ORDER BY recibido, newsletter")
+    fun conError(): List<FilaCorreo>
+
+    @Query("DELETE FROM correo WHERE estado = 'ConError' AND id NOT IN (:enBandeja)")
+    fun olvidaErrores(enBandeja: List<String>)
+
+    @Query("UPDATE newsletter SET encendido = :si WHERE id = :id")
+    fun enciende(id: String, si: Boolean)
+
+    @Query("UPDATE newsletter SET posicion = :posicion WHERE id = :id")
+    fun coloca(id: String, posicion: Int)
+
+    @Transaction
+    fun ordena(ids: List<String>) = ids.forEachIndexed { i, id -> coloca(id, i + 1) }
+
     @Query("SELECT IFNULL(MAX(id), 0) FROM noticia")
     fun ultimoId(): Int
 
@@ -135,22 +157,28 @@ interface Consultas {
     @Insert
     fun pon(noticias: List<FilaNoticia>)
 
+    /** El newsletter que se llama así. Si es nuevo, queda encendido y al final. */
+    @Transaction
+    fun conocido(nombre: String): Newsletter {
+        val todos = newsletters()
+        val id = nombre.lowercase()
+        return todos.firstOrNull { it.newsletter.id == id }?.newsletter
+            ?: Newsletter(id, nombre).also { pon(FilaNewsletter(it, (todos.lastOrNull()?.posicion ?: 0) + 1)) }
+    }
+
     /** Todo o nada: si se interrumpe, el correo se vuelve a extraer completo. */
     @Transaction
     fun agrega(correo: String, edicion: Edicion, dia: LocalDate) {
         if (correo(correo).let { it != null && it.estado != EstadoCorreo.ConError }) return
         pon(if (edicion.dudas.isEmpty()) FilaCorreo(correo) else FilaCorreo(correo, EstadoCorreo.ConDudas, "$dia"))
-        val conocidos = newsletters()
-        val idNewsletter = edicion.newsletter.lowercase()
-        val newsletter = conocidos.firstOrNull { it.newsletter.id == idNewsletter }?.newsletter
-            ?: Newsletter(idNewsletter, edicion.newsletter).also { pon(FilaNewsletter(it, (conocidos.lastOrNull()?.posicion ?: 0) + 1)) }
+        val newsletter = conocido(edicion.newsletter)
         val id = ultimoId() + 1
         val posicion = ultimaPosicion() + 1
         pon(
             edicion.noticias.mapIndexed { i, extraida ->
                 val etiqueta = Duracion.replace(extraida.etiqueta) { "${it.groupValues[1]} ${if (it.groupValues[2] == "hour") "h" else "min"}" }
-                val noticia = Noticia(id + i, newsletter, extraida.seccion?.titulo.orEmpty(), etiqueta, extraida.titulo, extraida.resumen, extraida.url)
-                FilaNoticia(noticia, posicion + i, "${edicion.fecha}", extraida.esPatrocinio, extraida.seccion?.emoji.orEmpty(), correo)
+                val noticia = Noticia(id + i, newsletter, extraida.seccion?.titulo.orEmpty(), etiqueta, extraida.titulo, extraida.resumen, extraida.url, patrocinio = extraida.esPatrocinio)
+                FilaNoticia(noticia, posicion + i, "${edicion.fecha}", extraida.seccion?.emoji.orEmpty(), correo)
             },
         )
     }
@@ -175,9 +203,9 @@ interface Consultas {
     @Query("UPDATE noticia SET posicion = (SELECT MAX(posicion) + 1 FROM noticia) WHERE id = :id")
     fun mandaAlFinal(id: Int)
 
-    // shortcut: los patrocinios tampoco se preparan, hasta que Config (#15) deje encenderlos
-    @Query("SELECT * FROM noticia WHERE NOT completa AND estado != 'Eliminada' AND NOT patrocinio AND fecha >= :desde ORDER BY posicion")
-    fun incompletas(desde: String): List<FilaNoticia>
+    /** Los patrocinios ocultos no se preparan. */
+    @Query("SELECT * FROM noticia WHERE NOT completa AND estado != 'Eliminada' AND (:conPatrocinios OR NOT patrocinio) AND fecha >= :desde ORDER BY posicion")
+    fun incompletas(desde: String, conPatrocinios: Boolean): List<FilaNoticia>
 
     @Query("UPDATE noticia SET url = :url, imagen = :imagen, completa = :completa WHERE id = :id")
     fun completa(id: Int, url: String, imagen: String?, completa: Boolean)
@@ -206,17 +234,25 @@ private val De4A5 = object : Migration(4, 5) {
     }
 }
 
-@Database(entities = [FilaNoticia::class, FilaNewsletter::class, FilaCorreo::class], version = 5, exportSchema = false)
+private val De5A6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE newsletter ADD COLUMN encendido INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("ALTER TABLE correo ADD COLUMN newsletter TEXT")
+        db.execSQL("ALTER TABLE correo ADD COLUMN recibido TEXT")
+    }
+}
+
+@Database(entities = [FilaNoticia::class, FilaNewsletter::class, FilaCorreo::class], version = 6, exportSchema = false)
 abstract class Base : RoomDatabase() {
     abstract fun consultas(): Consultas
 }
 
-/** Lo que se conserva al cerrar la app. Sin [archivo], vive solo en memoria. */
-class Almacen(context: Context, archivo: String?) {
+/** Lo que se conserva al cerrar la app. Sin [archivo], vive solo en memoria. [conPatrocinios]: lo elegido en Config. */
+class Almacen(context: Context, archivo: String?, private val conPatrocinios: () -> Boolean = { false }) {
     private val base = when (archivo) {
         null -> Room.inMemoryDatabaseBuilder(context, Base::class.java)
         // La versión 1 solo tuvo noticias de prueba
-        else -> Room.databaseBuilder(context, Base::class.java, archivo).addMigrations(De2A3, De3A4, De4A5).fallbackToDestructiveMigrationFrom(true, 1)
+        else -> Room.databaseBuilder(context, Base::class.java, archivo).addMigrations(De2A3, De3A4, De4A5, De5A6).fallbackToDestructiveMigrationFrom(true, 1)
     }.build()
     private val consultas by lazy { base.consultas() }
 
@@ -224,18 +260,26 @@ class Almacen(context: Context, archivo: String?) {
     private val enOrden = Executors.newSingleThreadExecutor()
 
     /**
-     * Lo que hay por revisar en [dia], con todos los newsletters que han llegado. Si al cambiar de zona horaria
+     * Lo que hay por revisar en [dia] y lo elegido en Config, con todos los newsletters que han llegado. Si al cambiar de zona horaria
      * vuelve a ser ayer, las de una edición "de mañana" siguen siendo Nuevas.
      */
     suspend fun lee(dia: LocalDate): Revision = withContext(enOrden.asCoroutineDispatcher()) {
+        val newsletters = consultas.newsletters()
         Revision(
-            consultas.newsletters().map { it.newsletter },
+            newsletters.map { it.newsletter },
             consultas.nuevas("$dia").map { it.noticia },
             consultas.enEspera("$dia", desde = "${dia.minusDays(DIAS_EN_ESPERA)}")
                 .map { EnEspera(it.noticia, diasQueQuedan(LocalDate.parse(it.fecha), dia)) },
             consultas.llegaron("$dia"),
             consultas.seDecidio(desde = dia.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()),
             consultas.guardadas().map { it.noticia },
+            newsletters.filter { !it.encendido }.map { it.newsletter }.toSet(),
+            conPatrocinios(),
+            consultas.conError().map { fila ->
+                val nombre = fila.newsletter.orEmpty()
+                val newsletter = newsletters.firstOrNull { it.newsletter.id == nombre.lowercase() }?.newsletter ?: Newsletter(nombre.lowercase(), nombre)
+                CorreoConError(fila.id, newsletter, LocalDate.parse(fila.recibido))
+            },
         )
     }
 
@@ -248,7 +292,24 @@ class Almacen(context: Context, archivo: String?) {
     fun marcaMovido(correo: String) = enOrden.execute { consultas.marcaMovido(correo) }
 
     /** El correo no se entendió en [dia]. */
-    fun marcaError(correo: String, dia: LocalDate) = enOrden.execute { consultas.ponSiFalta(FilaCorreo(correo, EstadoCorreo.ConError, "$dia")) }
+    fun marcaError(correo: String, newsletter: String, recibido: LocalDate, dia: LocalDate) = enOrden.execute {
+        consultas.ponSiFalta(FilaCorreo(correo, EstadoCorreo.ConError, "$dia"))
+        consultas.describe(correo, newsletter, "$recibido")
+    }
+
+    /** Los correos con error que ya no están en la bandeja se sacaron a mano: no hay nada que reintentar. */
+    fun olvidaErrores(enBandeja: List<String>) = enOrden.execute { consultas.olvidaErrores(enBandeja) }
+
+    fun estaApagado(newsletter: String): Boolean =
+        enOrden.submit(Callable { consultas.newsletters().any { it.newsletter.id == newsletter.lowercase() && !it.encendido } }).get()
+
+    fun enciende(newsletter: Newsletter, si: Boolean) = enOrden.execute { consultas.enciende(newsletter.id, si) }
+
+    /** [newsletters]: todos, en su nuevo orden. */
+    fun ordena(newsletters: List<Newsletter>) = enOrden.execute { consultas.ordena(newsletters.map { it.id }) }
+
+    /** Los que se pueden ordenar desde la primera vez, antes de que llegue su primer correo. */
+    fun conoce(nombres: List<String>) = enOrden.execute { nombres.forEach { consultas.conocido(it) } }
 
     /** Guarda las noticias de un correo que se leyó en [dia], una sola vez. Vuelve cuando ya están escritas. */
     fun agrega(correo: String, edicion: Edicion, dia: LocalDate = LocalDate.now()) {
@@ -268,7 +329,7 @@ class Almacen(context: Context, archivo: String?) {
 
     /** Las que siguen sin link final o sin imagen, de las ediciones a partir de [desde]. */
     suspend fun incompletas(desde: LocalDate): List<Noticia> = withContext(enOrden.asCoroutineDispatcher()) {
-        consultas.incompletas("$desde").map { it.noticia }
+        consultas.incompletas("$desde", conPatrocinios()).map { it.noticia }
     }
 
     /** [completa]: si no, se vuelve a intentar después. */

@@ -514,6 +514,7 @@ class ListaTest {
             override fun mueveAEliminados(token: String, correo: Correo) = Unit
         }
         val cuenta = object : Cuenta {
+            override fun direccion() = "usuario@example.com"
             override fun token() = "token"
             override suspend fun conecta(pantalla: Activity) = true
         }

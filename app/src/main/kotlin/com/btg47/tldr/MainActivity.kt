@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
             else -> null
         }
         if (deMuestra != null) {
-            setContent { Inicio(deMuestra.copy(enEspera = EnEsperaDePrueba, guardadas = GuardadasDePrueba)) }
+            setContent { Inicio(deMuestra.copy(esperando = EnEsperaDePrueba, guardadas = GuardadasDePrueba)) }
             return
         }
         val app = application as App

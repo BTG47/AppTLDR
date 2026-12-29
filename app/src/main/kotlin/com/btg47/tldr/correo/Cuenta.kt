@@ -23,6 +23,9 @@ interface Cuenta {
     /** Null si nunca se ha conectado; lanza [SesionCaducada] si hay que volver a hacerlo. Fuera del hilo principal. */
     fun token(): String?
 
+    /** La dirección con la que se inició sesión, aunque ya haya caducado. Fuera del hilo principal. */
+    fun direccion(): String?
+
     /** Abre el inicio de sesión. Devuelve false si se canceló. */
     suspend fun conecta(pantalla: Activity): Boolean
 }
@@ -33,6 +36,12 @@ private val PERMISOS = listOf("Mail.ReadWrite")
 /** La cuenta personal de Outlook, con MSAL. La sesión la guarda MSAL, cifrada. */
 class CuentaDeMicrosoft(contexto: Context) : Cuenta {
     private val msal by lazy { PublicClientApplication.createSingleAccountPublicClientApplication(contexto, R.raw.entra) }
+
+    override fun direccion(): String? = try {
+        msal.currentAccount.currentAccount?.username
+    } catch (e: MsalException) {
+        throw e.falla()
+    }
 
     override fun token(): String? = try {
         msal.currentAccount.currentAccount?.let {

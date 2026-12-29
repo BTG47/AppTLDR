@@ -40,6 +40,7 @@ class SincronizadorTest {
     private var desde: Instant? = null
 
     private val cuenta = object : Cuenta {
+        override fun direccion() = this@SincronizadorTest.token()?.let { "usuario@example.com" }
         override fun token() = this@SincronizadorTest.token()
         override suspend fun conecta(pantalla: Activity) = this@SincronizadorTest.conecta()
     }
@@ -309,5 +310,101 @@ class SincronizadorTest {
         assertEquals(1, abiertas)
         assertEquals(null, sincronizador.aviso)
         shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    // --- Config ---
+
+    private fun enciende(nombre: String, si: Boolean) = almacen.enciende(lee().todos.first { it.nombre == nombre }, si)
+
+    @Test
+    fun `los correos de un newsletter apagado no se leen ni se mueven, y al encenderlo llegan`() = runBlocking {
+        almacen.conoce(listOf("AI", "Dev"))
+        enciende("Dev", false)
+        bandeja = { listOf(ai, dev) }
+        sincronizador.sincroniza()
+        assertEquals(listOf("1"), leidos)
+        assertEquals(listOf("1"), movidos)
+        enciende("Dev", true)
+        sincronizador.sincroniza()
+        assertEquals(mapOf("AI" to 16, "Dev" to 16), lee().cuentas())
+        assertEquals(listOf("1", "2"), movidos)
+    }
+
+    @Test
+    fun `apagar un newsletter antes de mover su correo lo deja en la bandeja, sin avisar`() = runBlocking {
+        bandeja = { listOf(ai) }
+        mueve = { throw FallaOutlook("404") }
+        sincronizador.sincroniza()
+        enciende("AI", false)
+        mueve = {}
+        sincronizador.sincroniza()
+        assertEquals(emptyList<String>(), movidos)
+        assertEquals(null, sincronizador.aviso)
+    }
+
+    private fun errores() = lee().conError.map { it.newsletter.nombre to it.fecha }
+
+    private fun reintenta(correo: String) {
+        sincronizador.reintenta(correo)
+        repeat(500) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (sincronizador.reintentando == null) return
+            Thread.sleep(10)
+        }
+        throw AssertionError("No terminó de reintentar")
+    }
+
+    @Test
+    fun `un correo con error se puede reintentar aunque ya se haya dejado de leer`() {
+        val bueno = html
+        val llegada = hoy
+        val deHoy = ai.copy(recibido = hoy.atTime(8, 0).atZone(ZoneId.systemDefault()).toInstant())
+        bandeja = { listOf(deHoy) }
+        html = { "<p>Otra cosa</p>" }
+        runBlocking { sincronizador.sincroniza() }
+        assertEquals(listOf("AI" to llegada), errores())
+        hoy = hoy.plusDays(5)
+        runBlocking { sincronizador.sincroniza() }
+        assertEquals(1, leidos.size)
+        reintenta("1")
+        assertEquals(2, leidos.size)
+        assertEquals(listOf("AI" to llegada), errores())
+        html = bueno
+        reintenta("1")
+        assertEquals(emptyList<Any>(), errores())
+        assertEquals(listOf("1"), movidos)
+        assertEquals(16, runBlocking { almacen.lee(llegada) }.porVer)
+    }
+
+    @Test
+    fun `un correo con error que se saca de la bandeja deja de mostrarse`() = runBlocking {
+        bandeja = { listOf(ai) }
+        html = { "<p>Otra cosa</p>" }
+        sincronizador.sincroniza()
+        assertEquals(1, errores().size)
+        bandeja = { throw IOException() }
+        sincronizador.sincroniza()
+        assertEquals(1, errores().size)
+        bandeja = { emptyList() }
+        sincronizador.sincroniza()
+        assertEquals(0, errores().size)
+    }
+
+    @Test
+    fun `se sabe qué cuenta está conectada, también cuando caduca la sesión`() = runBlocking {
+        token = { null }
+        sincronizador.sincroniza()
+        assertEquals(false, sincronizador.conectado)
+        token = { "token" }
+        sincronizador.sincroniza()
+        assertEquals("usuario@example.com", sincronizador.direccion)
+        assertEquals(true, sincronizador.conectado)
+        bandeja = { throw IOException() }
+        sincronizador.sincroniza()
+        assertEquals(true, sincronizador.conectado)
+        bandeja = { throw SesionCaducada() }
+        sincronizador.sincroniza()
+        assertEquals(false, sincronizador.conectado)
+        assertEquals("usuario@example.com", sincronizador.direccion)
     }
 }
