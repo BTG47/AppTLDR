@@ -95,6 +95,7 @@ internal fun vacia(revision: Revision, aviso: Aviso?, buscando: Boolean): Pair<S
     "No hay noticias por ver" to ""
 } else when (aviso) {
     null if !buscando -> "Hoy no han llegado noticias" to "TLDR suele llegar entre semana, de 6:30 a 9:00. Jala hacia abajo para volver a buscar."
+    Aviso.ConDudas -> "Hoy no han llegado noticias" to "Puede faltar una noticia de un correo anterior. Puedes leerlo en Outlook."
     null, Aviso.Actualizando -> "Buscando noticias…" to ""
     Aviso.Conectando -> "Aún no hay noticias" to "Termina de iniciar sesión en la página de Microsoft."
     Aviso.SinInternet -> "Aún no hay noticias" to "Cuando tengas internet, jala hacia abajo para buscarlas."

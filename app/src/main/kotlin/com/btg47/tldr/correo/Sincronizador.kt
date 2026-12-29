@@ -32,6 +32,7 @@ enum class Aviso(val texto: String, val conecta: Boolean = false) {
     SinInternet("Sin internet  ///  Jala para reintentar"),
     Falla("No se pudo revisar tu correo  ///  Jala para reintentar"),
     Ilegible("No se pudo leer un correo de TLDR  ///  Sigue en tu bandeja"),
+    ConDudas("Puede faltar una noticia de TLDR  ///  Revisa tu bandeja"),
 }
 
 /** Pasa las ediciones de la bandeja al [Almacen]. Se usa desde el hilo principal. */
@@ -101,9 +102,10 @@ class Sincronizador(
         } else {
             val desde = primerDia()
             // Por nombre, para que la primera vez la mesa quede en el orden AI, Dev, InfoSec
-            val ilegibles = buzon.correos(token, desde.atStartOfDay(ZoneId.systemDefault()).toInstant()).sortedBy { it.remitente }
-                .count { !procesa(token, it, desde) }
-            if (ilegibles > 0) Aviso.Ilegible else null
+            val avisos = buzon.correos(token, desde.atStartOfDay(ZoneId.systemDefault()).toInstant()).sortedBy { it.remitente }
+                .mapNotNull { procesa(token, it, desde) }
+            // Que falte una edición completa importa más
+            if (Aviso.Ilegible in avisos) Aviso.Ilegible else avisos.firstOrNull()
         }
     } catch (_: SesionCaducada) {
         Aviso.Desconectado
@@ -114,29 +116,34 @@ class Sincronizador(
         Aviso.SinInternet
     }
 
-    /** Devuelve si no hay nada que avisar. El correo solo se mueve con sus noticias ya guardadas. */
-    private fun procesa(token: String, correo: Correo, desde: LocalDate): Boolean {
+    /** Devuelve qué avisar, si hace falta. El correo solo se mueve con todas sus noticias ya guardadas. */
+    private fun procesa(token: String, correo: Correo, desde: LocalDate): Aviso? {
         val previo = almacen.correo(correo.id)
+        if (previo?.seAbandono(hoy()) == true) return null
         when (previo?.estado) {
-            EstadoCorreo.Movido -> return true
+            EstadoCorreo.Movido -> return null
             EstadoCorreo.Extraido -> Unit
+            EstadoCorreo.ConDudas -> return Aviso.ConDudas
             EstadoCorreo.ConError, null -> {
-                if (previo?.seAbandono(hoy()) == true) return true
                 val html = buzon.html(token, correo)
                 val edicion = try {
-                    extrae(correo.remitente, html)
+                    extrae(correo.remitente, html, correo.recibido.atZone(ZoneId.systemDefault()).toLocalDate())
                 } catch (e: CorreoIlegible) {
                     // shortcut: se avisa sin decir cuál es, hasta que Config (#15) lo muestre
                     Log.w(TAG, "Correo ilegible de ${correo.remitente}", e)
                     almacen.marcaError(correo.id, hoy())
-                    return false
+                    return Aviso.Ilegible
                 }
-                if (edicion.fecha < desde) return true
-                almacen.agrega(correo.id, edicion)
+                if (edicion.fecha < desde) return null
+                almacen.agrega(correo.id, edicion, hoy())
+                if (edicion.dudas.isNotEmpty()) {
+                    Log.w(TAG, "Dudas en ${correo.remitente}: ${edicion.dudas}")
+                    return Aviso.ConDudas
+                }
             }
         }
         mueve(token, correo)
-        return true
+        return null
     }
 
     /** Si Outlook no deja, sus noticias ya llegaron: no se avisa y se intenta en la siguiente sincronización. */

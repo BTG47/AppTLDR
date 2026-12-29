@@ -43,6 +43,7 @@ App personal de Android que lee los newsletters de TLDR que llegan a mi Hotmail,
 ## Extracción de noticias
 
 - Leer el cuerpo HTML del correo y sacar cada noticia: título, etiqueta (por ejemplo “5 minute read”), resumen y link.
+- Se buscan los títulos de noticia y se ignora lo que no se conoce, porque TLDR cambia seguido lo que hay alrededor. Que falten la sección, el emoji o el pie no afecta a las noticias.
 - Sección: el apartado con emoji bajo el que aparece la noticia.
 - Patrocinios: las noticias marcadas como “(Sponsor)” se extraen siempre y se guardan con esa marca.
 - Imagen: abrir la URL final y tomar su imagen de vista previa (`og:image`, luego `twitter:image`). Si no hay, la tarjeta usa el respaldo visual de su newsletter y sección. Se descargan con cualquier conexión, reducidas al tamaño de pantalla, y se borran junto con su noticia.
@@ -60,7 +61,7 @@ App personal de Android que lee los newsletters de TLDR que llegan a mi Hotmail,
 Confirmada con un correo real de cada newsletter del 2026-12-22 y del 2026-12-23.
 
 1. Encabezado: texto de vista previa oculto, links Sign Up, Advertise y View Online, logo TLDR, “Together With” y el logo del patrocinador del día. Se ignora.
-2. Línea de edición: “TLDR AI 2026-12-23”. Da la fecha de la edición.
+2. Línea de edición: “TLDR AI 2026-12-23”. Da la fecha de la edición; si no se entiende, se usa la de llegada del correo.
 3. Patrocinio principal: una noticia con “(Sponsor)” antes de cualquier sección. Su resumen puede tener varios párrafos, listas y links internos. Va sin sección.
 4. Secciones: un emoji grande y un título debajo. Cambian entre newsletters, así que se leen del correo, no se fijan en el código.
    - AI: 🚀 Headlines & Launches, 🧠 Deep Dives & Analysis, 🧑‍💻 Engineering & Research, 🎁 Miscellaneous, ⚡ Quick Links.
@@ -72,22 +73,26 @@ Confirmada con un correo real de cada newsletter del 2026-12-22 y del 2026-12-23
 
 Una sección puede traer patrocinios mezclados con noticias normales.
 
-A veces hay una encuesta a los lectores (`id="reader-survey"`, vista en AI el 2026-12-28, tras la línea de edición). No es una noticia y se ignora, salvo que traiga un título de noticia: entonces es error.
+A veces hay una encuesta a los lectores (`id="reader-survey"`, vista en AI el 2026-12-28, tras la línea de edición). El bloque “Love TLDR?” puede faltar, como en AI el 2026-12-29. Nada de eso es una noticia y se ignora.
 
 ## Correos: borrado y errores
 
 - Cuando todas las noticias de un correo se extrajeron bien, el correo se mueve a Elementos eliminados (`move` a `deleteditems` en Graph). No se borra de forma permanente. Primero se guardan las noticias; si no se puede mover, se intenta en la siguiente sincronización.
 - Si regreso a la bandeja un correo ya movido, se queda ahí.
-- **Es error:** no reconocer la estructura del correo o no poder extraer el título, el resumen o el link de alguna noticia. También, encontrar en el resumen otro link con forma de título (en negrita y seguido de dos saltos de línea): sería una segunda noticia sin etiqueta.
-- **No es error:** que falle la imagen o el redirect.
-- Si hay error, no se muestra ninguna noticia de esa edición y el correo se queda en la bandeja. Se reintenta en cada sincronización durante 3 días, contando el del primer intento, y después se deja de intentar y de avisar en la cinta.
+- **Es error:** no encontrar ninguna noticia. El correo se queda en la bandeja y se reintenta en cada sincronización durante 3 días, contando el del primer intento; después se deja de intentar y de avisar en la cinta.
+- **Es duda:** que haya podido faltar una noticia. Se muestran las que sí se entendieron, el correo se queda en la bandeja y la cinta de la mesa lo avisa mientras siga ahí, hasta por 3 días. No se vuelve a extraer. Solo hay duda si:
+  - un título no trae etiqueta, dentro de una sección;
+  - a una noticia le falta el resumen o el link;
+  - una sección trae links y ninguna noticia;
+  - no aparece nada del final del correo, señal de que llegó cortado.
+- **No es error ni duda:** que falle la imagen o el redirect, un patrocinio incompleto, una encuesta o cualquier otra cosa que no sea una noticia.
 - Config muestra un aviso con el newsletter, la fecha y un botón de Reintentar.
 
 ## Modelo de datos
 
 **Noticia:** id, título, resumen, URL final, archivo de su imagen, si ya se buscaron su link e imagen, etiqueta, newsletter, sección (texto y emoji), es patrocinio, fecha de la edición, estado, fecha de cambio de estado, cuándo se guardó, id del correo de origen, posición en el mazo.
 
-**Correo procesado:** `internetMessageId`, estado (extraído, movido a eliminados, con error) y día del primer error. Config necesitará además el newsletter y la fecha de los que tienen error.
+**Correo procesado:** `internetMessageId`, estado (extraído, movido a eliminados, con error, con dudas) y día del primer error o de la duda. Config necesitará además el newsletter y la fecha de los que tienen error.
 
 **Newsletter:** nombre, encendido o apagado, posición en mi orden.
 
@@ -185,7 +190,7 @@ El trabajo se divide en issues de GitHub, con sus dependencias. Una pantalla no 
 ## Criterios de aceptación
 
 - Al llegar los TLDR del día, sus noticias aparecen como tarjetas con el newsletter, la sección y el link correctos. Objetivo: en menos de una hora, sin garantía si Android retrasa la sincronización; al abrir la app se actualiza en el momento.
-- Cada correo extraído sin errores termina en Elementos eliminados, y uno con errores se queda en la bandeja.
+- Cada correo extraído sin errores termina en Elementos eliminados, y uno con errores o dudas se queda en la bandeja.
 - Ningún correo se extrae dos veces y ningún reintento duplica noticias.
 - La primera sincronización no toca correos de días anteriores.
 - Las noticias que no toco pasan a En espera al día siguiente y desaparecen a los 7 días.

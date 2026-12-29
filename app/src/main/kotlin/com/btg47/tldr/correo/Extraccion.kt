@@ -7,7 +7,8 @@ import java.net.URLDecoder
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
-data class Edicion(val newsletter: String, val fecha: LocalDate, val noticias: List<NoticiaExtraida>)
+/** [dudas]: por qué pudo faltar una noticia. Si no hay, salieron todas. */
+data class Edicion(val newsletter: String, val fecha: LocalDate, val noticias: List<NoticiaExtraida>, val dudas: List<String> = emptyList())
 
 data class Seccion(val emoji: String, val titulo: String)
 
@@ -19,57 +20,82 @@ data class NoticiaExtraida(
     val url: String,
     val seccion: Seccion?,
 ) {
-    val esPatrocinio get() = etiqueta == "Sponsor"
+    val esPatrocinio get() = etiqueta == PATROCINIO
 }
 
-/** El correo no tiene la estructura esperada o le falta algo a una noticia. */
+private const val PATROCINIO = "Sponsor"
+
+/** No se encontró ninguna noticia en el correo. */
 class CorreoIlegible(motivo: String) : Exception(motivo)
 
 private val LineaDeEdicion = Regex("""TLDR.* (\d{4}-\d{2}-\d{2})""")
 private val DireccionWeb = Regex("^https?://[^/?#]+")
 private val TituloConEtiqueta = Regex("""(.+) \(([^()]+)\)""")
 
+/** Lo que TLDR pone al final de cada correo. Basta una para saber que no llegó cortado. */
+private val Pie = listOf("unsubscribe", "manage your subscriptions", "thanks for reading", "advertise in tldr")
+
 /**
- * Las noticias de un correo, según la estructura descrita en la spec. Todo lo que hay entre la línea de edición y el
- * pie tiene que reconocerse: si algo no se entiende lanza [CorreoIlegible], para no perder una noticia sin avisar.
+ * Las noticias de un correo, según la estructura descrita en la spec. Busca los títulos e ignora lo que no conoce, porque
+ * TLDR cambia seguido lo que hay alrededor. Solo si pudo faltar una noticia lo anota en [Edicion.dudas]; si no encuentra
+ * ninguna lanza [CorreoIlegible]. [recibido] es la fecha de la edición cuando el correo no la dice.
  */
-fun extrae(remitente: String, html: String): Edicion {
+fun extrae(remitente: String, html: String, recibido: LocalDate): Edicion {
     if (!"$remitente ".startsWith("TLDR ")) falla("Remitente desconocido: $remitente")
     // El newsletter original se llama solo “TLDR”
     val newsletter = remitente.removePrefix("TLDR").trim().ifEmpty { "TLDR" }
     val bloques = Jsoup.parse(html).bloques()
-    val inicio = bloques.indexOfFirst { LineaDeEdicion.matches(it.text()) }
-    val fin = bloques.indexOfFirst { it.text().startsWith("Love TLDR? Tell your friends") }
-    if (inicio < 0) falla("Sin línea de edición")
-    if (fin < inicio) falla("Sin pie")
+    val fecha = bloques.firstNotNullOfOrNull { fecha(it.text()) } ?: recibido
 
     val noticias = mutableListOf<NoticiaExtraida>()
-    var emoji: String? = null
+    val dudas = mutableListOf<String>()
+    var emoji = ""
     var seccion: Seccion? = null
-    for (bloque in bloques.subList(inicio + 1, fin)) {
-        val texto = bloque.text()
-        when {
-            bloque.esEncuesta() -> Unit
-            bloque.selectFirst("h1")?.text() == texto -> {
-                seccion = Seccion(emoji ?: falla("Sección sin emoji: $texto"), texto)
-                emoji = null
-            }
-            emoji != null -> falla("Sección sin título: $emoji")
-            texto.isNotEmpty() && texto.none(Char::isLetterOrDigit) -> emoji = texto
-            else -> noticias += noticia(bloque, seccion)
-        }
+    // Una sección que se vacía sin que nada más lo explique
+    var linksSinNoticia = false
+    fun cierraSeccion() {
+        if (linksSinNoticia) dudas += "Sección sin noticias: ${seccion?.titulo}"
+        linksSinNoticia = false
     }
-    if (emoji != null) falla("Sección sin título: $emoji")
+    var ultima = -1
+    var sinNada = false
+    bloques.forEachIndexed { i, bloque ->
+        val texto = bloque.text()
+        if (bloque.selectFirst("h1")?.text() == texto && !LineaDeEdicion.matches(texto) && !bloque.esEncuesta()) {
+            cierraSeccion()
+            seccion = Seccion(emoji, texto)
+            // Sin emoji puede ser el encabezado de cualquier otra cosa
+            sinNada = emoji.isNotEmpty()
+            emoji = ""
+        } else {
+            val leido = lee(bloque, seccion)
+            noticias += leido.noticias
+            dudas += leido.dudas
+            if (leido.reconocido) {
+                ultima = i
+                sinNada = false
+                linksSinNoticia = false
+            } else if (sinNada && bloque.selectFirst("a") != null) {
+                linksSinNoticia = true
+            }
+        }
+        if (texto.isNotEmpty() && texto.none(Char::isLetterOrDigit)) emoji = texto
+    }
+    cierraSeccion()
     if (noticias.isEmpty()) falla("Sin noticias")
-    return Edicion(newsletter, fecha(bloques[inicio].text()), noticias)
+    val despues = bloques.drop(ultima + 1).joinToString(" ") { it.text() }
+    if (Pie.none { despues.contains(it, ignoreCase = true) }) dudas += "Correo cortado"
+    return Edicion(newsletter, fecha, noticias, dudas)
 }
 
 private fun falla(motivo: String): Nothing = throw CorreoIlegible(motivo)
 
-private fun fecha(linea: String) = try {
-    LocalDate.parse(linea.takeLast(10))
-} catch (_: DateTimeParseException) {
-    falla("Fecha inválida: $linea")
+private fun fecha(linea: String): LocalDate? = LineaDeEdicion.matchEntire(linea)?.let {
+    try {
+        LocalDate.parse(it.groupValues[1])
+    } catch (_: DateTimeParseException) {
+        null
+    }
 }
 
 /**
@@ -84,22 +110,53 @@ private fun Element.bloques(): List<Element> {
     return celdas.filterIndexed { i, celda -> i == 0 || celda !== celdas[i - 1] }
 }
 
-/** TLDR marca así las encuestas a sus lectores. Con un título de noticia adentro ya no es solo una encuesta. */
-private fun Element.esEncuesta() =
-    closest("#reader-survey") != null && select("a").none { TituloConEtiqueta.matches(it.text()) }
+/** TLDR marca así las encuestas a sus lectores. */
+private fun Element.esEncuesta() = closest("#reader-survey") != null
 
-private fun noticia(bloque: Element, seccion: Seccion?): NoticiaExtraida {
-    val texto = bloque.text()
-    // El resumen también puede traer links; con dos títulos, uno se perdería en el resumen del otro
-    val link = bloque.select("a").singleOrNull { TituloConEtiqueta.matches(it.text()) }
-    if (link == null || !texto.startsWith(link.text())) falla("Bloque sin un título reconocible: $texto")
-    bloque.select("a").firstOrNull { it !== link && it.pareceTitulo(bloque) }?.let { falla("Otra noticia en el mismo bloque: ${it.text()}") }
-    val (titulo, etiqueta) = TituloConEtiqueta.matchEntire(link.text())!!.destructured
-    link.remove()
-    val noticia = NoticiaExtraida(titulo, etiqueta, bloque.parrafos(), destino(link.attr("href")), seccion)
-    if (noticia.resumen.isEmpty()) falla("Noticia sin resumen: $titulo")
-    if (seccion == null && !noticia.esPatrocinio) falla("Noticia sin sección: $titulo")
-    return noticia
+/** [reconocido]: aquí hay al menos una noticia o un patrocinio, aunque esté incompleto. */
+private class Leido(val noticias: List<NoticiaExtraida>, val dudas: List<String>, val reconocido: Boolean)
+
+/** Casi siempre hay una noticia por bloque, pero si vienen varias salen todas. */
+private fun lee(bloque: Element, seccion: Seccion?): Leido {
+    val (titulos, otros) = bloque.select("a").partition { TituloConEtiqueta.matches(it.text()) }
+    val sinEtiqueta = if (seccion == null || bloque.esEncuesta()) emptyList() else otros.filter { it.pareceTitulo(bloque) }.map { it.text() }
+    titulos.forEach {
+        it.before(TextNode("$ABRE"))
+        it.after(TextNode("$CIERRA"))
+    }
+    val noticias = mutableListOf<NoticiaExtraida>()
+    val dudas = mutableListOf<String>()
+    var link = -1
+    var titulo: Element? = null
+    var esPatrocinio = false
+    val resumen = mutableListOf<String>()
+    fun cierraNoticia() {
+        val actual = titulo ?: return
+        val (nombre, etiqueta) = TituloConEtiqueta.matchEntire(actual.text())!!.destructured
+        val url = destino(actual.attr("href"))
+        when {
+            url != null && resumen.isNotEmpty() -> noticias += NoticiaExtraida(nombre, etiqueta, resumen.joinToString("\n"), url, seccion)
+            // Un patrocinio que falta no es una noticia perdida
+            etiqueta != PATROCINIO -> dudas += "Noticia sin ${if (url == null) "link" else "resumen"}: $nombre"
+        }
+        resumen.clear()
+    }
+    bloque.parrafos().forEachIndexed { i, renglon ->
+        // Un link del resumen también puede terminar en paréntesis: el título abre el bloque o va solo en su renglón
+        val esTitulo = renglon.startsWith(ABRE) && (i == 0 || renglon.indexOf(CIERRA) == renglon.lastIndex)
+        if (esTitulo) {
+            cierraNoticia()
+            titulo = titulos[link + 1]
+            if (titulos[link + 1].text().endsWith("($PATROCINIO)")) esPatrocinio = true
+        }
+        link += renglon.count { it == ABRE }
+        val texto = (if (esTitulo) renglon.substringAfter(CIERRA) else renglon).filterNot { it == ABRE || it == CIERRA }.trim()
+        if (texto.isNotEmpty()) resumen += texto
+    }
+    cierraNoticia()
+    // Los links de un patrocinio también pueden ir en negrita y en su propio renglón
+    if (!esPatrocinio) dudas += sinEtiqueta.map { "Título sin etiqueta: $it" }
+    return Leido(noticias, dudas, reconocido = titulo != null || dudas.isNotEmpty())
 }
 
 private val Negrita = setOf("strong", "b")
@@ -116,32 +173,34 @@ private fun Element.pareceTitulo(bloque: Element): Boolean {
     return enNegrita && siguientes.size >= 2 && siguientes.take(2).all { it.normalName() == "br" }
 }
 
-/** El texto con un renglón por párrafo, y los puntos de las listas marcados con •. */
-private fun Element.parrafos(): String {
+/** Un renglón por párrafo, con los puntos de las listas marcados con •. */
+private fun Element.parrafos(): List<String> {
     select("br, p, ul, ol, li").forEach {
         it.before(TextNode(CORTE + if (it.normalName() == "li") "• " else ""))
         it.after(TextNode(CORTE))
     }
-    return text().split(CORTE).map(String::trim).filter(String::isNotEmpty).joinToString("\n")
+    return text().split(CORTE).map(String::trim).filter(String::isNotEmpty)
 }
 
 /** Separador de párrafos de Unicode: jsoup lo respeta al juntar los espacios. */
 private const val CORTE = "\u2029"
 
+/** Dónde empieza y termina un título dentro del texto de su bloque. Son de uso privado: ningún correo los trae. */
+private const val ABRE = '\uE000'
+private const val CIERRA = '\uE001'
+
 private const val RASTREO = "https://tracking.tldrnewsletter.com/CL0/"
 
 /** El link de rastreo lleva dentro el destino, codificado y sin diagonales, así que no hace falta abrirlo. */
-private fun destino(link: String): String {
-    if (!link.startsWith(RASTREO)) falla("Link desconocido: $link")
-    val codificado = link.removePrefix(RASTREO).substringBefore('/')
+private fun destino(link: String): String? {
+    if (!link.startsWith(RASTREO)) return null
     val url = try {
         // URLDecoder cambia los + por espacios, y en un link pueden ser parte de la dirección
-        URLDecoder.decode(codificado.replace("+", "%2B"), Charsets.UTF_8)
+        URLDecoder.decode(link.removePrefix(RASTREO).substringBefore('/').replace("+", "%2B"), Charsets.UTF_8)
     } catch (_: IllegalArgumentException) {
-        falla("Link mal codificado: $link")
+        return null
     }
-    if (!DireccionWeb.containsMatchIn(url)) falla("El link no lleva a una página: $url")
-    return sinUtm(url)
+    return if (DireccionWeb.containsMatchIn(url)) sinUtm(url) else null
 }
 
 internal fun sinUtm(url: String): String {

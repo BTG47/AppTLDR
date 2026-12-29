@@ -23,7 +23,7 @@ class BuzonTest {
     }
 
     private fun mensaje(id: String) =
-        """{"id":"g/$id=","internetMessageId":"<$id@example.com>","from":{"emailAddress":{"name":"TLDR AI","address":"dan@tldrnewsletter.com"}}}"""
+        """{"id":"g/$id=","internetMessageId":"<$id@example.com>","receivedDateTime":"2026-12-23T14:51:35Z","from":{"emailAddress":{"name":"TLDR AI","address":"dan@tldrnewsletter.com"}}}"""
 
     private val desde = Instant.parse("2026-12-23T06:00:00Z")
 
@@ -42,7 +42,7 @@ class BuzonTest {
             """{"value":[${mensaje("1")}],"@odata.nextLink":"$siguiente"}""",
             """{"value":[${mensaje("2")}]}""",
         ).correos("token", desde)
-        assertEquals(listOf(Correo("<1@example.com>", "g/1=", "TLDR AI"), Correo("<2@example.com>", "g/2=", "TLDR AI")), correos)
+        assertEquals(listOf(Correo("<1@example.com>", "g/1=", "TLDR AI", Instant.parse("2026-12-23T14:51:35Z")), Correo("<2@example.com>", "g/2=", "TLDR AI", Instant.parse("2026-12-23T14:51:35Z"))), correos)
         assertEquals(siguiente, pedidas[1])
     }
 
@@ -55,14 +55,14 @@ class BuzonTest {
 
     @Test
     fun `lee el contenido de un correo por su id de Outlook`() {
-        val html = buzon("""{"body":{"contentType":"html","content":"<p>Hola</p>"}}""").html("token", Correo("1", "g/1=", "TLDR AI"))
+        val html = buzon("""{"body":{"contentType":"html","content":"<p>Hola</p>"}}""").html("token", Correo("1", "g/1=", "TLDR AI", Instant.EPOCH))
         assertEquals("<p>Hola</p>", html)
         assertTrue(pedidas.single(), "/messages/g%2F1%3D?" in pedidas.single())
     }
 
     @Test
     fun `mueve un correo a Elementos eliminados, sin borrarlo`() {
-        buzon("""{"id":"g/9="}""").mueveAEliminados("token", Correo("1", "g/1=", "TLDR AI"))
+        buzon("""{"id":"g/9="}""").mueveAEliminados("token", Correo("1", "g/1=", "TLDR AI", Instant.EPOCH))
         assertEquals("https://graph.microsoft.com/v1.0/me/messages/g%2F1%3D/move", pedidas.single())
         assertEquals("""{"destinationId":"deleteditems"}""", enviados.single())
     }
@@ -71,7 +71,7 @@ class BuzonTest {
     fun `leer no envía nada`() {
         val buzon = buzon("""{"value":[]}""", """{"body":{"content":""}}""")
         buzon.correos("token", desde)
-        buzon.html("token", Correo("1", "g/1=", "TLDR AI"))
+        buzon.html("token", Correo("1", "g/1=", "TLDR AI", Instant.EPOCH))
         assertEquals(listOf(null, null), enviados)
     }
 
