@@ -121,7 +121,7 @@ class Sincronizador(
             EstadoCorreo.Movido -> return true
             EstadoCorreo.Extraido -> Unit
             EstadoCorreo.ConError, null -> {
-                if (previo?.primerError?.let { hoy() >= LocalDate.parse(it).plusDays(DIAS_DE_REINTENTO) } == true) return true
+                if (previo?.seAbandono(hoy()) == true) return true
                 val html = buzon.html(token, correo)
                 val edicion = try {
                     extrae(correo.remitente, html)
@@ -156,8 +156,5 @@ class Sincronizador(
     private companion object {
         const val TAG = "Sincronizador"
         const val DESDE = "desde"
-
-        /** Contando el día del primer intento. */
-        const val DIAS_DE_REINTENTO = 3L
     }
 }

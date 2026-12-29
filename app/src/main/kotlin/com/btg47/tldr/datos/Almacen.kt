@@ -55,6 +55,9 @@ data class FilaNoticia(
 @Entity(tableName = "newsletter", primaryKeys = ["id"])
 data class FilaNewsletter(@Embedded val newsletter: Newsletter, val posicion: Int)
 
+/** Cuánto se intenta leer un correo con error, contando el día del primer intento. */
+private const val DIAS_DE_REINTENTO = 3L
+
 /** [Movido]: ya pasó a Elementos eliminados; si está en la bandeja es porque se regresó a mano. */
 enum class EstadoCorreo { Extraido, Movido, ConError }
 
@@ -65,7 +68,10 @@ data class FilaCorreo(
     val estado: EstadoCorreo = EstadoCorreo.Extraido,
     /** El día del primer intento que falló, como 2026-12-23. */
     val primerError: String? = null,
-)
+) {
+    /** Ya no se intenta leer en [dia]. */
+    fun seAbandono(dia: LocalDate) = primerError != null && dia >= LocalDate.parse(primerError).plusDays(DIAS_DE_REINTENTO)
+}
 
 private val Duracion = Regex("""(\d+) (minute|hour) read""")
 
