@@ -27,13 +27,15 @@ import com.btg47.tldr.ui.mundo
 import com.btg47.tldr.ui.sinAire
 import com.btg47.tldr.ui.titular
 
-/** Lo que dice un paso de la primera vez. El de Outlook cambia según cómo va la conexión. */
+/** Lo que dice un paso de la primera vez, que cambia cuando ya se hizo o no se pudo. */
 @Composable
 internal fun TextoDePaso(tarjeta: TarjetaViva, paso: Paso, estado: EstadoInicio, modifier: Modifier) {
-    val listo = paso == Paso.Outlook && estado.conectado
+    val listo = paso != Paso.Orden && estado.listo(paso)
     val explica = when {
+        listo && paso == Paso.Outlook -> "Desliza la tarjeta a la derecha para seguir. Así vas a guardar tus noticias."
+        listo -> "Desliza la tarjeta a la derecha para seguir."
+        paso == Paso.Avisos && estado.avisosNegados -> "Android no dio el permiso. Puedes dejarlo para después y encenderlo en Config."
         paso != Paso.Outlook -> paso.noticia.resumen
-        listo -> "Desliza la tarjeta a la derecha para seguir. Así vas a guardar tus noticias."
         estado.avisoDeOutlook == Aviso.NoConecto -> "No se pudo conectar Outlook. Vuelve a intentarlo."
         estado.avisoDeOutlook == Aviso.ConectarSinInternet -> "No hay internet para conectar Outlook. Conéctate y vuelve a intentarlo."
         else -> paso.noticia.resumen
@@ -41,7 +43,7 @@ internal fun TextoDePaso(tarjeta: TarjetaViva, paso: Paso, estado: EstadoInicio,
     Column(modifier.verticalScroll(tarjeta.desliza).padding(start = 24.dp, end = 24.dp, top = 16.dp)) {
         val titulo = titular(if (paso == Paso.Orden) 38.sp else 42.sp, .95f)
         BasicText(
-            if (listo) "Outlook conectado" else paso.noticia.titulo,
+            if (listo) paso.hecho else paso.noticia.titulo,
             Modifier.padding(bottom = 11.dp).llega(tarjeta, estado, 1).sinAire(titulo), titulo,
         )
         if (paso == Paso.Orden) {
@@ -66,7 +68,7 @@ private fun Orden(estado: EstadoInicio, modifier: Modifier) {
     }
 }
 
-/** Los mismos caminos que los gestos: a la izquierda, al centro y a la derecha. */
+/** El botón del centro pide lo que falta y no pasa la tarjeta; los de los lados son los gestos. */
 @Composable
 internal fun AccionesDePaso(tarjeta: TarjetaViva, paso: Paso, estado: EstadoInicio, mundo: Mundo, activas: Boolean) {
     val acepta = { estado.decide(tarjeta, Decision.Guardar) }
@@ -74,13 +76,18 @@ internal fun AccionesDePaso(tarjeta: TarjetaViva, paso: Paso, estado: EstadoInic
     FilaDeAcciones {
         if (paso.seSalta) Accion("← Ahora no", "Ahora no", Iconos.No, activas) { estado.decide(tarjeta, Decision.Eliminar) }
         when {
-            paso != Paso.Outlook -> BotonPrincipal(paso.boton, null, mundo, activas, acepta)
-            estado.conectado -> BotonPrincipal("Listo, desliza", Iconos.Sigue, mundo, activas, acepta)
+            paso == Paso.Orden -> BotonPrincipal(paso.boton, null, mundo, activas, acepta)
+            estado.listo(paso) -> BotonPrincipal("Listo, desliza", Iconos.Sigue, mundo, activas) { estado.asoma(tarjeta) }
+            paso != Paso.Outlook -> BotonPrincipal(paso.boton, null, mundo, activas) { estado.alPedir(paso) }
             else -> BotonPrincipal(if (conectando) "Conectando…" else paso.boton, null, mundo, activas && !conectando) {
                 estado.apura(700f)
                 estado.alConectar()
             }
         }
-        if (paso.seSalta) Accion("${paso.acepta} →", paso.acepta, Iconos.Si, activas, acepta)
+        if (paso != Paso.Orden && estado.listo(paso)) {
+            Accion("Seguir →", "Seguir", Iconos.Si, activas, acepta)
+        } else if (paso.seSalta) {
+            Accion("${paso.acepta} →", paso.acepta, Iconos.Si, activas, acepta)
+        }
     }
 }

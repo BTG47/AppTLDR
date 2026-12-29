@@ -53,7 +53,7 @@ internal fun Cunas(estado: EstadoInicio, medidas: Medidas) {
     val arriba = medidas.tarjetaArriba + (medidas.tarjetaAlto - 330.dp) / 2
     Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         Cuna(
-            estado, Decision.Guardar, paso?.acepta ?: "Guardar", if (paso != null) Iconos.Si else Iconos.Guardar, filoGuardar, mundo.acento, caraGuardar, Color.White,
+            estado, Decision.Guardar, paso?.let { if (it != Paso.Orden && estado.listo(it)) "Seguir" else it.acepta } ?: "Guardar", if (paso != null) Iconos.Si else Iconos.Guardar, filoGuardar, mundo.acento, caraGuardar, Color.White,
             Colores.Tinta, Modifier.offset(y = arriba).align(Alignment.TopStart),
         )
         Cuna(

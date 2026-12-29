@@ -472,6 +472,30 @@ class EstadoInicio(
     var avisoDeOutlook by mutableStateOf<Aviso?>(null)
         private set
 
+    /** Pide a Android lo que le falta a un paso. */
+    var alPedir: (Paso) -> Unit = {}
+    private var permitidos by mutableStateOf(emptySet<Paso>())
+    var avisosNegados by mutableStateOf(false)
+        private set
+
+    /** [permitidos]: los pasos cuyo permiso ya se dio. [avisosNegados]: se pidió el de los avisos y Android no lo dio. */
+    fun sabeDePermisos(permitidos: Set<Paso>, avisosNegados: Boolean) {
+        this.permitidos = permitidos
+        this.avisosNegados = avisosNegados
+    }
+
+    /** Lo que pide [paso] ya se hizo: solo falta deslizar la tarjeta. */
+    fun listo(paso: Paso) = when (paso) {
+        Paso.Outlook -> conectado
+        Paso.Avisos, Paso.Bateria -> paso in permitidos
+        Paso.Orden -> true
+    }
+
+    /** La tarjeta se asoma hacia donde hay que deslizarla, y regresa. */
+    fun asoma(tarjeta: TarjetaViva) {
+        if (!quieto && tomada == null && tarjeta === mano.firstOrNull()) tarjeta.vx = 620f
+    }
+
     /** Las cuñas dicen lo que hace este paso, y no Guardar y Eliminar. */
     var pasoEnCunas by mutableStateOf<Paso?>(null)
         private set
@@ -482,10 +506,9 @@ class EstadoInicio(
         this.conectado = conectado
         val frente = mano.firstOrNull() ?: return
         if (!conectado || frente.paso != Paso.Outlook) return
-        // La tarjeta se asoma hacia donde hay que deslizarla
         if (!quieto && tomada == null) {
             frente.entrada = 0f
-            frente.vx = 620f
+            asoma(frente)
             fondo.empuja(0)
         }
         repinta()
@@ -861,7 +884,12 @@ class EstadoInicio(
     fun decide(tarjeta: TarjetaViva, decision: Decision) {
         if (tarjeta !== mano.firstOrNull() || porRepartir || !seVe(tarjeta)) return
         if (!admite(tarjeta, decision)) return
-        if (tarjeta.paso != null) return contesta(tarjeta, tarjeta.paso, decision)
+        if (tarjeta.paso != null) {
+            if (decision == Decision.Eliminar || listo(tarjeta.paso)) return contesta(tarjeta, tarjeta.paso, decision)
+            // La tarjeta regresa y espera a que se dé el permiso
+            cancela()
+            return alPedir(tarjeta.paso)
+        }
         val conDedo = tomada === tarjeta
         if (!pasoElPunto) vibra()
         tomada = null

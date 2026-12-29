@@ -367,7 +367,8 @@ class ConfigTest {
     fun `dice qué cuenta está conectada, y con la sesión caducada se vuelve a conectar`() {
         val outlook = Outlook()
         val sincronizador = sincronizador(outlook)
-        abreConfig(sincronizador = sincronizador, almacen = almacen)
+        almacen.conoce(listOf("AI", "Dev"))
+        abreConfig(lee(), almacen, sincronizador)
         sincronizador.actualiza()
         esperaA { sincronizador.vueltas == 1 && hay("Conectado como usuario@example.com") }
         outlook.sesion = { throw SesionCaducada() }

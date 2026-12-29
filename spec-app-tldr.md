@@ -121,7 +121,7 @@ Navegación inferior: Inicio y Guardado. Config, arriba a la derecha de la mesa 
 
 ### Primera vez
 
-Cuatro cartas que se deslizan: a la derecha se acepta y a la izquierda se deja para después. El paso 1 no se puede saltar.
+Cuatro cartas que se deslizan: a la derecha se acepta y a la izquierda se deja para después. El paso 1 no se puede saltar. En los pasos 1 a 3 el botón solo pide lo que falta: la tarjeta espera y, cuando ya se hizo, lo dice y la paso yo. Deslizar a la derecha sin el permiso también lo pide, y la tarjeta regresa.
 
 1. Conectar Outlook (obligatorio).
 2. Permitir notificaciones.

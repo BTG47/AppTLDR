@@ -1,7 +1,9 @@
 package com.btg47.tldr.inicio
 
+import android.Manifest
 import android.app.Activity
 import android.app.Application
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
@@ -19,6 +21,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.btg47.tldr.correo.Buzon
@@ -73,12 +79,18 @@ class PrimeraVezTest {
             }
         }
         compose.setContent {
-            CompositionLocalProvider(LocalHapticFeedback provides cuenta) {
+            CompositionLocalProvider(LocalHapticFeedback provides cuenta, LocalLifecycleOwner provides dueno) {
                 Inicio(de, almacen, sincronizador, ajustes = ajustes, alConectar = alConectar)
             }
         }
         pasan(500)
     }
+
+    /** Para salir de la app y volver a ella. */
+    private val dueno = object : LifecycleOwner {
+        override val lifecycle get() = ciclo
+    }
+    private val ciclo: LifecycleRegistry by lazy { LifecycleRegistry(dueno).apply { currentState = Lifecycle.State.RESUMED } }
 
     private fun pasan(ms: Long) {
         compose.waitForIdle()
@@ -146,7 +158,7 @@ class PrimeraVezTest {
         outlook.sesion = { null }
         val sincronizador = sincronizador(outlook)
         var conexiones = 0
-        muestra(ajustes = ajustes, almacen = almacen, sincronizador = sincronizador, alConectar = { conexiones++ })
+        muestra(Revision(emptyList(), emptyList()), ajustes, almacen, sincronizador = sincronizador, alConectar = { conexiones++ })
         sincronizador.actualiza()
         esperaA { sincronizador.vueltas == 1 }
         desliza(180)
@@ -181,7 +193,7 @@ class PrimeraVezTest {
         }
         val sincronizador = Sincronizador(almacen, outlook, outlook, app.getSharedPreferences("prueba", 0), MainScope()) { hoy }
         val pantalla = org.robolectric.Robolectric.buildActivity(Activity::class.java).get()
-        muestra(ajustes = ajustes, almacen = almacen, sincronizador = sincronizador, alConectar = { sincronizador.conecta(pantalla) })
+        muestra(Revision(emptyList(), emptyList()), ajustes, almacen, sincronizador = sincronizador, alConectar = { sincronizador.conecta(pantalla) })
         compose.onNodeWithText("Conectar Outlook").performClick()
         esperaA { hay("No se pudo conectar Outlook. Vuelve a intentarlo.") }
         compose.onNodeWithText("Conectar Outlook").assertIsDisplayed()
@@ -217,13 +229,63 @@ class PrimeraVezTest {
         compose.onNodeWithContentDescription("Deshacer guardar").assertIsDisplayed()
     }
 
+    private fun quitaElLimite() = shadowOf(app.getSystemService(PowerManager::class.java)).setIgnoringBatteryOptimizations(app.packageName, true)
+
+    private fun vuelveALaApp() {
+        compose.runOnUiThread {
+            ciclo.currentState = Lifecycle.State.STARTED
+            ciclo.currentState = Lifecycle.State.RESUMED
+        }
+        pasan(1000)
+    }
+
     @Test
-    fun `aceptar pide a Android quitar el límite de batería`() {
+    fun `el botón pide el permiso y la tarjeta espera, y al tenerlo tampoco se pasa sola`() {
         ajustes.pasos = 2
         muestra(ajustes = ajustes)
-        desliza(180)
+        compose.onNodeWithText("Quitar el límite").performClick()
+        pasan(1000)
         assertEquals(listOf(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS), pedidos())
+        enPaso("Que no se duerma")
+        // Volver sin darlo la deja igual
+        vuelveALaApp()
+        enPaso("Que no se duerma")
+        quitaElLimite()
+        vuelveALaApp()
+        enPaso("Sin límite de batería")
+        // Tocar el botón solo enseña hacia dónde se desliza
+        compose.onNodeWithText("Listo, desliza").performClick()
+        pasan(1500)
+        enPaso("Sin límite de batería")
+        assertEquals(2, ajustes.pasos)
+        desliza(180)
         enPaso("¿Qué lees primero?")
+        assertEquals(emptyList<String?>(), pedidos())
+    }
+
+    @Test
+    fun `deslizar a la derecha sin el permiso lo pide y la tarjeta regresa, y se puede repetir`() {
+        ajustes.pasos = 2
+        muestra(ajustes = ajustes)
+        repeat(2) {
+            desliza(180)
+            enPaso("Que no se duerma")
+            assertEquals(1, pedidos().size)
+        }
+        desliza(-180)
+        enPaso("¿Qué lees primero?")
+    }
+
+    @Test
+    fun `con los avisos permitidos se sigue deslizando o con Seguir`() {
+        ajustes.pasos = 1
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        muestra(ajustes = ajustes)
+        enPaso("Avisos permitidos")
+        compose.onNodeWithContentDescription("Seguir").performClick()
+        pasan(1000)
+        enPaso("Que no se duerma")
+        assertEquals(true, ajustes.aviso)
     }
 
     @Test
@@ -268,7 +330,7 @@ class PrimeraVezTest {
     fun `sin animaciones los pasos avanzan igual`() {
         sinAnimaciones()
         muestra(ajustes = ajustes)
-        compose.onNodeWithText("Listo, desliza").performClick()
+        compose.onNodeWithContentDescription("Seguir").performClick()
         pasan(100)
         repeat(2) {
             compose.onNodeWithContentDescription("Ahora no").performClick()
@@ -283,7 +345,7 @@ class PrimeraVezTest {
     fun `la tarjeta se puede atrapar mientras se asoma al conectar`() {
         val outlook = Outlook()
         val sincronizador = sincronizador(outlook)
-        muestra(ajustes = ajustes, almacen = almacen, sincronizador = sincronizador)
+        muestra(Revision(emptyList(), emptyList()), ajustes, almacen, sincronizador = sincronizador)
         sincronizador.actualiza()
         esperaA { hay("Outlook conectado") }
         pasan(48)

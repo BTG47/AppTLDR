@@ -110,17 +110,21 @@ fun Inicio(
     val avisoDeOutlook = sincronizador?.aviso
     val contexto = LocalContext.current
     var avisosPermitidos by remember { mutableStateOf(contexto.puedeAvisar()) }
+    var sinLimite by remember { mutableStateOf(contexto.sinLimiteDeBateria()) }
     var avisosNegados by remember { mutableStateOf(false) }
     val pideAvisos = rememberLauncherForActivityResult(RequestPermission()) {
         ajustes.aviso = it
         avisosPermitidos = it
         avisosNegados = !it
     }
-    // El permiso también se puede quitar en los ajustes de Android
+    // Al volver de preguntarlos, o de los ajustes de Android, donde también se pueden quitar
     LifecycleResumeEffect(contexto) {
         avisosPermitidos = contexto.puedeAvisar()
+        sinLimite = contexto.sinLimiteDeBateria()
         onPauseOrDispose {}
     }
+    // Se lee al componer para que un cambio llegue a la tarjeta
+    val permitidos = setOfNotNull(Paso.Avisos.takeIf { avisosPermitidos }, Paso.Bateria.takeIf { sinLimite })
     SideEffect {
         estado.avisa(aviso?.texto)
         estado.sabeDeOutlook(conectado, avisoDeOutlook)
@@ -129,11 +133,11 @@ fun Inicio(
         estado.alCambiarHora = { ajustes.hora = it }
         estado.alContestar = { paso, si ->
             ajustes.pasos = paso.ordinal + 1
-            when (paso) {
-                Paso.Avisos -> if (si) pideAvisos.launch(Manifest.permission.POST_NOTIFICATIONS) else ajustes.aviso = false
-                Paso.Bateria -> if (si) contexto.pideQuitarElLimiteDeBateria()
-                Paso.Outlook, Paso.Orden -> Unit
-            }
+            if (paso == Paso.Avisos) ajustes.aviso = si
+        }
+        estado.sabeDePermisos(permitidos, avisosNegados)
+        estado.alPedir = {
+            if (it == Paso.Avisos) pideAvisos.launch(Manifest.permission.POST_NOTIFICATIONS) else contexto.pideQuitarElLimiteDeBateria()
         }
         estado.alJalar = { sincronizador?.actualiza(aMano = true) }
     }

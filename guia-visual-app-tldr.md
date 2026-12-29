@@ -169,7 +169,7 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 ## Primera vez
 
 - **Cuatro cartas** con los gestos del mazo, cada una en un mundo: Outlook (AI), avisos (Dev), batería (InfoSec) y orden (neutro). La cinta dice “Paso 1 de 4” y la imagen es una palabra enorme.
-- **Derecha acepta, izquierda es “Ahora no”.** Cada carta tiene botones equivalentes. Outlook no avanza hasta conectar; ya conectada, la carta enseña a deslizar.
+- **Derecha acepta, izquierda es “Ahora no”.** Cada carta tiene botones equivalentes. Outlook no avanza hasta conectar; ya conectada, la carta enseña a deslizar. Avisos y batería igual: el botón pide el permiso, la tarjeta espera y al tenerlo dice “Listo, desliza”; tocarlo solo la asoma a la derecha. “Seguir →” es el botón equivalente al gesto.
 - **Si no se pudo conectar:** el texto de la tarjeta dice por qué y el botón vuelve a intentarlo.
 - **Texto:** título de 42 sp, 38 en Orden, y cuerpo de 17 sp.
 - **Orden:** los newsletters a 42 sp, numerados, con flecha para subir.
