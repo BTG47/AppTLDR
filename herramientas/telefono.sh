@@ -5,6 +5,8 @@
 #   herramientas/telefono.sh espera             lo mismo, solo de la pila de En espera
 #   herramientas/telefono.sh lista              lo mismo, solo de la Lista
 #   herramientas/telefono.sh guardado           lo mismo, solo de Guardado
+#   herramientas/telefono.sh config             lo mismo, solo de Config
+#   herramientas/telefono.sh primera            lo mismo, solo de la primera vez, sin pedir permisos
 #   herramientas/telefono.sh capturas [neutro]  hoja en build/capturas/; "neutro" cambia InfoSec por un newsletter nuevo
 #   herramientas/telefono.sh muchos             abre la app con ocho newsletters, para girar el globo
 # Con varios dispositivos, elige con ANDROID_SERIAL. Las coordenadas son del S24+ (1080x2340).
@@ -103,6 +105,25 @@ guardado() {
   fase "eliminar una x2" "for i in 1 2; do input swipe 800 520 300 520 180; sleep .9; done"
 }
 
+config() {
+  abre
+  local boton="input tap 990 326" cerrar="input keyevent 4"
+  fase "abrir Config y volver x3" "for i in 1 2 3; do $boton; sleep 1.2; $cerrar; sleep 1; done"
+  adb shell "$boton; sleep 1.5"
+  fase "Config quieta" "sleep 3"
+  fase "apagar y encender Dev x3" "for i in 1 2 3 4 5 6; do input tap 926 721; sleep .5; done"
+  fase "subir Dev x4" "for i in 1 2 3 4; do input tap 768 721; sleep .5; done"
+  adb shell "input tap 722 1250; sleep 1"
+  fase "girar el engranaje x4" "for i in 1 2 3 4; do input swipe 300 1880 800 1880 400; input swipe 800 1880 300 1880 200; sleep .5; done"
+}
+
+primera() {
+  abre --ez primera true
+  fase "paso quieto" "sleep 3"
+  # Solo el primero se acepta: los demás pedirían permisos
+  fase "contestar tres pasos" "input swipe 400 1300 900 1300 180; sleep 1; input swipe 700 1300 200 1300 180; sleep 1; input swipe 700 1300 200 1300 180; sleep 1"
+}
+
 foto() { adb exec-out screencap -p > "$salida/$1.png"; }
 
 capturas() {
@@ -123,12 +144,14 @@ capturas() {
 }
 
 case "${1:-}" in
-  mide) mide; deshacer; espera; lista; guardado ;;
+  mide) mide; deshacer; espera; lista; guardado; config; primera ;;
+  config) config ;;
+  primera) primera ;;
   lista) lista ;;
   guardado) guardado ;;
   espera) espera ;;
   deshacer) deshacer ;;
   capturas) capturas "${2:-}" ;;
   muchos) abre --ez muchos true ;;
-  *) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  *) sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac

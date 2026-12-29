@@ -153,7 +153,8 @@ private fun FilaEnEspera(fila: FilaViva, lugar: Int, estado: EstadoInicio, alToc
     val espera = fila.espera ?: return
     val nivel = urgencia(espera.dias, fila.noticia.newsletter.mundo)
     val giro = if (lugar % 2 == 0) -1.1f else .9f
-    Fila(fila, lugar, estado, caducaEn(espera.dias), alTocar, Modifier.graphicsLayer { rotationZ = giro }.padding(horizontal = nivel.margen)) {
+    val patrocinio = if (fila.noticia.patrocinio) "Patrocinio, " else ""
+    Fila(fila, lugar, estado, patrocinio + caducaEn(espera.dias), alTocar, Modifier.graphicsLayer { rotationZ = giro }.padding(horizontal = nivel.margen)) {
         Carta(espera, nivel, it, Modifier.sigueAlDedo(fila, estado))
     }
 }
@@ -256,6 +257,7 @@ private fun Carta(espera: EnEspera, nivel: Urgencia, presionada: Boolean, modifi
                     espera.noticia.newsletter.nombre, maxLines = 1,
                     style = cuerpo(12.5.sp, peso = FontWeight.Bold).copy(color = tinta(nivel.nombre)),
                 )
+                if (espera.noticia.patrocinio) MarcaDePatrocinio()
                 BasicText(
                     espera.noticia.seccion, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = cuerpo(12.5.sp).copy(color = tinta(nivel.dato)),

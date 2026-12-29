@@ -86,13 +86,13 @@ A veces hay una encuesta a los lectores (`id="reader-survey"`, vista en AI el 20
   - una sección trae links y ninguna noticia;
   - no aparece nada del final del correo, señal de que llegó cortado.
 - **No es error ni duda:** que falle la imagen o el redirect, un patrocinio incompleto, una encuesta o cualquier otra cosa que no sea una noticia.
-- Config muestra un aviso con el newsletter, la fecha y un botón de Reintentar.
+- Config muestra los correos con error que siguen en la bandeja, con su newsletter, la fecha en que llegaron y un botón de Reintentar, que los vuelve a leer aunque ya hayan pasado los 3 días. Los que tienen dudas solo los avisa la cinta, porque volver a extraerlos duplicaría sus noticias.
 
 ## Modelo de datos
 
 **Noticia:** id, título, resumen, URL final, archivo de su imagen, si ya se buscaron su link e imagen, etiqueta, newsletter, sección (texto y emoji), es patrocinio, fecha de la edición, estado, fecha de cambio de estado, cuándo se guardó, id del correo de origen, posición en el mazo.
 
-**Correo procesado:** `internetMessageId`, estado (extraído, movido a eliminados, con error, con dudas) y día del primer error o de la duda. Config necesitará además el newsletter y la fecha de los que tienen error.
+**Correo procesado:** `internetMessageId`, estado (extraído, movido a eliminados, con error, con dudas) día del primer error o de la duda y, si tiene error, su newsletter y la fecha en que llegó.
 
 **Newsletter:** nombre, encendido o apagado, posición en mi orden.
 
@@ -117,7 +117,7 @@ Reglas:
 
 ## Pantallas
 
-Navegación inferior: Inicio y Guardado. Config, arriba a la derecha de la mesa. El wireframe es `Wireframes0.png`.
+Navegación inferior: Inicio y Guardado. Config, arriba a la derecha de la mesa y de “Terminaste por hoy”. El wireframe es `Wireframes0.png`.
 
 ### Primera vez
 
@@ -126,7 +126,9 @@ Cuatro cartas que se deslizan: a la derecha se acepta y a la izquierda se deja p
 1. Conectar Outlook (obligatorio).
 2. Permitir notificaciones.
 3. Quitar la restricción de batería.
-4. Ordenar los newsletters.
+4. Ordenar los newsletters: AI, Dev e InfoSec, aunque todavía no llegue ninguno.
+
+Si se cierra la app a la mitad, sigue en el mismo paso.
 
 ### Inicio
 
@@ -160,9 +162,9 @@ La última que guardé primero, con los mismos filtros, aparte de los de la List
 ### Config
 
 - Cuenta de Outlook conectada.
-- Orden de los newsletters, y encender o apagar cada uno.
-- Mostrar patrocinios: apagado por defecto. Ocultos no cuentan en los contadores ni en la notificación.
-- Notificación diaria encendida o apagada, y su hora en pasos de 15 minutos. Por defecto, 10:00.
+- Orden de los newsletters, y encender o apagar cada uno. Con todos apagados, la mesa lo dice.
+- Mostrar patrocinios: apagado por defecto. Ocultos no cuentan en los contadores ni en la notificación. Los que ya guardé siguen en Guardado.
+- Notificación diaria encendida o apagada, y su hora en pasos de 15 minutos. Por defecto, 10:00. Encenderla pide el permiso de Android si falta.
 - Correos con error, con Reintentar.
 
 ### Sesión caducada

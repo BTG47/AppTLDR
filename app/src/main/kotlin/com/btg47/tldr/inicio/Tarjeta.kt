@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -116,6 +117,11 @@ internal fun Tarjeta(tarjeta: TarjetaViva, estado: EstadoInicio, medidas: Medida
         Column(Modifier.fillMaxSize().graphicsLayer().clip(FormaTarjeta).background(Colores.Tarjeta)) {
             val altoImagen by animateDpAsState(if (tarjeta.abierta) 84.dp else medidas.imagen, tween(340), label = "imagen")
             ImagenDeNoticia(tarjeta, estado, mundo, Modifier.fillMaxWidth().height(altoImagen))
+            if (tarjeta.paso != null) {
+                TextoDePaso(tarjeta, tarjeta.paso, estado, Modifier.weight(1f).fillMaxWidth())
+                LetraContenida { AccionesDePaso(tarjeta, tarjeta.paso, estado, mundo, alFrente) }
+                return@Column
+            }
             Texto(tarjeta, estado, mundo, Modifier.weight(1f))
             val contexto = LocalContext.current
             LetraContenida {
@@ -148,7 +154,7 @@ private fun Filo(estado: EstadoInicio, mundo: Mundo) {
 }
 
 /** Entrada escalonada al abrir un mazo: cada parte llega 40 ms después de la anterior. */
-private fun Modifier.llega(tarjeta: TarjetaViva, estado: EstadoInicio, orden: Int) = graphicsLayer {
+internal fun Modifier.llega(tarjeta: TarjetaViva, estado: EstadoInicio, orden: Int) = graphicsLayer {
     estado.cuadro
     val p = Suave((tarjeta.entrada - orden * .04f) / .38f)
     translationX = (1 - p) * 26 * density
@@ -171,13 +177,13 @@ private fun ImagenDeNoticia(tarjeta: TarjetaViva, estado: EstadoInicio, mundo: M
                 val p = Suave(tarjeta.entrada / .42f)
                 Poligono(0f, 0f, p, 0f, p, 1 - .18f * p, 0f, 1f)
             }
-        }.background(mundo.hondo),
+        }.background(tarjeta.noticia.hondo),
     ) {
         if (imagen == null || !cubre) {
             val densidad = LocalDensity.current
-            val palabra = titular(densidad.fijo(132f), .8f).copy(color = mundo.acento, letterSpacing = (-.03).em)
+            val palabra = titular(densidad.fijo(132f), .8f).copy(color = tarjeta.noticia.colorDePalabra, letterSpacing = (-.03).em)
             BasicText(
-                tarjeta.noticia.seccion.substringBefore(" & "),
+                tarjeta.noticia.palabra,
                 Modifier.clearAndSetSemantics {}
                     .offset((-8).dp, 22.dp)
                     .wrapContentSize(Alignment.TopStart, unbounded = true)
@@ -215,8 +221,9 @@ private fun Texto(tarjeta: TarjetaViva, estado: EstadoInicio, mundo: Mundo, modi
     ) {
         Row(Modifier.fillMaxWidth().llega(tarjeta, estado, 1), Arrangement.SpaceBetween) {
             val dato = cuerpo(13.5.sp).copy(color = Colores.Secundario)
+            if (noticia.patrocinio) MarcaDePatrocinio(Modifier.padding(end = 8.dp))
             BasicText(noticia.seccion, Modifier.weight(1f), dato, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            BasicText(tarjeta.dias?.let(::caducaEn) ?: noticia.etiqueta, Modifier.padding(start = 8.dp), dato, maxLines = 1)
+            BasicText(tarjeta.dias?.let(::caducaEn) ?: noticia.tiempo, Modifier.padding(start = 8.dp), dato, maxLines = 1)
         }
         val titulo = remember(noticia.titulo) { tituloDeNoticia(noticia.titulo) }
         BasicText(
@@ -267,25 +274,35 @@ private fun LeerMas(texto: String, mundo: Mundo, alTocar: () -> Unit) {
 
 @Composable
 private fun Acciones(noticia: Noticia, mundo: Mundo, activas: Boolean, conGuardar: Boolean, abre: () -> Unit, decide: (Decision) -> Unit) {
-    Row(
-        Modifier.padding(start = 12.dp, end = 12.dp, bottom = 22.dp).height(48.dp),
-        Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
-    ) {
+    FilaDeAcciones {
         Accion("← Eliminar", "Eliminar ${noticia.titulo}", Iconos.Eliminar, activas) { decide(Decision.Eliminar) }
-        Row(
-            Modifier.weight(1f).boton(null, abre, activas).height(44.dp).background(mundo.acento, FormaBoton),
-            Arrangement.Center, Alignment.CenterVertically,
-        ) {
-            BasicText("Abrir artículo", style = titular(19.sp).copy(color = mundo.sobreAcento), maxLines = 1)
-            Spacer(Modifier.width(6.dp))
-            Icono(Iconos.Abrir, mundo.sobreAcento, 18.dp)
-        }
+        BotonPrincipal("Abrir artículo", Iconos.Abrir, mundo, activas, abre)
         if (conGuardar) Accion("Guardar →", "Guardar ${noticia.titulo}", Iconos.Guardar, activas) { decide(Decision.Guardar) }
     }
 }
 
 @Composable
-private fun Accion(leyenda: String, descripcion: String, icono: ImageVector, activa: Boolean, alTocar: () -> Unit) {
+internal fun FilaDeAcciones(contenido: @Composable RowScope.() -> Unit) = Row(
+    Modifier.padding(start = 12.dp, end = 12.dp, bottom = 22.dp).height(48.dp),
+    Arrangement.spacedBy(4.dp), Alignment.CenterVertically, contenido,
+)
+
+@Composable
+internal fun RowScope.BotonPrincipal(texto: String, icono: ImageVector?, mundo: Mundo, activo: Boolean, alTocar: () -> Unit) {
+    Row(
+        Modifier.weight(1f).boton(null, alTocar, activo).height(44.dp).background(mundo.acento, FormaBoton),
+        Arrangement.Center, Alignment.CenterVertically,
+    ) {
+        BasicText(texto, style = titular(19.sp).copy(color = mundo.sobreAcento), maxLines = 1)
+        if (icono != null) {
+            Spacer(Modifier.width(6.dp))
+            Icono(icono, mundo.sobreAcento, 18.dp)
+        }
+    }
+}
+
+@Composable
+internal fun Accion(leyenda: String, descripcion: String, icono: ImageVector, activa: Boolean, alTocar: () -> Unit) {
     Column(
         Modifier.width(72.dp).height(48.dp).boton(descripcion, alTocar, activa),
         Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,

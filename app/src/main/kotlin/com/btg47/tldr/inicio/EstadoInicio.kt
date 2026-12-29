@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.btg47.tldr.articulos.Vista
+import com.btg47.tldr.correo.Aviso
 import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.fondo.Fondo
 import com.btg47.tldr.fondo.Fondo.Companion.ANCHO
@@ -22,6 +23,7 @@ import com.btg47.tldr.revision.de
 import com.btg47.tldr.revision.secciones
 import com.btg47.tldr.ui.LISTO
 import com.btg47.tldr.ui.Mundo
+import com.btg47.tldr.ui.MundoConfig
 import com.btg47.tldr.ui.MundoEnEspera
 import com.btg47.tldr.ui.MundoGuardado
 import com.btg47.tldr.ui.MundoLista
@@ -52,6 +54,9 @@ private const val SE_RESISTE = .15f
 /** Desde dónde regresa a los lados una tarjeta que ya había salido. */
 private const val FUERA_AL_LADO = 420f
 
+private const val MINUTOS_POR_DIENTE = 15
+private const val MINUTOS_DEL_DIA = 24 * 60
+
 /** Lo que tardan las etiquetas en dejar su lugar a la pila de En espera, en segundos. */
 private const val DEJA_LA_MESA = .26f
 
@@ -68,7 +73,7 @@ class PorDeshacer(val noticia: Noticia, val decision: Decision, val espera: EnEs
 data class Filtros(val newsletter: String? = null, val seccion: String? = null) : Serializable
 
 /** [Fin] es "Terminaste por hoy". */
-enum class Pantalla { Mesa, Lista, Mazo, EnEspera, Fin, Guardado }
+enum class Pantalla { Mesa, Lista, Mazo, EnEspera, Fin, Guardado, Config, PrimeraVez }
 
 /**
  * Lo que pasa en Inicio: la mesa, la Lista, el mazo abierto y sus tarjetas en movimiento, la pila de En espera y Guardado.
@@ -90,6 +95,8 @@ class EstadoInicio(
     /** Viven fuera para que duren hasta cerrar la app, aunque la pantalla se vuelva a armar. */
     private val filtrosDeLista: MutableState<Filtros> = mutableStateOf(Filtros()),
     private val filtrosDeGuardado: MutableState<Filtros> = mutableStateOf(Filtros()),
+    /** Cuántos pasos de la primera vez ya se contestaron. */
+    pasos: Int = Paso.entries.size,
     private val vibra: () -> Unit,
 ) {
     var cuadro by mutableIntStateOf(0)
@@ -103,6 +110,7 @@ class EstadoInicio(
         }
     var pantalla by mutableStateOf(
         when {
+            pasos < Paso.entries.size -> Pantalla.PrimeraVez
             inicial.terminada -> Pantalla.Fin
             enLista -> Pantalla.Lista
             else -> Pantalla.Mesa
@@ -153,7 +161,9 @@ class EstadoInicio(
     var porDeshacer by mutableStateOf<PorDeshacer?>(null)
         private set
 
-    val llavero = Llavero(inicial.newsletters, fondo)
+    /** Cambia cuando en Config se enciende, apaga u ordena un newsletter. */
+    var llavero by mutableStateOf(Llavero(inicial.newsletters, fondo))
+        private set
 
     /** La noticia más nueva que ya se mostró. */
     private var ultimoId = inicial.ultimoId
@@ -205,6 +215,12 @@ class EstadoInicio(
             pila.abre(filas())
             fondo.abre(mundoConFiltros, Fondo.INICIO_X, Fondo.INICIO_Y, inmediato = true, letrero = MundoLista.nombre, avisa = true)
         }
+        if (pantalla == Pantalla.PrimeraVez) {
+            val paso = Paso.entries[pasos]
+            reparteDesde(paso)
+            mano.first().alzada.fija(1f)
+            fondo.abre(paso.noticia.newsletter.mundo, Fondo.INICIO_X, Fondo.INICIO_Y, inmediato = true, letrero = paso.letrero)
+        }
         if (quieto) aquieta()
     }
 
@@ -212,7 +228,7 @@ class EstadoInicio(
     private val tarjetaALaVista get() = llavero.avance >= CUBRE
 
     /** La de una fila no sale de una etiqueta: se ve desde que se abre. */
-    fun seVe(tarjeta: TarjetaViva) = tarjeta.deFila || tarjetaALaVista
+    fun seVe(tarjeta: TarjetaViva) = tarjeta.deFila || tarjeta.paso != null || tarjetaALaVista
 
     /** Las tarjetas y las etiquetas ocupan el mismo lugar en cualquier pantalla. */
     fun acomoda(medidas: Medidas) {
@@ -250,6 +266,7 @@ class EstadoInicio(
             Pantalla.EnEspera -> pila.acomoda(filas())
             Pantalla.Lista -> if (pila.filas.isEmpty()) pila.abre(filas()) else pila.acomoda(filas())
             Pantalla.Fin -> if (!revision.terminada) aSuVista()
+            Pantalla.Config, Pantalla.PrimeraVez -> if (llavero.etiquetas.map { it.newsletter } != revision.newsletters) armaMesa()
             Pantalla.Mesa, Pantalla.Guardado -> Unit
         }
         asienta()
@@ -260,6 +277,16 @@ class EstadoInicio(
         if (fondo.aviso == texto) return
         fondo.aviso = texto
         repinta()
+    }
+
+    /** Las etiquetas no se ven: se pueden cambiar sin interrumpir nada. */
+    val sinMesa get() = pantalla == Pantalla.Config || pantalla == Pantalla.PrimeraVez
+
+    /** Otras etiquetas, con el tamaño y la separación que les toca según cuántas son. */
+    private fun armaMesa() {
+        val medidas = llavero.medidas
+        llavero = Llavero(revision.newsletters, fondo).also { it.medidas = medidas }
+        cuentaPorVer()
     }
 
     /** Donde Inicio ya no lleva a otro lado. */
@@ -338,6 +365,169 @@ class EstadoInicio(
         asienta()
     }
 
+    // --- Config ---
+
+    /** Se encendió algo cuyos correos o imágenes faltan por traer. */
+    var alEncender: () -> Unit = {}
+
+    /** Se está eligiendo la hora del aviso, que es [hora], en minutos desde la medianoche. */
+    var eligiendoHora by mutableStateOf(false)
+        private set
+    var hora by mutableIntStateOf(0)
+        private set
+    private var horaInicial = 0
+    var alCambiarHora: (Int) -> Unit = {}
+
+    /** Abre Config, con el círculo desde ([x], [y]). Lo último que se decidió queda firme: aquí no hay dónde deshacerlo. */
+    fun abreConfig(x: Float, y: Float) {
+        if (pantalla == Pantalla.Config) return
+        deja(Pantalla.Config)
+        porDeshacer = null
+        fondo.abre(MundoConfig, x, y, quieto)
+        asienta()
+    }
+
+    fun enciende(newsletter: Newsletter, si: Boolean) {
+        revision = revision.enciende(newsletter, si)
+        almacen?.enciende(newsletter, si)
+        cambioEnConfig(if (si) 260f else -260f)
+        if (si) alEncender()
+    }
+
+    fun sube(newsletter: Newsletter) {
+        revision = revision.sube(newsletter)
+        almacen?.ordena(revision.todos)
+        cambioEnConfig(300f)
+    }
+
+    fun muestraPatrocinios(si: Boolean) {
+        revision = revision.copy(conPatrocinios = si)
+        cambioEnConfig(if (si) 260f else -260f)
+        if (si) alEncender()
+    }
+
+    private fun cambioEnConfig(prisa: Float) {
+        armaMesa()
+        apura(prisa)
+    }
+
+    /** El engranaje y la cinta responden a lo que se tocó. */
+    fun apura(prisa: Float) {
+        fondo.apura(prisa)
+        asienta()
+        repinta()
+    }
+
+    fun eligeHora(desde: Int) {
+        horaInicial = desde
+        hora = desde
+        eligiendoHora = true
+        fondo.engranaje.elige()
+        asienta()
+    }
+
+    fun dejaHora() {
+        eligiendoHora = false
+        fondo.engranaje.deja()
+    }
+
+    fun tomaEngranaje() = fondo.engranaje.toma()
+
+    fun giraEngranaje(recorrido: Float) {
+        fondo.engranaje.gira(recorrido)
+        leeHora()
+        repinta()
+    }
+
+    fun sueltaEngranaje(velocidad: Float) {
+        fondo.engranaje.suelta(velocidad)
+        asienta()
+    }
+
+    fun pasaDiente(cuantos: Int) {
+        fondo.engranaje.pasa(cuantos)
+        leeHora()
+        asienta()
+    }
+
+    /** Cada diente son 15 minutos; después de las 23:45 siguen las 0:00. */
+    private fun leeHora() {
+        val leida = (horaInicial + fondo.engranaje.dientes * MINUTOS_POR_DIENTE).mod(MINUTOS_DEL_DIA)
+        if (!eligiendoHora || leida == hora) return
+        hora = leida
+        vibra()
+        alCambiarHora(leida)
+    }
+
+    // --- La primera vez ---
+
+    var alConectar: () -> Unit = {}
+
+    /** Se contestó un paso: se aceptó o fue "Ahora no". */
+    var alContestar: (Paso, Boolean) -> Unit = { _, _ -> }
+
+    /** Hay sesión en Outlook: sin ella no se pasa del primer paso. [avisoDeOutlook]: por qué no se pudo, si se intentó. */
+    var conectado by mutableStateOf(false)
+        private set
+    var avisoDeOutlook by mutableStateOf<Aviso?>(null)
+        private set
+
+    /** Las cuñas dicen lo que hace este paso, y no Guardar y Eliminar. */
+    var pasoEnCunas by mutableStateOf<Paso?>(null)
+        private set
+
+    fun sabeDeOutlook(conectado: Boolean, aviso: Aviso?) {
+        avisoDeOutlook = aviso
+        if (conectado == this.conectado) return
+        this.conectado = conectado
+        val frente = mano.firstOrNull() ?: return
+        if (!conectado || frente.paso != Paso.Outlook) return
+        // La tarjeta se asoma hacia donde hay que deslizarla
+        if (!quieto && tomada == null) {
+            frente.entrada = 0f
+            frente.vx = 620f
+            fondo.empuja(0)
+        }
+        repinta()
+    }
+
+    private fun reparteDesde(paso: Paso) {
+        val yaEstan = mano.map { it.paso }
+        mano += Paso.entries.drop(paso.ordinal).take(3).filter { it !in yaEstan }.map { TarjetaViva(it.noticia, turno++, paso = it) }
+    }
+
+    private fun contesta(tarjeta: TarjetaViva, paso: Paso, decision: Decision) {
+        if (!pasoElPunto) vibra()
+        tomada = null
+        pasoElPunto = false
+        pasoEnCunas = paso
+        elegido = tarjeta.noticia.newsletter
+        pulso = decision
+        quedaPulso = .18f
+        mano.removeAt(0)
+        tarjeta.lanza(decision.salida)
+        salientes += tarjeta
+        fondo.empuja(decision.salida.x)
+        alContestar(paso, decision == Decision.Guardar)
+        val lado = ANCHO / 2 * (1 + decision.salida.x)
+        val siguiente = Paso.entries.getOrNull(paso.ordinal + 1)
+        if (siguiente == null) {
+            if (revision.terminada) termina(MundoEnEspera, lado, 420f) else aLaMesa(lado, 420f)
+            return
+        }
+        reparteDesde(siguiente)
+        mano.first().alzada.velocidad = 2f
+        fondo.abre(siguiente.noticia.newsletter.mundo, lado, 420f, quieto, letrero = siguiente.letrero)
+        asienta()
+    }
+
+    /** Si [tarjeta] se puede ir por ahí. */
+    private fun admite(tarjeta: TarjetaViva, decision: Decision) = when (decision) {
+        Decision.Guardar -> !tarjeta.guardada && (tarjeta.paso != Paso.Outlook || conectado)
+        Decision.Eliminar -> tarjeta.paso?.seSalta != false
+        Decision.Despues -> !tarjeta.deFila && tarjeta.paso == null
+    }
+
     // --- La Lista, En espera, Guardado y el final del día ---
 
     /** Lo que se ve deja su lugar a [otra]. El llavero regresa a la mesa sin que se note. */
@@ -357,6 +547,7 @@ class EstadoInicio(
         tomada = null
         pasoElPunto = false
         pendiente = null
+        dejaHora()
         llavero.enfoca(null)
         cuentaPorVer()
         pantalla = otra
@@ -669,7 +860,8 @@ class EstadoInicio(
 
     fun decide(tarjeta: TarjetaViva, decision: Decision) {
         if (tarjeta !== mano.firstOrNull() || porRepartir || !seVe(tarjeta)) return
-        if (decision == Decision.Despues && tarjeta.deFila || decision == Decision.Guardar && tarjeta.guardada) return
+        if (!admite(tarjeta, decision)) return
+        if (tarjeta.paso != null) return contesta(tarjeta, tarjeta.paso, decision)
         val conDedo = tomada === tarjeta
         if (!pasoElPunto) vibra()
         tomada = null
@@ -757,17 +949,24 @@ class EstadoInicio(
         frente.entrada = 9f
         pasoElPunto = false
         tomada = frente
+        pasoEnCunas = frente.paso
+        elegido = frente.noticia.newsletter
         tomadaX = frente.x
         tomadaY = frente.y
         return frente
     }
 
-    /** [dx], [dy]: cuánto se ha movido el dedo. La tarjeta se resiste hacia donde no hace nada: abajo, o arriba si se abrió desde una fila; y a la derecha si ya está guardada. */
+    /** [dx], [dy]: cuánto se ha movido el dedo. La tarjeta se resiste hacia donde no hace nada: abajo, o arriba si se abrió desde una fila; a la derecha si ya está guardada, y a donde no se pueda contestar un paso. */
     fun arrastra(dx: Float, dy: Float) {
         val tarjeta = tomada ?: return
-        tarjeta.x = if (tarjeta.guardada) resiste(tomadaX + dx, tomadaX) else tomadaX + dx
+        val x = tomadaX + dx
+        tarjeta.x = when {
+            x > 0 && !admite(tarjeta, Decision.Guardar) -> resiste(x, tomadaX)
+            x < 0 && !admite(tarjeta, Decision.Eliminar) -> -resiste(-x, -tomadaX)
+            else -> x
+        }
         tarjeta.y = tomadaY + when {
-            tarjeta.abierta && !tarjeta.deFila -> 0f
+            tarjeta.soloALosLados -> 0f
             abs(tarjeta.x) > abs(dy) -> dy * .12f
             (dy > 0) != tarjeta.deFila -> dy * .18f
             else -> dy
@@ -789,19 +988,19 @@ class EstadoInicio(
     fun suelta(vx: Float, vy: Float) {
         val tarjeta = tomada ?: return
         tarjeta.vx = vx
-        tarjeta.vy = if (tarjeta.abierta && !tarjeta.deFila) 0f else vy
+        tarjeta.vy = if (tarjeta.soloALosLados) 0f else vy
         val px = tarjeta.x + tarjeta.vx * .12f
         val py = -subida(tarjeta) + tarjeta.vy * .12f
+        val haciaDonde = if (px > 0) Decision.Guardar else Decision.Eliminar
         when {
-            abs(px) > PUNTO && abs(px) > abs(py) && px * tarjeta.x > 0 && !(tarjeta.guardada && px > 0) ->
-                decide(tarjeta, if (px > 0) Decision.Guardar else Decision.Eliminar)
+            abs(px) > PUNTO && abs(px) > abs(py) && px * tarjeta.x > 0 && admite(tarjeta, haciaDonde) -> decide(tarjeta, haciaDonde)
             !tarjeta.deFila && py < -PUNTO && subida(tarjeta) > 0 -> decide(tarjeta, Decision.Despues)
             tarjeta.deFila && py > PUNTO && subida(tarjeta) < 0 -> cierraDetalle()
             else -> cancela()
         }
     }
 
-    /** Una Guardada apenas pasa a la derecha de su lugar, o de donde se atrapó: así no brinca si venía de regreso. */
+    /** Hacia donde no hace nada, apenas pasa de su lugar, o de donde se atrapó: así no brinca si venía de regreso. */
     private fun resiste(x: Float, tomadaEn: Float): Float {
         val tope = max(0f, tomadaEn)
         return if (x > tope) tope + (x - tope) * SE_RESISTE else x
@@ -869,10 +1068,11 @@ class EstadoInicio(
         fondo.avanza(dt, frente?.x ?: 0f, enMesa = pantalla == Pantalla.Mesa)
         llavero.avanza(dt)
         if (llavero.enMesa) pendiente?.let(::abre)
+        if (eligiendoHora) leeHora()
         if (conFilas && pila.avanza(dt, conDetalle = detalle != null)) siSalioLaUltima()
     }
 
-    private val seVanLasEtiquetas get() = conFilas || pantalla == Pantalla.Fin
+    private val seVanLasEtiquetas get() = pantalla != Pantalla.Mesa && pantalla != Pantalla.Mazo
 
     private fun avanzaCunas(dt: Float) {
         val tarjeta = tomada
@@ -888,10 +1088,11 @@ class EstadoInicio(
         }
     }
 
-    private fun avanceDelDedo(tarjeta: TarjetaViva, decision: Decision) = when (decision) {
-        Decision.Guardar -> if (tarjeta.guardada) 0f else tarjeta.x / PUNTO
-        Decision.Eliminar -> -tarjeta.x / PUNTO
-        Decision.Despues -> if (!tarjeta.deFila && abs(tarjeta.x) < 50) subida(tarjeta) / PUNTO else 0f
+    private fun avanceDelDedo(tarjeta: TarjetaViva, decision: Decision) = when {
+        !admite(tarjeta, decision) -> 0f
+        decision == Decision.Guardar -> tarjeta.x / PUNTO
+        decision == Decision.Eliminar -> -tarjeta.x / PUNTO
+        else -> if (abs(tarjeta.x) < 50) subida(tarjeta) / PUNTO else 0f
     }.coerceIn(0f, 1f)
 
     // --- Animaciones de Android desactivadas ---

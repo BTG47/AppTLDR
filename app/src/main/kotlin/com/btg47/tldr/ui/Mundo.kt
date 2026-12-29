@@ -3,7 +3,7 @@ package com.btg47.tldr.ui
 import androidx.compose.ui.graphics.Color
 import com.btg47.tldr.revision.Newsletter
 
-enum class Atmosfera { Agua, Noche, Malla, Arcos, Meteoros, Caratula, Listones }
+enum class Atmosfera { Agua, Noche, Malla, Arcos, Meteoros, Caratula, Listones, Engranes }
 
 /** Colores comunes a todos los mundos (guía visual, "Colores"). */
 object Colores {
@@ -74,6 +74,15 @@ val MundoMesa = neutro("TLDR", Atmosfera.Meteoros)
 val MundoLista = neutro("Lista", Atmosfera.Arcos)
 val MundoEnEspera = neutro("En espera", Atmosfera.Caratula, adorno = Colores.Gris)
 val MundoGuardado = neutro("Guardado", Atmosfera.Listones)
+
+val MundoConfig = Mundo(
+    nombre = "Config",
+    acento = Color(0xFFF1F1F4), sobreAcento = Colores.Tinta, textoAcento = Color(0xFFF1F1F4),
+    tinte = Color(0xFFA9ABB5), hondo = Color(0xFF2A2C34),
+    horizonteArriba = Color(0xFF2A2C34), horizonteAbajo = Color.Black, luz = Color.White,
+    adorno = Color(0xFF33353E), adornoHondo = Color(0xFF08090B), atmosfera = Atmosfera.Engranes,
+    cinta = Color.White,
+)
 
 /** Lo que dice la cinta al terminar por hoy, y un mazo terminado. */
 const val LISTO = "Listo"

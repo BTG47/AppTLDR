@@ -149,7 +149,9 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 - **Fondo:** un engranaje de 48 dientes, oscuro y con filo blanco, en el lugar del horizonte. Mueve a otro de 8 dientes, blanco sólido. Giran despacio y se aceleran al cambiar un ajuste.
 - **Newsletters:** nombres a 46 sp en escalera, con flecha para subir y un interruptor inclinado en su acento.
 - **Hora del aviso:** al tocarla, los ajustes salen y la hora queda a 142 sp. Se gira el engranaje con el dedo: un diente son 15 minutos, hacia la derecha es más tarde y siempre descansa en un diente, con una vibración corta. Los botones − y + hacen lo mismo.
-- **Correo con error:** franja blanca con Reintentar en negro.
+- **Con más de tres newsletters:** nombres a 34 sp. Los ajustes se recorren y se desvanecen al llegar al engranaje.
+- **Newsletter apagado:** su nombre queda al 35 % y su interruptor, gris.
+- **Correo con error:** franja blanca con Reintentar en negro, que dice “Leyendo…” mientras tanto.
 
 ## Casos especiales
 
@@ -158,15 +160,17 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 - **La cinta de la mesa avisa:** con la misma forma de 46 dp, blanca y con texto negro de 28 sp, dice “Conectar Outlook” la primera vez, “Conectando con Outlook…”, “Actualizando…” al jalar, “Sin internet /// Jala para reintentar”, “No se pudo revisar tu correo /// Jala para reintentar”, “No se pudo leer un correo de TLDR /// Sigue en tu bandeja”, “Puede faltar una noticia de TLDR /// Revisa tu bandeja”, “No se pudo conectar Outlook /// Toca para reintentar” o “Sin internet para conectar Outlook /// Toca para reintentar”. Se toca solo cuando pide conectar. Al abrir la app se actualiza sin avisar.
 - **Jalar para actualizar:** hacia abajo desde cualquier lugar de la mesa que no sea una etiqueta ni la cinta cuando pide conectar, y desde la Lista si no hay Nuevas. La cinta y el encabezado bajan con el dedo, hasta 46 dp y con resistencia (35 %). Vibra al pasar 110 dp y actualiza al soltar; si no, regresa con resorte.
 - **Mesa sin newsletters:** el encabezado dice “Buscando noticias…”, “Hoy no han llegado noticias” o, si algo falta o falló, “Aún no hay noticias”. Debajo, a 15.5 sp, qué hacer. El título se encoge si no cabe.
+- **Mesa con todo apagado:** “Todo está apagado” y “Enciende un newsletter en Config para ver sus noticias.”
 - **Mesa sin nada por ver:** con noticias En espera, el encabezado dice “No hay noticias por ver”; si hoy no llegó nada, lo mismo que la mesa sin newsletters.
 - **Más de tres newsletters:** en la mesa caben cinco etiquetas; desde la sexta se gira el globo y la siguiente asoma. Los newsletters nuevos usan el tema neutro.
 - **Noticia sin imagen:** la primera parte del nombre de su sección, a 132 sp en el acento, recortada por el borde y con deriva lenta. Si la imagen llega con la tarjeta ya a la vista, aparece sobre la palabra en 0.34 s.
-- **Terminaste por hoy:** título a 76 sp, cuándo llegan las siguientes y una luna. El horizonte sube 120 dp. Se queda en el mundo del último mazo; si se acabó la pila o la app se abre así, en la carátula de En espera.
+- **Terminaste por hoy:** título a 76 sp, cuándo llegan las siguientes y una luna. El ícono de Config sigue donde está en la mesa. El horizonte sube 120 dp. Se queda en el mundo del último mazo; si se acabó la pila o la app se abre así, en la carátula de En espera.
 
 ## Primera vez
 
 - **Cuatro cartas** con los gestos del mazo, cada una en un mundo: Outlook (AI), avisos (Dev), batería (InfoSec) y orden (neutro). La cinta dice “Paso 1 de 4” y la imagen es una palabra enorme.
 - **Derecha acepta, izquierda es “Ahora no”.** Cada carta tiene botones equivalentes. Outlook no avanza hasta conectar; ya conectada, la carta enseña a deslizar.
+- **Si no se pudo conectar:** el texto de la carta dice por qué y el botón vuelve a intentarlo.
 - **Orden:** los newsletters a 42 sp, numerados, con flecha para subir.
 
 ## Widget

@@ -236,8 +236,7 @@ private fun Filas(estado: EstadoInicio, toque: Toque, quieto: Boolean) {
         itemsIndexed(pila.filas, key = { _, fila -> fila.noticia.id }) { i, fila ->
             val seMueve = if (quieto) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
             val noticia = fila.noticia
-            val dato = listOf(noticia.seccion, noticia.etiqueta).filter { it.isNotEmpty() }.joinToString(", ")
-            Fila(fila, i, estado, dato, { estado.abreDetalle(fila, toque.x, toque.y) }, seMueve.sigueLaCurva { lista.layoutInfo.viewportSize.height }) {
+            Fila(fila, i, estado, noticia.datos, { estado.abreDetalle(fila, toque.x, toque.y) }, seMueve.sigueLaCurva { lista.layoutInfo.viewportSize.height }) {
                 FilaDeLista(fila, estado, presionada = it)
             }
         }
@@ -271,11 +270,12 @@ private fun BoxScope.FilaDeLista(fila: FilaViva, estado: EstadoInicio, presionad
             val dato = cuerpo(12.5.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 BasicText(noticia.newsletter.nombre, style = cuerpo(12.5.sp, peso = FontWeight.Bold).copy(color = tinta(mundo.textoAcento)), maxLines = 1)
+                if (noticia.patrocinio) MarcaDePatrocinio()
                 BasicText(
                     noticia.seccion, Modifier.weight(1f), dato.copy(color = tinta(Colores.Secundario)),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                BasicText(noticia.etiqueta, style = dato.copy(color = tinta(Colores.Secundario)), maxLines = 1)
+                BasicText(noticia.tiempo, style = dato.copy(color = tinta(Colores.Secundario)), maxLines = 1)
             }
             BasicText(
                 noticia.titulo, Modifier.padding(top = 5.dp), titular(19.5.sp, 1.06f).copy(color = tinta(Colores.Texto)),
@@ -290,16 +290,16 @@ private fun BoxScope.FilaDeLista(fila: FilaViva, estado: EstadoInicio, presionad
 private fun Miniatura(noticia: Noticia, estado: EstadoInicio, mundo: Mundo, modifier: Modifier) {
     val archivo by remember(estado, noticia) { derivedStateOf { estado.vista(noticia).imagen } }
     val imagen = archivo?.let { imagenDeNoticia(it, mini = true) }
-    Box(modifier.clip(CorteMini).background(mundo.hondo)) {
+    Box(modifier.clip(CorteMini).background(noticia.hondo)) {
         if (imagen != null) {
             Image(
                 imagen, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
                 colorFilter = remember(mundo) { dosTintas(mundo.tinte) },
             )
         } else {
-            val palabra = titular(LocalDensity.current.fijo(74f), 78 / 74f).copy(color = mundo.acento, letterSpacing = (-.03).em)
+            val palabra = titular(LocalDensity.current.fijo(74f), 78 / 74f).copy(color = noticia.colorDePalabra, letterSpacing = (-.03).em)
             BasicText(
-                noticia.seccion.substringBefore(" & "),
+                noticia.palabra,
                 Modifier.offset(x = 20.dp).wrapContentSize(Alignment.TopStart, unbounded = true),
                 palabra, softWrap = false, maxLines = 1,
             )

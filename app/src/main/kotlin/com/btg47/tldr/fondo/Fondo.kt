@@ -59,6 +59,8 @@ class Fondo {
     val listones = List(LISTONES) { Liston(it) }
     var guardadas: List<Color> = emptyList()
 
+    val engranaje = Engranaje()
+
     /** El aro del llavero, donde chocan las cartas. */
     val globo = Globo()
     var mareas: List<Marea> = emptyList()
@@ -122,6 +124,11 @@ class Fondo {
         ondas += if (dx == 0) Onda(ANCHO / 2, 640f) else Onda(if (dx > 0) ANCHO else 0f, 520f)
     }
 
+    /** Lo que se cambia en Config acelera la cinta y el engranaje; negativo, los regresa un poco. */
+    fun apura(cuanto: Float) {
+        prisa += cuanto
+    }
+
     /** [x]: a qué altura del globo choca, de 24 a 364. [avance]: cuánto lleva ya recorrido. */
     fun cae(x: Float, avance: Float = 0f) {
         if (lluvia.size < 7) lluvia += Meteoro(x, cerca = ++caidas % 3 == 0, Random.nextFloat(), avance)
@@ -143,6 +150,7 @@ class Fondo {
         listones.forEach { it.giro.avanza((-mecidaX * .006f).coerceIn(-.5f, .5f), dt, .0005f) }
         prisa *= exp(-dt * 3.2f)
         cinta += (22 + prisa) * dt
+        engranaje.avanza(dt, prisa)
         arrastre += (arrastreTarjeta * .07f - arrastre) * min(1f, dt * 9)
         alza += (metaDeAlza - alza) * min(1f, dt * 4)
         ondas.removeAll { it.avance += dt / .6f; it.avance >= 1 }
@@ -184,6 +192,7 @@ class Fondo {
         vaivenX.fija(0f)
         vaivenY.fija(0f)
         listones.forEach { it.giro.fija(0f) }
+        engranaje.aquieta()
         if (!jalando) jalon.fija(0f)
         while (capas.size > 1) capas.removeAt(0)
         capas.single().avance = 1f
