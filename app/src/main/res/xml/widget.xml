@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4x2. No se puede hacer más chico, para que se lea; sí más grande. Lo actualiza la app: por eso no hay updatePeriodMillis -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget"
+    android:initialLayout="@layout/widget"
+    android:minHeight="140dp"
+    android:minResizeHeight="140dp"
+    android:minResizeWidth="250dp"
+    android:minWidth="250dp"
+    android:previewImage="@drawable/muestra_del_widget"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="4"
+    android:widgetCategory="home_screen" />

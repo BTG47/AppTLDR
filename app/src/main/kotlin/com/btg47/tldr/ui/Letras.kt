@@ -45,13 +45,16 @@ fun cuerpo(tamano: TextUnit, alto: Float = 1.2f, peso: FontWeight = FontWeight.M
 /** Alto natural de un renglón de Barlow, en veces el tamaño de la letra. */
 private const val ALTO_NATURAL = 1.2f
 
+/** Lo que Android agrega al alto de un texto, en pixeles: ver [sinAire]. */
+internal fun TextStyle.aire(densidad: Density) = with(densidad) { ((ALTO_NATURAL - lineHeight.value) * fontSize.toPx()).coerceAtLeast(0f) }
+
 /**
  * Android no baja el primer y el último renglón de su alto natural aunque el interlineado sea menor.
  * Quita ese sobrante, mitad arriba y mitad abajo, para que las medidas del diseño se cumplan.
  */
 fun Modifier.sinAire(estilo: TextStyle) = layout { medible, limites ->
     val texto = medible.measure(limites)
-    val sobra = ((ALTO_NATURAL - estilo.lineHeight.value) * estilo.fontSize.toPx()).roundToInt().coerceAtLeast(0)
+    val sobra = estilo.aire(this).roundToInt()
     layout(texto.width, (texto.height - sobra).coerceAtLeast(0)) { texto.place(0, -sobra / 2) }
 }
 

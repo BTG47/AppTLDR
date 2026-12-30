@@ -5,6 +5,7 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ListenableWorker
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
@@ -19,6 +20,7 @@ import java.time.LocalDateTime
 private const val CADA_MINUTOS = 30L
 internal const val SINCRONIZA = "sincroniza"
 internal const val AVISA = "avisa"
+internal const val CAMBIA_EL_DIA = "cambiaElDia"
 
 /** Trae los correos sin abrir la app. Android la despierta cada 30 minutos y [tocaSincronizar] decide si hace falta. */
 class Sincroniza(contexto: Context, datos: WorkerParameters) : CoroutineWorker(contexto, datos) {
@@ -41,6 +43,15 @@ class Avisa(contexto: Context, datos: WorkerParameters) : CoroutineWorker(contex
     }
 }
 
+/** A medianoche las Nuevas pasan a En espera, y el widget lo muestra sin que se abra la app. */
+class CambiaElDia(contexto: Context, datos: WorkerParameters) : CoroutineWorker(contexto, datos) {
+    override suspend fun doWork(): Result = withContext(Dispatchers.Main) {
+        (applicationContext as App).alDia.actualiza()
+        applicationContext.programaElCambioDeDia(ExistingWorkPolicy.APPEND_OR_REPLACE)
+        Result.success()
+    }
+}
+
 /** Sobrevive a que se cierre la app o se reinicie el teléfono. Se puede repetir sin perder el ritmo. */
 fun Context.programaLaSincronizacion() {
     val conInternet = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
@@ -49,8 +60,12 @@ fun Context.programaLaSincronizacion() {
 }
 
 /** [hora]: en minutos desde la medianoche. */
-fun Context.programaElAviso(hora: Int, siYaHay: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
-    // Un segundo después: si despertara justo antes de la hora, todavía no tocaría avisar
-    val pedido = OneTimeWorkRequestBuilder<Avisa>().setInitialDelay(faltaPara(hora, LocalDateTime.now()).plusSeconds(1)).build()
-    WorkManager.getInstance(this).enqueueUniqueWork(AVISA, siYaHay, pedido)
+fun Context.programaElAviso(hora: Int, siYaHay: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) = programa<Avisa>(AVISA, hora, siYaHay)
+
+fun Context.programaElCambioDeDia(siYaHay: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) = programa<CambiaElDia>(CAMBIA_EL_DIA, 0, siYaHay)
+
+private inline fun <reified T : ListenableWorker> Context.programa(nombre: String, hora: Int, siYaHay: ExistingWorkPolicy) {
+    // Un segundo después: si despertara justo antes de la hora, todavía no tocaría
+    val pedido = OneTimeWorkRequestBuilder<T>().setInitialDelay(faltaPara(hora, LocalDateTime.now()).plusSeconds(1)).build()
+    WorkManager.getInstance(this).enqueueUniqueWork(nombre, siYaHay, pedido)
 }

@@ -174,8 +174,9 @@ Una sola notificación, que no se repite hasta que vuelva a conectar, y la cinta
 ## Widget
 
 - Con Glance: la siguiente noticia del mazo (imagen, título, newsletter) y un contador de las que faltan hoy. Al tocarlo abre la app en esa tarjeta. Sin botones.
-- Sin Nuevas muestra el conteo de En espera; sin nada, “Terminaste por hoy”; con la sesión caducada, “Volver a conectar”.
-- Se actualiza con cada sincronización y cada decisión.
+- Sin Nuevas muestra el conteo de En espera; sin nada, “Terminaste por hoy”. Con la sesión caducada muestra “Volver a conectar”, aunque queden noticias, y al tocarlo inicia sesión.
+- La siguiente es la primera del primer mazo de la mesa con Nuevas; en En espera, la que caduca antes.
+- Se actualiza con cada sincronización, cada decisión y a medianoche.
 
 ## Notificación
 

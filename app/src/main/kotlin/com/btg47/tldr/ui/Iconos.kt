@@ -24,6 +24,9 @@ private fun trazo(nombre: String, vararg caminos: String) =
         }
     }.build()
 
+/** También se dibuja en el widget, que no usa Compose. */
+internal const val TRAZO_DE_LUNA = "M19 15A8.5 8.5 0 0 1 9 5a8.5 8.5 0 1 0 10 10z"
+
 object Iconos {
     val Eliminar = trazo("Eliminar", "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15")
     val Guardar = trazo("Guardar", "M6 3h12v18l-6-5-6 5z")
@@ -37,7 +40,7 @@ object Iconos {
     val No = trazo("No", "M5 5l14 14M19 5L5 19")
     val Si = trazo("Sí", "M4 12.5l5.5 5.5L20 6.5")
     val Sigue = trazo("Sigue", "M4 12h15M13 6l6 6-6 6")
-    val Luna = trazo("Luna", "M19 15A8.5 8.5 0 0 1 9 5a8.5 8.5 0 1 0 10 10z")
+    val Luna = trazo("Luna", TRAZO_DE_LUNA)
     val Reloj = trazo("Reloj", "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12z", "M12 7v5l3.5 2.5")
 }
 

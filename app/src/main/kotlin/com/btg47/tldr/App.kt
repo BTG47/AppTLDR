@@ -10,7 +10,11 @@ import com.btg47.tldr.correo.CuentaDeMicrosoft
 import com.btg47.tldr.correo.Sincronizador
 import com.btg47.tldr.datos.Ajustes
 import com.btg47.tldr.datos.Almacen
+import com.btg47.tldr.widget.AlDia
+import com.btg47.tldr.widget.contenido
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 class App : Application() {
@@ -26,10 +30,20 @@ class App : Application() {
 
     val notificador by lazy { Notificador(this, almacen, ajustes, getSharedPreferences("avisos", MODE_PRIVATE)) }
 
+    /** Lo que muestra el widget. */
+    val alDia by lazy { AlDia(this) { contenido(almacen.lee(LocalDate.now()), sincronizador.sesionCaducada) } }
+
     private suspend fun alSincronizar() {
+        alDia.actualiza()
         notificador.revisaLaSesion(sincronizador.aviso)
         notificador.revisaElDia()
-        preparador.prepara(LocalDate.now())
+        coroutineScope {
+            // La imagen de la que se ve suele llegar antes que las demás
+            val sigue = launch { alDia.sigue(almacen.cambios) }
+            preparador.prepara(LocalDate.now())
+            sigue.cancel()
+        }
+        alDia.actualiza()
     }
 
     val preparador by lazy {

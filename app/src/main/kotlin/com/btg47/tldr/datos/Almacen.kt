@@ -24,6 +24,7 @@ import com.btg47.tldr.revision.Noticia
 import com.btg47.tldr.revision.Revision
 import com.btg47.tldr.revision.diasQueQuedan
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
@@ -256,6 +257,9 @@ class Almacen(context: Context, archivo: String?, private val conPatrocinios: ()
         else -> Room.databaseBuilder(context, Base::class.java, archivo).addMigrations(De2A3, De3A4, De4A5, De5A6).fallbackToDestructiveMigrationFrom(true, 1)
     }.build()
     private val consultas by lazy { base.consultas() }
+
+    /** Avisa al empezar y cada vez que se escribe algo que puede cambiar lo que devuelve [lee]. */
+    val cambios: Flow<*> get() = base.invalidationTracker.createFlow("noticia", "newsletter")
 
     /** Un solo hilo: Guardar y su Deshacer se escriben en ese orden, y se lee después de lo que falte por escribir. */
     private val enOrden = Executors.newSingleThreadExecutor()

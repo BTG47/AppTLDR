@@ -343,6 +343,34 @@ class EstadoInicio(
         asienta()
     }
 
+    /**
+     * Se tocó en el widget: abre el mazo de la noticia, que la trae al frente, o su tarjeta si está En espera. Devuelve si estaba
+     * por revisar. En la primera vez no interrumpe.
+     */
+    fun abreNoticia(id: Int): Boolean {
+        if (pantalla == Pantalla.PrimeraVez) return true
+        val nueva = revision.lista().firstOrNull { it.id == id }
+        val espera = revision.enEspera.firstOrNull { it.noticia.id == id }
+        when {
+            nueva != null -> if (pantalla == Pantalla.Mesa) abre(nueva.newsletter) else if (abierto != nueva.newsletter) abreSinMesa(nueva.newsletter)
+            espera != null -> if (detalle?.noticia?.id != id) {
+                cierraDetalle()
+                abreEnEspera(ANCHO / 2, AL_PIE)
+                pila.filas.firstOrNull { it.noticia.id == id }?.let { abreDetalle(it, ANCHO / 2, AL_PIE) }
+            }
+            else -> return false
+        }
+        return true
+    }
+
+    /** Desde otra pantalla no hay etiqueta que se vuelva tarjeta: el mundo se abre en círculo, desde abajo. */
+    private fun abreSinMesa(newsletter: Newsletter) {
+        deja(Pantalla.Mazo)
+        entra(newsletter, ANCHO / 2, AL_PIE)
+        llavero.fijaAbierto(newsletter)
+        asienta()
+    }
+
     /** A la mesa, o a "Terminaste por hoy" si no queda nada. [x], [y]: dónde se tocó, en las medidas del fondo: de ahí sale el círculo. */
     fun regresa(x: Float, y: Float) {
         if (enInicio) return
@@ -351,6 +379,8 @@ class EstadoInicio(
         saltaRelevo()
         abierto = null
         pantalla = Pantalla.Mesa
+        // Desde el widget se llega a un mazo sin pasar por la mesa
+        cambiaDeVista(aLista = false)
         tomada = null
         pasoElPunto = false
         cuentaPorVer()

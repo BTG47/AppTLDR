@@ -177,7 +177,9 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 ## Widget
 
 - **Tamaño 4x2**, dibujado como imagen y sin animación: negro, con la cinta arriba y el horizonte abajo.
-- **Con Nuevas:** cinta del newsletter, título en tres líneas, imagen a dos tintas cortada en diagonal y cuántas faltan en grande.
+- **Otros tamaños:** nunca más chico que 250 × 140 dp. Por debajo de 372 × 186 dp, lo que mide el diseño, se reduce entero; si es más grande, cinta y horizonte siguen en las orillas y el título usa más líneas.
+- **Letra grande de Android:** el título y los rótulos crecen hasta 1.2 veces.
+- **Con Nuevas:** cinta del newsletter, título en tres líneas, imagen a dos tintas cortada en diagonal y cuántas faltan en grande. Sin imagen, el nombre de la sección a 92 dp, recortado.
 - **Solo En espera:** la que caduca antes, con sus días en grande y el color de su newsletter.
 - **Nada por revisar:** “Terminaste por hoy” y la luna. **Sesión caducada:** “Outlook se desconectó” y “Volver a conectar”.
 

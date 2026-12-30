@@ -3,6 +3,7 @@ package com.btg47.tldr.avisos
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker.Result
 import androidx.work.NetworkType
 import androidx.work.WorkInfo
@@ -10,6 +11,9 @@ import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.btg47.tldr.App
+import com.btg47.tldr.correo.Edicion
+import com.btg47.tldr.correo.NoticiaExtraida
+import com.btg47.tldr.widget.descripcion
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
@@ -63,9 +67,7 @@ class TrabajosTest {
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    @Test
-    fun `después de avisar queda programado el siguiente`() {
-        val trabajo = TestListenableWorkerBuilder<Avisa>(app).build()
+    private fun trabaja(trabajo: CoroutineWorker) {
         val resultado = MainScope().async { trabajo.doWork() }
         // El trabajo usa el hilo principal, que es este: no se puede esperar bloqueándolo
         repeat(500) {
@@ -73,7 +75,21 @@ class TrabajosTest {
             if (!resultado.isCompleted) Thread.sleep(10)
         }
         assertEquals(Result.success(), resultado.getCompleted())
+    }
+
+    @Test
+    fun `después de avisar queda programado el siguiente`() {
+        trabaja(TestListenableWorkerBuilder<Avisa>(app).build())
         assertEquals(listOf(app.ajustes.hora), pendientes(AVISA).map(::hora))
+    }
+
+    @Test
+    fun `a medianoche el widget cambia de día, y queda programada la siguiente`() {
+        val hoy = LocalDate.now()
+        app.almacen.agrega("1", Edicion("AI", hoy.minusDays(1), listOf(NoticiaExtraida("De ayer", "Website", "Resumen", "https://example.com", null))), hoy)
+        trabaja(TestListenableWorkerBuilder<CambiaElDia>(app).build())
+        assertEquals("De ayer, AI. Caduca en 7 días. 1 en espera", app.alDia.contenido.value.descripcion)
+        assertEquals(listOf(0), pendientes(CAMBIA_EL_DIA).map(::hora))
     }
 
     @Test

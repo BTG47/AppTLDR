@@ -86,6 +86,29 @@ class SincronizadorTest {
     }
 
     @Test
+    fun `la sesión caducada se recuerda al cerrar la app, hasta que se vuelve a leer la bandeja`() = runBlocking {
+        assertEquals(false, sincronizador.sesionCaducada)
+        token = { throw SesionCaducada() }
+        sincronizador.sincroniza()
+        assertEquals(true, nuevo().sesionCaducada)
+        token = { throw IOException() }
+        nuevo().sincroniza()
+        assertEquals(true, nuevo().sesionCaducada)
+        token = { "token" }
+        nuevo().sincroniza()
+        assertEquals(false, nuevo().sesionCaducada)
+    }
+
+    @Test
+    fun `al volver a conectar la sesión ya no está caducada, aunque no se pueda leer la bandeja`() = runBlocking {
+        token = { throw SesionCaducada() }
+        sincronizador.sincroniza()
+        token = { throw IOException() }
+        sincronizador.iniciaSesion(Activity())
+        assertEquals(false, sincronizador.sesionCaducada)
+    }
+
+    @Test
     fun `un correo no se lee ni se extrae dos veces, aunque se cierre la app`() = runBlocking {
         bandeja = { listOf(ai) }
         sincronizador.sincroniza()

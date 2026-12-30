@@ -75,6 +75,9 @@ fun Inicio(
     preferencias: SharedPreferences? = null,
     /** Lo elegido en Config. Sin ellos no se guarda, y la primera vez ya pasó. */
     ajustes: Ajustes = remember { Ajustes().apply { pasos = Paso.entries.size } },
+    /** El id de la noticia que se tocó en el widget, hasta que se abre. */
+    pedida: Int? = null,
+    alAbrirPedida: () -> Unit = {},
     alConectar: () -> Unit = {},
 ) {
     var inicial by remember(alAbrir) { mutableStateOf(alAbrir) }
@@ -94,6 +97,7 @@ fun Inicio(
             pasos = ajustes.pasos,
         ) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
+    val hoy = remember(estado) { sincronizador?.hoy?.invoke() ?: LocalDate.now() }
     LaunchedEffect(estado, quieto) { estado.quieto = quieto }
     if (!quieto) Reloj(estado)
     if (almacen != null && sincronizador != null) {
@@ -102,8 +106,20 @@ fun Inicio(
             armada++
         }
     }
+    if (almacen != null && pedida != null) {
+        LaunchedEffect(estado, pedida) {
+            // Se espera a que la pantalla tenga sus medidas
+            withFrameNanos {}
+            val dia = sincronizador?.hoy?.invoke() ?: LocalDate.now()
+            if (dia == hoy && estado.abreNoticia(pedida)) return@LaunchedEffect alAbrirPedida()
+            // Llegó o cambió de estado después de lo que se ve
+            val leida = almacen.lee(dia)
+            if (!leida.faltaDecidir(pedida)) return@LaunchedEffect alAbrirPedida()
+            inicial = leida
+            armada++
+        }
+    }
     // La pila y la Lista solo ceden su cinta para volver a conectar; los demás avisos se resuelven donde se puede jalar
-    val hoy = remember(estado) { sincronizador?.hoy?.invoke() ?: LocalDate.now() }
     val aviso = sincronizador?.aviso?.takeIf { estado.seJala || it.conecta || it == Aviso.Conectando }
     // Sin sincronizador son noticias de prueba
     val conectado = sincronizador?.conectado ?: true
@@ -213,8 +229,14 @@ private fun Recibe(estado: EstadoInicio, almacen: Almacen, sincronizador: Sincro
             estado.llega(leida)
         } else {
             // Cambian las etiquetas o ya es otro día: la mesa se arma de nuevo, sin interrumpir lo que se esté haciendo
-            snapshotFlow { estado.cuadro; estado.enReposo }.first { it }
-            otraVez()
+            do {
+                snapshotFlow { estado.cuadro; estado.enReposo }.first { it }
+                almacen.borraCaducadas(sincronizador.hoy())
+                val otra = almacen.lee(sincronizador.hoy())
+                // Mientras se leía se pudo abrir un mazo
+                val sigueEnReposo = estado.enReposo
+                if (sigueEnReposo) rearma(otra)
+            } while (!sigueEnReposo)
         }
     }
 }
