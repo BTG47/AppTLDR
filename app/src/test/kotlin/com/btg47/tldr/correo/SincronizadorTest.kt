@@ -387,7 +387,7 @@ class SincronizadorTest {
         html = { "<p>Otra cosa</p>" }
         runBlocking { sincronizador.sincroniza() }
         assertEquals(listOf("AI" to llegada), errores())
-        hoy = hoy.plusDays(5)
+        hoy = hoy.plusDays(3)
         runBlocking { sincronizador.sincroniza() }
         assertEquals(1, leidos.size)
         reintenta("1")
@@ -433,12 +433,12 @@ class SincronizadorTest {
     }
 
     @Test
-    fun `al encender un newsletter tras más de una semana, sus correos ya caducados se quedan en la bandeja`() = runBlocking {
+    fun `al encender un newsletter tras más de tres días, sus correos ya caducados se quedan en la bandeja`() = runBlocking {
         almacen.conoce(listOf("Dev"))
         enciende("Dev", false)
         bandeja = { listOf(dev) }
         sincronizador.sincroniza()
-        hoy = hoy.plusDays(8)
+        hoy = hoy.plusDays(4)
         enciende("Dev", true)
         sincronizador.sincroniza()
         assertEquals(emptyList<String>(), movidos)
@@ -469,7 +469,7 @@ class SincronizadorTest {
         bandeja = { listOf(ai) }
         html = { "<p>Otra cosa</p>" }
         sincronizador.sincroniza()
-        hoy = hoy.plusDays(7)
+        hoy = hoy.plusDays(3)
         assertEquals(1, errores().size)
         hoy = hoy.plusDays(1)
         assertEquals(0, errores().size)

@@ -114,8 +114,8 @@ class PreparadorTest {
     fun `no se piden los patrocinios, lo eliminado ni lo de hace más de una semana`() {
         llega("AI", "a", "b")
         llega("AI", "anuncio", etiqueta = "Sponsor")
-        llega("AI", "vieja", fecha = hoy.minusDays(8))
-        llega("AI", "enEspera", fecha = hoy.minusDays(7))
+        llega("AI", "vieja", fecha = hoy.minusDays(4))
+        llega("AI", "enEspera", fecha = hoy.minusDays(3))
         almacen.decide(noticias()["b"]!!, Decision.Eliminar)
         prepara()
         assertEquals(setOf("https://example.com/a", "https://example.com/enEspera"), pedidas.filterNot { it.endsWith(".png") }.toSet())

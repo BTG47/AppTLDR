@@ -281,19 +281,56 @@ class EnEsperaTest {
         assertEquals(0, vibraciones)
     }
 
+    private fun alFrente(titulo: String) = compose.onNodeWithContentDescription("Eliminar $titulo").assertIsDisplayed()
+
     @Test
-    fun `la tarjeta se decide igual que una Nueva y vuelve la pila sin ella`() {
+    fun `al decidir una tarjeta sigue la siguiente, hasta acabar la pila`() {
         muestra()
         abreUrge()
         enTarjeta { mueve(170); detente(); up() }
         pasan(1000)
-        assertTrue(!hay(urge) && hay(pronto))
-        compose.onNodeWithContentDescription(pronto).performClick()
-        pasan(1000)
+        alFrente("Pronto")
+        compose.onNodeWithText("Caduca en 3 días").assertIsDisplayed()
         compose.onNodeWithContentDescription("Eliminar Pronto").performClick()
         pasan(1000)
-        assertTrue(!hay(pronto) && hay(calma))
-        compose.onNodeWithText("1").assertIsDisplayed()
+        alFrente("Calma")
+        enTarjeta { mueve(-170); detente(); up() }
+        pasan(1500)
+        compose.onNodeWithContentDescription("AI, 1 por ver").assertIsDisplayed()
+        compose.onAllNodesWithText("1 en espera").assertCountEquals(0)
+    }
+
+    @Test
+    fun `si se empezó a la mitad, después de la última siguen las de arriba, y Cerrar vuelve a la pila`() {
+        muestra()
+        abrePila()
+        compose.onNodeWithContentDescription(pronto).performClick()
+        pasan(1000)
+        enTarjeta { mueve(170); detente(); up() }
+        pasan(1000)
+        alFrente("Calma")
+        enTarjeta { mueve(170); detente(); up() }
+        pasan(1000)
+        alFrente("Urge")
+        toca("Cerrar")
+        pasan(1000)
+        assertTrue(hay(urge) && !hay(pronto) && !hay(calma))
+    }
+
+    @Test
+    fun `se pueden decidir varias seguidas sin esperar a que entren, y soltar antes del punto no decide`() {
+        muestra()
+        abreUrge()
+        compose.onNodeWithContentDescription("Eliminar Urge").performClick()
+        pasan(80)
+        enTarjeta { mueve(60); cancel() }
+        pasan(80)
+        alFrente("Pronto")
+        compose.onNodeWithContentDescription("Eliminar Pronto").performClick()
+        pasan(80)
+        toca("Cerrar")
+        pasan(1000)
+        assertTrue(!hay(urge) && !hay(pronto) && hay(calma))
     }
 
     @Test
@@ -343,7 +380,7 @@ class EnEsperaTest {
         compose.onNodeWithText("Caduca en 1 día").assertIsDisplayed()
         enTarjeta { mueve(170); detente(); up() }
         pasan(1000)
-        assertTrue(!hay(urge) && hay(pronto))
+        alFrente("Pronto")
     }
 
     @Test
@@ -379,15 +416,30 @@ class EnEsperaTest {
     }
 
     @Test
-    fun `deshacer lo decidido en la tarjeta la regresa a la pila`() {
+    fun `deshacer lo decidido en la tarjeta la regresa al frente, también mientras sale o desde la pila y la mesa`() {
         muestra()
         abreUrge()
-        enTarjeta { mueve(-170); detente(); up() }
-        pasan(50)
-        deshace()
+        for (espera in listOf(50L, 1000L)) {
+            enTarjeta { mueve(-170); detente(); up() }
+            pasan(espera)
+            deshace()
+            pasan(1000)
+            alFrente("Urge")
+            compose.onNodeWithText("Caduca en 1 día").assertIsDisplayed()
+        }
+        for (salida in listOf("Cerrar", "Inicio")) {
+            enTarjeta { mueve(-170); detente(); up() }
+            pasan(500)
+            toca(salida)
+            pasan(1000)
+            deshace()
+            pasan(1000)
+            alFrente("Urge")
+        }
+        toca("Cerrar")
         pasan(1000)
-        assertTrue(hay(urge))
-        compose.onAllNodesWithText("Abrir artículo").assertCountEquals(0)
+        assertTrue(hay(urge) && hay(pronto) && hay(calma))
+        compose.onNodeWithText("3").assertIsDisplayed()
     }
 
     @Test
@@ -475,7 +527,7 @@ class EnEsperaTest {
         terminoElDia()
         deshace()
         pasan(1000)
-        assertTrue(hay(urge))
+        alFrente("Urge")
     }
 
     @Test
@@ -576,7 +628,7 @@ class EnEsperaTest {
 
     @Test
     fun `una que caduca con la pila abierta todavía se puede guardar`() {
-        edicion(dia.minusDays(7), "Última hora")
+        edicion(dia.minusDays(3), "Última hora")
         edicion(dia, "Hoy")
         val sincronizador = conCorreo()
         abrePila(1)
@@ -641,7 +693,7 @@ class EnEsperaTest {
 
     @Test
     fun `una edición atrasada que llega con la pila abierta entra en su lugar`() {
-        edicion(dia.minusDays(5), "Vieja")
+        edicion(dia.minusDays(3), "Vieja")
         val sincronizador = conCorreo()
         abrePila(1)
         app.getSharedPreferences("prueba", 0).edit().putString("desde", "2026-12-20").commit()
@@ -649,6 +701,6 @@ class EnEsperaTest {
         sincronizador.actualiza()
         // La base se lee en otro hilo: se espera a que cambie la cuenta, no un tiempo fijo
         esperaA { compose.onAllNodesWithText("1").fetchSemanticsNodes().isEmpty() }
-        assertTrue(hay("Vieja, AI. Caduca en 3 días"))
+        assertTrue(hay("Vieja, AI. Caduca en 1 día"))
     }
 }

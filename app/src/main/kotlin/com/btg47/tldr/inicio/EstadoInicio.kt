@@ -65,9 +65,9 @@ private const val AL_PIE = 690f
 
 /**
  * Lo último que se guardó o eliminó, mientras se puede deshacer. [espera]: si salió de la pila de En espera.
- * [lugar]: el que tenía entre las Nuevas o las Guardadas. [donde]: la pantalla en que se decidió.
+ * [lugar]: el que tenía entre las Nuevas o las Guardadas. [donde]: la pantalla en que se decidió. [abierta]: era una tarjeta y no una fila.
  */
-class PorDeshacer(val noticia: Noticia, val decision: Decision, val espera: EnEspera?, val lugar: Int, val donde: Pantalla)
+class PorDeshacer(val noticia: Noticia, val decision: Decision, val espera: EnEspera?, val lugar: Int, val donde: Pantalla, val abierta: Boolean)
 
 /** Lo que se eligió ver en la Lista o en Guardado: el id de un newsletter y una de sus secciones. */
 data class Filtros(val newsletter: String? = null, val seccion: String? = null) : Serializable
@@ -728,6 +728,14 @@ class EstadoInicio(
         vuelveALasFilas()
     }
 
+    /** Se decidió la tarjeta que estaba en [lugar] de la pila: se abre la que lo ocupa ahora o, si era la última, la de arriba. */
+    private fun sigueEnLaPila(lugar: Int) {
+        val siguiente = revision.enEspera.getOrNull(lugar) ?: revision.enEspera.firstOrNull() ?: return vuelveALasFilas()
+        detalle = null
+        pila.acomoda(filas())
+        abreDetalle(pila.filas.first { it.espera == siguiente }, ANCHO / 2, AL_PIE)
+    }
+
     private fun vuelveALasFilas() {
         mano.clear()
         detalle = null
@@ -802,6 +810,34 @@ class EstadoInicio(
 
     /** A la mesa o a la Lista: la última que se usó. */
     private fun aSuVista() = if (enLista) abreLista(ANCHO / 2, AL_PIE) else aLaMesa(ANCHO / 2, AL_PIE)
+
+    /** Una En espera que se decidió abierta vuelve al frente, por donde salió, y no a su fila. */
+    private fun deshaceEnTarjeta(espera: EnEspera, lado: Int) {
+        revision = revision.deshacer(espera)
+        almacen?.deshace(espera.noticia)
+        val saliente = salientes.firstOrNull { it.noticia == espera.noticia }?.also { salientes -= it }
+        if (pantalla == Pantalla.EnEspera) {
+            // La que se veía deja su lugar en la misma dirección en que llega esta
+            mano.firstOrNull()?.let {
+                it.lanza(if (lado > 0) Salida.Izquierda else Salida.Derecha)
+                salientes += it
+            }
+            detalle = null
+            tomada = null
+            pasoElPunto = false
+            pila.acomoda(filas())
+        } else {
+            deja(Pantalla.EnEspera)
+            pila.abre(filas())
+        }
+        abreDetalle(pila.filas.first { it.espera == espera }, ANCHO / 2 * (1 + lado), 420f)
+        mano[0] = saliente ?: mano[0].apply {
+            x = lado * FUERA_AL_LADO
+            y = 0f
+        }
+        mano[0].alzada.fija(1f)
+        asienta()
+    }
 
     /** La noticia vuelve a su fila, en la pila, en la Lista o en Guardado. */
     private fun deshaceEnFila(accion: PorDeshacer) {
@@ -907,7 +943,7 @@ class EstadoInicio(
         revision = revision.decidir(noticia, decision)
         almacen?.decide(noticia, decision)
         if (decision == Decision.Guardar) saltos++
-        porDeshacer = if (decision == Decision.Despues) null else PorDeshacer(noticia, decision, espera, lugar, pantalla)
+        porDeshacer = if (decision == Decision.Despues) null else PorDeshacer(noticia, decision, espera, lugar, pantalla, abierta = detalle != null)
         fondo.empuja(decision.salida.x)
     }
 
@@ -921,6 +957,7 @@ class EstadoInicio(
             return alPedir(tarjeta.paso)
         }
         val conDedo = tomada === tarjeta
+        val enLaPila = revision.enEspera.indexOf(detalle?.espera)
         if (!pasoElPunto) vibra()
         tomada = null
         pasoElPunto = false
@@ -931,7 +968,7 @@ class EstadoInicio(
         // La cuña termina de entrar aunque la tarjeta haya salido por inercia o con un botón
         pulso = decision
         quedaPulso = if (conDedo) .1f else .18f
-        val newsletter = abierto ?: return vuelveALasFilas()
+        val newsletter = abierto ?: return if (pantalla == Pantalla.EnEspera) sigueEnLaPila(enLaPila) else vuelveALasFilas()
         if (revision.mazo(newsletter).isNotEmpty()) {
             completaMano(2)
             faltaReponer = .3f
@@ -952,6 +989,7 @@ class EstadoInicio(
     fun deshace() {
         val accion = porDeshacer ?: return
         porDeshacer = null
+        if (accion.abierta && accion.espera != null) return deshaceEnTarjeta(accion.espera, accion.decision.salida.x)
         val enFila = accion.espera != null || accion.donde == Pantalla.Lista || accion.donde == Pantalla.Guardado
         if (enFila || pantalla == Pantalla.Lista) return deshaceEnFila(accion)
         val noticia = accion.noticia

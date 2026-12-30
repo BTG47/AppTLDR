@@ -140,9 +140,9 @@ La luna no puede costar fluidez: 120 cuadros por segundo en el S24+, es decir, m
 ## En espera
 
 - **Pila:** cartas inclinadas, unas sobre otras, con los días que les quedan en grande. La que caduca antes va arriba y al frente.
-- **Urgencia:** con 1 día, carta más grande y rellena con el acento de su newsletter, número de 118 sp; con 2 o 3, gris con el número en el texto de acento; con más, gris oscuro.
+- **Urgencia:** con 1 día, carta más grande y rellena con el acento de su newsletter, número de 118 sp; con 2, gris con el número en el texto de acento; con 3, gris oscuro.
 - **Fondo:** el horizonte es la carátula de un reloj. Una manecilla lo recorre y enciende las marcas a su paso.
-- **Uso:** igual que las filas de la Lista. Se decide al proyectar más de 90 dp. La tarjeta abierta dice “Caduca en N días” en lugar del tiempo de lectura.
+- **Uso:** igual que las filas de la Lista. Se decide al proyectar más de 90 dp. La tarjeta abierta dice “Caduca en N días” en lugar del tiempo de lectura. Al decidirla, la siguiente sube desde abajo como al abrir una fila.
 
 ## Config
 

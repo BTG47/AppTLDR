@@ -90,7 +90,7 @@ private class Urgencia(val alto: Dp, val margen: Dp, val carta: Color, val numer
 
 private fun urgencia(dias: Int, mundo: Mundo) = when {
     dias < 2 -> Urgencia(132.dp, 6.dp, mundo.acento, mundo.sobreAcento, mundo.sobreAcento, mundo.sobreAcento, mundo.sobreAcento)
-    dias < 4 -> Urgencia(112.dp, 14.dp, CartaPronto, mundo.textoAcento, mundo.textoAcento, Colores.Secundario, Colores.Texto)
+    dias < 3 -> Urgencia(112.dp, 14.dp, CartaPronto, mundo.textoAcento, mundo.textoAcento, Colores.Secundario, Colores.Texto)
     else -> Urgencia(104.dp, 26.dp, CartaCalma, NumeroCalma, Colores.Secundario, Colores.Secundario, Colores.Texto)
 }
 

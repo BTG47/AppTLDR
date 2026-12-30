@@ -71,7 +71,7 @@ Noticia sin decidir cuya edición es de hoy.
 _Avoid_: No leída
 
 **En espera**:
-Noticia sin decidir cuya edición es de un día anterior; caduca a los 7 días.
+Noticia sin decidir cuya edición es de un día anterior; caduca a los 3 días.
 _Avoid_: Pendiente, atrasada
 
 **Guardada**:
