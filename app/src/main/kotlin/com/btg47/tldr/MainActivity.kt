@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,6 +23,7 @@ import com.btg47.tldr.correo.Aviso
 import com.btg47.tldr.datos.Ajustes
 import com.btg47.tldr.inicio.Inicio
 import com.btg47.tldr.inicio.Paso
+import com.btg47.tldr.inicio.Retenido
 import com.btg47.tldr.prueba.EnEsperaDePrueba
 import com.btg47.tldr.prueba.GuardadasDePrueba
 import com.btg47.tldr.prueba.NoticiasConNewsletterNuevo
@@ -33,6 +35,8 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val retenido by viewModels<Retenido>()
+
     /** La noticia que se tocó en el widget, hasta que se abre. */
     private var pedida by mutableStateOf<Int?>(null)
 
@@ -70,7 +74,7 @@ class MainActivity : ComponentActivity() {
             setContent {
                 Inicio(
                     revision, app.almacen, sincronizador, app.preparador.vistas, preferencias, app.ajustes,
-                    pedida, alAbrirPedida = { pedida = null },
+                    retenido.porDeshacer, pedida, alAbrirPedida = { pedida = null },
                 ) { sincronizador.conecta(this@MainActivity) }
             }
             repeatOnLifecycle(Lifecycle.State.STARTED) { sincronizador.actualiza() }

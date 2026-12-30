@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -75,6 +76,8 @@ fun Inicio(
     preferencias: SharedPreferences? = null,
     /** Lo elegido en Config. Sin ellos no se guarda, y la primera vez ya pasó. */
     ajustes: Ajustes = remember { Ajustes().apply { pasos = Paso.entries.size } },
+    /** Vive fuera para que Deshacer siga si Android vuelve a crear la pantalla: ver [Retenido]. */
+    porDeshacer: MutableState<PorDeshacer?> = remember { mutableStateOf(null) },
     /** El id de la noticia que se tocó en el widget, hasta que se abre. */
     pedida: Int? = null,
     alAbrirPedida: () -> Unit = {},
@@ -85,26 +88,28 @@ fun Inicio(
     val haptica by rememberUpdatedState(LocalHapticFeedback.current)
     // Al rearmar, lo leído puede ser igual a lo que había al abrir
     var armada by remember { mutableIntStateOf(0) }
+    fun rearma(leida: Revision) {
+        inicial = leida
+        armada++
+    }
     val filtrosDeLista = rememberSaveable { mutableStateOf(Filtros()) }
     val filtrosDeGuardado = rememberSaveable { mutableStateOf(Filtros()) }
+    val hoy = remember(inicial, armada) { sincronizador?.hoy?.invoke() ?: LocalDate.now() }
     val estado = remember(inicial, armada) {
         EstadoInicio(
-            inicial, Fondo(), quieto, almacen, vistas,
+            inicial, Fondo(), quieto, hoy, almacen, vistas,
             enLista = preferencias?.getBoolean(EN_LISTA, false) == true,
             recuerda = { preferencias?.edit { putBoolean(EN_LISTA, it) } },
             filtrosDeLista = filtrosDeLista,
             filtrosDeGuardado = filtrosDeGuardado,
+            loPorDeshacer = porDeshacer,
             pasos = ajustes.pasos,
         ) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
-    val hoy = remember(estado) { sincronizador?.hoy?.invoke() ?: LocalDate.now() }
     LaunchedEffect(estado, quieto) { estado.quieto = quieto }
     if (!quieto) Reloj(estado)
     if (almacen != null && sincronizador != null) {
-        Recibe(estado, almacen, sincronizador) {
-            inicial = it
-            armada++
-        }
+        Recibe(estado, almacen, sincronizador, ::rearma)
     }
     if (almacen != null && pedida != null) {
         LaunchedEffect(estado, pedida) {
@@ -115,8 +120,7 @@ fun Inicio(
             // Llegó o cambió de estado después de lo que se ve
             val leida = almacen.lee(dia)
             if (!leida.faltaDecidir(pedida)) return@LaunchedEffect alAbrirPedida()
-            inicial = leida
-            armada++
+            rearma(leida)
         }
     }
     // La pila y la Lista solo ceden su cinta para volver a conectar; los demás avisos se resuelven donde se puede jalar

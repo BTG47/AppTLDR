@@ -113,7 +113,7 @@ Reglas:
 - Manda la fecha de la edición: una edición del lunes procesada el martes entra directo a En espera.
 - **Después** no cambia el estado: manda la Nueva al final de las de su newsletter.
 - Al apagar un newsletter, sus Nuevas y En espera se ocultan, pero siguen caducando. Sus Guardadas siguen visibles.
-- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente, aunque ya se haya pasado al mazo siguiente; si se decidió en la Lista o es lo que se ve, regresa a su lugar en ella. Una En espera decidida como tarjeta regresa abierta. Una eliminada en Guardado regresa a su lugar ahí. Si cierro la app o abro Config antes, la acción queda firme.
+- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente, aunque ya se haya pasado al mazo siguiente; si se decidió en la Lista o es lo que se ve, regresa a su lugar en ella. Una En espera decidida como tarjeta regresa abierta. Una eliminada en Guardado regresa a su lugar ahí. Si cierro la app o abro Config antes, la acción queda firme. Si Android vuelve a crear la pantalla, por ejemplo al cambiar el tamaño de letra, sigue por el tiempo que le quedaba.
 
 ## Pantallas
 

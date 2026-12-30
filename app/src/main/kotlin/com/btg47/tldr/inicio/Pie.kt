@@ -78,22 +78,26 @@ internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
     Navegacion(estado, medidas, { estado.regresa(toque.x, toque.y) }, { estado.abreGuardado(toque.x, toque.y) })
 }
 
-private const val DURA_DESHACER = 5000
+/** Cada cuánto se anota lo que queda, en milisegundos. */
+private const val PASO_DESHACER = 100
 
-/** Dura 5 segundos: su línea se agota mientras tanto. */
+/** Dura 5 segundos: su línea se agota mientras tanto. Si Android vuelve a crear la pantalla, sigue donde iba. */
 @Composable
 private fun Deshacer(accion: PorDeshacer, estado: EstadoInicio, modifier: Modifier) {
     val entrada = remember { Animatable(0f) }
-    val linea = remember { Animatable(1f) }
+    val linea = remember { Animatable(if (estado.quieto) 1f else accion.queda / DURA_DESHACER.toFloat()) }
     LaunchedEffect(Unit) {
         // Sin animaciones la línea se queda completa; el tiempo corre igual
         if (estado.quieto) {
             entrada.snapTo(1f)
         } else {
             launch { entrada.animateTo(1f, tween(300) { Suave(it) }) }
-            launch { linea.animateTo(0f, tween(DURA_DESHACER, easing = LinearEasing)) }
+            launch { linea.animateTo(0f, tween(accion.queda, easing = LinearEasing)) }
         }
-        delay(DURA_DESHACER.toLong())
+        while (accion.queda > 0) {
+            delay(PASO_DESHACER.toLong())
+            accion.queda -= PASO_DESHACER
+        }
         estado.vence(accion)
     }
     val deFiltros = if (estado.conFiltros) estado.mundoConFiltros else MundoMesa

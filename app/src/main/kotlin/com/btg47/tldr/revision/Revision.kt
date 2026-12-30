@@ -78,10 +78,10 @@ data class Revision(
     fun lugar(noticia: Noticia): Int = (if (noticia in guardadas) guardadas else porRevisar).indexOf(noticia)
 
     /** Deshace Guardar o Eliminar: la noticia vuelve al [lugar] que tenía. Las que hayan llegado mientras tanto van después. */
-    fun deshacer(noticia: Noticia, lugar: Int = 0) = copy(porRevisar = porRevisar.con(noticia, lugar), guardadas = guardadas - noticia)
+    fun deshacer(noticia: Noticia, lugar: Int = 0) = copy(porRevisar = porRevisar.con(noticia, lugar), guardadas = guardadas.sin(noticia))
 
     /** Lo mismo con una En espera, que vuelve a su lugar en la pila. */
-    fun deshacer(espera: EnEspera) = copy(esperando = (esperando + espera).sortedWith(porCaducar), guardadas = guardadas - espera.noticia)
+    fun deshacer(espera: EnEspera) = copy(esperando = (esperando + espera).sortedWith(porCaducar), guardadas = guardadas.sin(espera.noticia))
 
     /** Lo mismo con una Guardada que se eliminó. */
     fun deshacerGuardada(noticia: Noticia, lugar: Int) = copy(guardadas = guardadas.con(noticia, lugar))
@@ -103,6 +103,9 @@ data class Revision(
         return (newsletters.drop(lugar + 1) + newsletters.take(lugar)).firstOrNull { mazo(it).isNotEmpty() }
     }
 }
+
+/** Por id: su link o su imagen pudieron llegar después de decidirla. */
+private fun List<Noticia>.sin(noticia: Noticia) = filter { it.id != noticia.id }
 
 private fun List<Noticia>.con(noticia: Noticia, lugar: Int) = take(lugar) + noticia + drop(lugar)
 
