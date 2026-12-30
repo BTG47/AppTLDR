@@ -54,6 +54,7 @@ dependencies {
     ksp(libs.room.compiler)
     implementation(libs.jsoup)
     implementation(libs.msal)
+    implementation(libs.work.runtime)
 
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(platform(libs.compose.bom))
@@ -61,6 +62,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.junit)
+    testImplementation(libs.work.testing)
 }
 
 // Las reglas activas están en .editorconfig

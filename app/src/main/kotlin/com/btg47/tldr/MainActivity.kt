@@ -6,9 +6,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.btg47.tldr.avisos.programaElAviso
+import com.btg47.tldr.avisos.programaLaSincronizacion
 import com.btg47.tldr.datos.Ajustes
 import com.btg47.tldr.inicio.Inicio
 import com.btg47.tldr.inicio.Paso
@@ -39,6 +42,8 @@ class MainActivity : ComponentActivity() {
         }
         val app = application as App
         val sincronizador = app.sincronizador
+        programaLaSincronizacion()
+        lifecycleScope.launch { snapshotFlow { app.ajustes.hora }.collect { programaElAviso(it) } }
         lifecycleScope.launch {
             // Para ordenarlos en la primera vez aunque todavía no llegue ningún correo
             if (app.ajustes.pasos < Paso.entries.size) app.almacen.conoce(listOf("AI", "Dev", "InfoSec"))

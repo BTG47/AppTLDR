@@ -450,4 +450,30 @@ class SincronizadorTest {
         hoy = hoy.plusDays(1)
         assertEquals(0, errores().size)
     }
+
+    // --- En segundo plano ---
+
+    @Test
+    fun `se puede esperar lo que sigue después de sincronizar`() = runBlocking {
+        val sigue = CompletableDeferred<Unit>()
+        val sincronizador = Sincronizador(almacen, buzon, cuenta, app.getSharedPreferences("prueba", 0), MainScope(), { sigue.await() }) { hoy }
+        val trabajo = sincronizador.sincroniza()!!
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(false, trabajo.isCompleted)
+        sigue.complete(Unit)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(true, trabajo.isCompleted)
+    }
+
+    @Test
+    fun `solo cuenta como sincronizado si se pudo leer la bandeja`() = runBlocking {
+        for (falla in listOf(IOException(), FallaOutlook("500"))) {
+            bandeja = { throw falla }
+            sincronizador.sincroniza()
+            assertEquals(null, sincronizador.ultima)
+        }
+        bandeja = { emptyList() }
+        sincronizador.sincroniza()
+        assertEquals(true, nuevo().ultima != null)
+    }
 }

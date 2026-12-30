@@ -33,7 +33,7 @@ App personal de Android que lee los newsletters de TLDR que llegan a mi Hotmail,
 
 ## Sincronización
 
-- WorkManager: cada 30 minutos de 6:00 a 10:00 AM, cada pocas horas el resto del día.
+- WorkManager: cada 30 minutos de 6:00 a 10:00 AM, cada 3 horas el resto del día. Si no se pudo leer la bandeja, se reintenta a los 30 minutos.
 - Siempre al abrir la app y al jalar hacia abajo para actualizar.
 - Cada correo procesado se registra por su `internetMessageId` para no extraerlo dos veces.
 - **Primera sincronización:** solo se procesan las ediciones de ese día en adelante. Las anteriores no se leen ni se borran.
@@ -169,7 +169,7 @@ La última que guardé primero, con los mismos filtros, aparte de los de la List
 
 ### Sesión caducada
 
-Una sola notificación, y la cinta de Inicio cambia a “Volver a conectar” y se puede tocar. También se reconecta desde Config. Lo que ya estaba en la app sigue disponible.
+Una sola notificación, que no se repite hasta que vuelva a conectar, y la cinta de Inicio cambia a “Volver a conectar” y se puede tocar. También se reconecta desde Config. Lo que ya estaba en la app sigue disponible.
 
 ## Widget
 
@@ -179,7 +179,7 @@ Una sola notificación, y la cinta de Inicio cambia a “Volver a conectar” y 
 
 ## Notificación
 
-Una al día, a la hora elegida en Config (10:00 si no se cambia), con las noticias extraídas hasta ese momento. Si todavía no hay ninguna, sale en cuanto lleguen las primeras; si ese día no llegan, no sale. Lo que llegue después no genera otra. Ejemplo: “47 noticias nuevas: 16 AI, 16 Dev, 15 InfoSec”. Android puede retrasarla unos minutos.
+Una al día, a la hora elegida en Config (10:00 si no se cambia), con las Nuevas que haya por ver en ese momento: lo que ya revisé no cuenta. Si todavía no hay ninguna, sale en cuanto lleguen las primeras; si ese día no llegan, no sale. Lo que llegue después no genera otra. Ejemplo: “47 noticias nuevas: 16 AI, 16 Dev, 15 InfoSec”. Android puede retrasarla unos minutos. Al tocarla se abre la app.
 
 ## Stack
 

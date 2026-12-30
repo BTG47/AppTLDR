@@ -14,12 +14,14 @@ import com.btg47.tldr.datos.EstadoCorreo
 import com.btg47.tldr.revision.yaCaduco
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** Lo que dice la cinta de la mesa en lugar de "TLDR". Con [conecta], tocarla inicia sesión. */
@@ -65,6 +67,9 @@ class Sincronizador(
     var reintentando by mutableStateOf<String?>(null)
         private set
 
+    /** Cuándo se pudo leer la bandeja por última vez, o se supo que no hay sesión. */
+    val ultima: LocalDateTime? get() = preferencias.getString(ULTIMA, null)?.let(LocalDateTime::parse)
+
     private val turno = Mutex()
 
     /** [aMano]: se pidió jalando, así que la cinta avisa mientras trabaja. */
@@ -94,18 +99,21 @@ class Sincronizador(
         alcance.launch { iniciaSesion(pantalla) }
     }
 
-    suspend fun sincroniza(aMano: Boolean = false, espera: Boolean = false) {
-        if (aviso == Aviso.Conectando || aMano && aviso?.conecta == true) return
+    /** Devuelve lo que sigue en marcha después, o null si no le tocó sincronizar. */
+    suspend fun sincroniza(aMano: Boolean = false, espera: Boolean = false): Job? {
+        if (aviso == Aviso.Conectando || aMano && aviso?.conecta == true) return null
         if (aMano) aviso = Aviso.Actualizando
         // Si ya hay una en marcha, esa cambia la cinta al terminar
-        if (espera) turno.lock() else if (!turno.tryLock()) return
+        if (espera) turno.lock() else if (!turno.tryLock()) return null
         try {
             aviso = withContext(Dispatchers.IO) { trae() }
             vueltas++
+            // Tras una falla se vuelve a intentar pronto
+            if (aviso != Aviso.SinInternet && aviso != Aviso.Falla) preferencias.edit { putString(ULTIMA, "${LocalDateTime.now()}") }
         } finally {
             turno.unlock()
         }
-        alcance.launch { alTerminar() }
+        return alcance.launch { alTerminar() }
     }
 
     suspend fun iniciaSesion(pantalla: Activity) {
@@ -205,5 +213,6 @@ class Sincronizador(
     private companion object {
         const val TAG = "Sincronizador"
         const val DESDE = "desde"
+        const val ULTIMA = "ultima"
     }
 }
