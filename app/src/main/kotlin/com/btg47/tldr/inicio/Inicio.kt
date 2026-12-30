@@ -89,16 +89,15 @@ fun Inicio(
     // Al rearmar, lo leído puede ser igual a lo que había al abrir
     var armada by remember { mutableIntStateOf(0) }
     fun rearma(leida: Revision) {
-        // Puede ser otro día, y lo que era Nueva ya no lo sería
-        porDeshacer.value = null
         inicial = leida
         armada++
     }
     val filtrosDeLista = rememberSaveable { mutableStateOf(Filtros()) }
     val filtrosDeGuardado = rememberSaveable { mutableStateOf(Filtros()) }
+    val hoy = remember(inicial, armada) { sincronizador?.hoy?.invoke() ?: LocalDate.now() }
     val estado = remember(inicial, armada) {
         EstadoInicio(
-            inicial, Fondo(), quieto, almacen, vistas,
+            inicial, Fondo(), quieto, hoy, almacen, vistas,
             enLista = preferencias?.getBoolean(EN_LISTA, false) == true,
             recuerda = { preferencias?.edit { putBoolean(EN_LISTA, it) } },
             filtrosDeLista = filtrosDeLista,
@@ -107,7 +106,6 @@ fun Inicio(
             pasos = ajustes.pasos,
         ) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
-    val hoy = remember(estado) { sincronizador?.hoy?.invoke() ?: LocalDate.now() }
     LaunchedEffect(estado, quieto) { estado.quieto = quieto }
     if (!quieto) Reloj(estado)
     if (almacen != null && sincronizador != null) {

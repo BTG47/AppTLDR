@@ -85,7 +85,7 @@ private const val PASO_DESHACER = 100
 @Composable
 private fun Deshacer(accion: PorDeshacer, estado: EstadoInicio, modifier: Modifier) {
     val entrada = remember { Animatable(0f) }
-    val linea = remember { Animatable(accion.queda / DURA_DESHACER.toFloat()) }
+    val linea = remember { Animatable(if (estado.quieto) 1f else accion.queda / DURA_DESHACER.toFloat()) }
     LaunchedEffect(Unit) {
         // Sin animaciones la línea se queda completa; el tiempo corre igual
         if (estado.quieto) {

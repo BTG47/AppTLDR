@@ -14,9 +14,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.btg47.tldr.correo.BuzonDeOutlook
+import com.btg47.tldr.correo.CuentaDeMicrosoft
 import com.btg47.tldr.correo.Edicion
 import com.btg47.tldr.correo.NoticiaExtraida
+import com.btg47.tldr.correo.Sincronizador
 import com.btg47.tldr.datos.Almacen
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -33,7 +37,13 @@ class RecreaTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val almacen = Almacen(ApplicationProvider.getApplicationContext<Application>(), archivo = null)
-    private val dia = LocalDate.of(2026, 12, 23)
+    private var dia = LocalDate.of(2026, 12, 23)
+
+    /** Solo dice qué día es: aquí nada sincroniza. */
+    private val sincronizador by lazy {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        Sincronizador(almacen, BuzonDeOutlook(), CuentaDeMicrosoft(app), app.getSharedPreferences("prueba", 0), MainScope()) { dia }
+    }
 
     @Before
     fun prepara() {
@@ -58,7 +68,7 @@ class RecreaTest {
         val revision = lee()
         compose.activityRule.scenario.onActivity {
             val retenido = ViewModelProvider(it)[Retenido::class.java]
-            it.setContent { Inicio(revision, almacen, porDeshacer = retenido.porDeshacer) }
+            it.setContent { Inicio(revision, almacen, sincronizador, porDeshacer = retenido.porDeshacer) }
         }
         pasan(500)
     }
@@ -134,6 +144,32 @@ class RecreaTest {
         recrea()
         deshace()
         alFrente("Espera")
+    }
+
+    @Test
+    fun `se puede recrear mientras la tarjeta sale y mientras regresa`() {
+        arma()
+        toca("AI, 2 por ver")
+        compose.onNodeWithContentDescription("Eliminar Una").performClick()
+        pasan(50)
+        recrea()
+        compose.onNodeWithText("Deshacer").performClick()
+        pasan(50)
+        recrea()
+        sinDeshacer()
+        toca("AI, 2 por ver")
+        alFrente("Una")
+    }
+
+    @Test
+    fun `si ya es otro día no se deshace, porque lo que era Nueva ya está En espera`() {
+        arma()
+        toca("AI, 2 por ver")
+        toca("Eliminar Una")
+        dia = dia.plusDays(1)
+        recrea()
+        sinDeshacer()
+        compose.onNodeWithText("2 en espera").assertIsDisplayed()
     }
 
     @Test

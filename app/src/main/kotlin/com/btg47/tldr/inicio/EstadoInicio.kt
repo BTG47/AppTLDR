@@ -30,6 +30,7 @@ import com.btg47.tldr.ui.MundoLista
 import com.btg47.tldr.ui.MundoMesa
 import com.btg47.tldr.ui.mundo
 import java.io.Serializable
+import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
@@ -67,9 +68,9 @@ const val DURA_DESHACER = 5000
 
 /**
  * Lo último que se guardó o eliminó, mientras se puede deshacer. [espera]: si salió de la pila de En espera.
- * [lugar]: el que tenía entre las Nuevas o las Guardadas. [donde]: la pantalla en que se decidió. [abierta]: era una tarjeta y no una fila.
+ * [lugar]: el que tenía entre las Nuevas o las Guardadas. [donde]: la pantalla en que se decidió. [abierta]: era una tarjeta y no una fila. [dia]: el de lo que se revisaba.
  */
-class PorDeshacer(val noticia: Noticia, val decision: Decision, val espera: EnEspera?, val lugar: Int, val donde: Pantalla, val abierta: Boolean) {
+class PorDeshacer(val noticia: Noticia, val decision: Decision, val espera: EnEspera?, val lugar: Int, val donde: Pantalla, val abierta: Boolean, val dia: LocalDate) {
     /** Los milisegundos que faltan para que quede firme. */
     var queda = DURA_DESHACER
 }
@@ -91,6 +92,8 @@ class EstadoInicio(
     inicial: Revision,
     val fondo: Fondo,
     quieto: Boolean,
+    /** El día de [inicial]. */
+    private val dia: LocalDate,
     private val almacen: Almacen? = null,
     private val vistas: Map<Int, Vista> = emptyMap(),
     /** La última vista usada fue la Lista, y no la mesa. */
@@ -167,6 +170,11 @@ class EstadoInicio(
 
     var porDeshacer by loPorDeshacer
         private set
+
+    init {
+        // En otro día, lo que era Nueva ya está En espera
+        if (porDeshacer?.dia != dia) porDeshacer = null
+    }
 
     /** Cambia cuando en Config se enciende, apaga u ordena un newsletter. */
     var llavero by mutableStateOf(Llavero(inicial.newsletters, fondo))
@@ -950,7 +958,7 @@ class EstadoInicio(
         revision = revision.decidir(noticia, decision)
         almacen?.decide(noticia, decision)
         if (decision == Decision.Guardar) saltos++
-        porDeshacer = if (decision == Decision.Despues) null else PorDeshacer(noticia, decision, espera, lugar, pantalla, abierta = detalle != null)
+        porDeshacer = if (decision == Decision.Despues) null else PorDeshacer(noticia, decision, espera, lugar, pantalla, abierta = detalle != null, dia)
         fondo.empuja(decision.salida.x)
     }
 
