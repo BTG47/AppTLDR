@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La carta del ícono, sin el margen que piden los íconos de la pantalla de inicio -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="60" android:viewportHeight="60">
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-12" android:translateX="-24" android:translateY="-24">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+            android:pathData="M36,30h34v47h-34zM46,66L54.5,66L60,41L51.5,41z" />
+    </group>
+</vector>
