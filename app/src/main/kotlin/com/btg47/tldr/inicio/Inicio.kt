@@ -158,7 +158,7 @@ fun Inicio(
         Box(Modifier.fillMaxSize().anotaToques(estado, toque, medidas).meceListones(estado, medidas)) {
             Escenario(estado, medidas)
             LetraContenida {
-                val vacia = vacia(estado.revision, aviso, buscando = sincronizador?.vueltas == 0)
+                val vacia = vacia(estado.revision, aviso, buscando = sincronizador?.let { it.buscando || it.vueltas == 0 } == true)
                 Mesa(estado, medidas, vacia, toque)
                 Lista(estado, medidas, vacia, toque, quieto)
                 Fin(estado, medidas, aviso, hoy, toque)

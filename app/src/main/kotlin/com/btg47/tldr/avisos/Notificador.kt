@@ -39,7 +39,8 @@ class Notificador(
         val momento = ahora()
         val hoy = momento.toLocalDate()
         if (!ajustes.aviso || momento.hour * 60 + momento.minute < ajustes.hora) return@withLock
-        if (preferencias.getString(ULTIMO_DIA, null) == "$hoy") return@withLock
+        // El día siguiente cuenta si al cambiar de zona horaria vuelve a ser ayer
+        if (preferencias.getString(ULTIMO_DIA, null).let { it == "$hoy" || it == "${hoy.plusDays(1)}" }) return@withLock
         val revision = almacen.lee(hoy)
         if (revision.porVer == 0) return@withLock
         val titulo = if (revision.porVer == 1) "1 noticia nueva" else "${revision.porVer} noticias nuevas"

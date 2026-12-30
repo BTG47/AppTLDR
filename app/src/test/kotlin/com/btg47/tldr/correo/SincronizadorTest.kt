@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -475,5 +476,25 @@ class SincronizadorTest {
         bandeja = { emptyList() }
         sincronizador.sincroniza()
         assertEquals(true, nuevo().ultima != null)
+    }
+
+    @Test
+    fun `si se cancela a quien la espera, la sincronización termina y quita su aviso`() {
+        bandeja = { Thread.sleep(200); listOf(ai) }
+        val trabajo = sincronizador.actualiza()
+        val espera = MainScope().launch { trabajo.join() }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(true, sincronizador.buscando)
+        // Mientras tanto se jala en la app
+        sincronizador.actualiza(aMano = true)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(Aviso.Actualizando, sincronizador.aviso)
+        espera.cancel()
+        repeat(500) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (!trabajo.isCompleted) Thread.sleep(10)
+        }
+        assertEquals(listOf(null, false, 1), listOf(sincronizador.aviso, sincronizador.buscando, sincronizador.vueltas))
+        assertEquals(mapOf("AI" to 16), lee().cuentas())
     }
 }

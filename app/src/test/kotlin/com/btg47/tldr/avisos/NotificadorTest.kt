@@ -90,6 +90,15 @@ class NotificadorTest {
     }
 
     @Test
+    fun `si al viajar vuelve a ser ayer no sale otra vez`() {
+        llega("AI", 1)
+        assertEquals("1 noticia nueva: 1 AI", sale(lunes.atTime(10, 0)))
+        llega("AI", 2, fecha = lunes.plusDays(1))
+        assertEquals("2 noticias nuevas: 2 AI", sale(lunes.plusDays(1).atTime(10, 0)))
+        assertEquals(null, sale(lunes.atTime(22, 0)))
+    }
+
+    @Test
     fun `respeta lo elegido en Config`() {
         llega("AI", 2)
         llega("Dev", 1)

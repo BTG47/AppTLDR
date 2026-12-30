@@ -40,8 +40,9 @@ class TrabajosTest {
     fun `de 6 a 10 se sincroniza siempre, y el resto del día cada 3 horas`() {
         val haceMediaHora = { h: Int, m: Int -> tocaSincronizar(dia.atTime(h, m), dia.atTime(h, m).minusMinutes(30)) }
         assertEquals(listOf(false, true, true, false), listOf(haceMediaHora(5, 59), haceMediaHora(6, 0), haceMediaHora(9, 59), haceMediaHora(10, 0)))
-        assertEquals(false, tocaSincronizar(dia.atTime(13, 0), dia.atTime(10, 1)))
-        assertEquals(true, tocaSincronizar(dia.atTime(13, 1), dia.atTime(10, 1)))
+        assertEquals(false, tocaSincronizar(dia.atTime(12, 30), dia.atTime(10, 1)))
+        // Android la despertó un poco antes
+        assertEquals(true, tocaSincronizar(dia.atTime(12, 58), dia.atTime(10, 1)))
         assertEquals(true, tocaSincronizar(dia.atTime(2, 0), null))
         // El reloj del teléfono se atrasó
         assertEquals(true, tocaSincronizar(dia.atTime(13, 0), dia.plusDays(2).atTime(13, 0)))

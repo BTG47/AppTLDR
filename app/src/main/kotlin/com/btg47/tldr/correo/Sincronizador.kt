@@ -67,15 +67,20 @@ class Sincronizador(
     var reintentando by mutableStateOf<String?>(null)
         private set
 
-    /** Cuándo se pudo leer la bandeja por última vez, o se supo que no hay sesión. */
+    /** Hay una sincronización en marcha. */
+    var buscando by mutableStateOf(false)
+        private set
+
+    /** Cuándo empezó la última que pudo leer la bandeja, o supo que no hay sesión. */
     val ultima: LocalDateTime? get() = preferencias.getString(ULTIMA, null)?.let(LocalDateTime::parse)
 
     private val turno = Mutex()
 
-    /** [aMano]: se pidió jalando, así que la cinta avisa mientras trabaja. */
-    fun actualiza(aMano: Boolean = false) {
-        alcance.launch { sincroniza(aMano) }
-    }
+    /**
+     * [aMano]: se pidió jalando, así que la cinta avisa mientras trabaja. Devuelve el trabajo con todo lo que sigue después.
+     * No depende de quien lo pide: si Android detiene al que lo espera, termina igual y no deja la cinta a medias.
+     */
+    fun actualiza(aMano: Boolean = false): Job = alcance.launch { sincroniza(aMano)?.join() }
 
     /** Algo de Config cambió lo que hay que traer: si ya hay una sincronización en marcha, va después. */
     fun actualizaDespues() {
@@ -105,12 +110,15 @@ class Sincronizador(
         if (aMano) aviso = Aviso.Actualizando
         // Si ya hay una en marcha, esa cambia la cinta al terminar
         if (espera) turno.lock() else if (!turno.tryLock()) return null
+        val empieza = LocalDateTime.now()
+        buscando = true
         try {
             aviso = withContext(Dispatchers.IO) { trae() }
             vueltas++
             // Tras una falla se vuelve a intentar pronto
-            if (aviso != Aviso.SinInternet && aviso != Aviso.Falla) preferencias.edit { putString(ULTIMA, "${LocalDateTime.now()}") }
+            if (aviso != Aviso.SinInternet && aviso != Aviso.Falla) preferencias.edit { putString(ULTIMA, "$empieza") }
         } finally {
+            buscando = false
             turno.unlock()
         }
         return alcance.launch { alTerminar() }

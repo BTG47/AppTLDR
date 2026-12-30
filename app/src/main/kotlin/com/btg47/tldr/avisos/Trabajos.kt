@@ -25,7 +25,7 @@ class Sincroniza(contexto: Context, datos: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result = withContext(Dispatchers.Main) {
         val sincronizador = (applicationContext as App).sincronizador
         // Se esperan también las imágenes: si no, Android puede cerrar la app a media descarga
-        if (tocaSincronizar(LocalDateTime.now(), sincronizador.ultima)) sincronizador.sincroniza()?.join()
+        if (tocaSincronizar(LocalDateTime.now(), sincronizador.ultima)) sincronizador.actualiza().join()
         Result.success()
     }
 }
@@ -50,6 +50,7 @@ fun Context.programaLaSincronizacion() {
 
 /** [hora]: en minutos desde la medianoche. */
 fun Context.programaElAviso(hora: Int, siYaHay: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
-    val pedido = OneTimeWorkRequestBuilder<Avisa>().setInitialDelay(faltaPara(hora, LocalDateTime.now())).build()
+    // Un segundo después: si despertara justo antes de la hora, todavía no tocaría avisar
+    val pedido = OneTimeWorkRequestBuilder<Avisa>().setInitialDelay(faltaPara(hora, LocalDateTime.now()).plusSeconds(1)).build()
     WorkManager.getInstance(this).enqueueUniqueWork(AVISA, siYaHay, pedido)
 }
