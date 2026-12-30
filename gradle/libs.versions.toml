@@ -13,6 +13,7 @@ ktlint = "1.8.0"
 jsoup = "1.24.1"
 msal = "8.7.1"
 work = "2.12.0"
+glance = "1.2.0"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -32,6 +33,7 @@ jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 msal = { module = "com.microsoft.identity.client:msal", version.ref = "msal" }
 work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
+glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

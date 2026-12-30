@@ -74,6 +74,9 @@ class Sincronizador(
     /** Cuándo empezó la última que pudo leer la bandeja, o supo que no hay sesión. */
     val ultima: LocalDateTime? get() = preferencias.getString(ULTIMA, null)?.let(LocalDateTime::parse)
 
+    /** Lo último que se supo de la sesión, aunque se haya cerrado la app. No haber podido revisar no lo cambia. */
+    val sesionCaducada get() = preferencias.getBoolean(SESION_CADUCADA, false)
+
     private val turno = Mutex()
 
     /**
@@ -116,7 +119,9 @@ class Sincronizador(
             aviso = withContext(Dispatchers.IO) { trae() }
             vueltas++
             // Tras una falla se vuelve a intentar pronto
-            if (aviso != Aviso.SinInternet && aviso != Aviso.Falla) preferencias.edit { putString(ULTIMA, "$empieza") }
+            if (aviso != Aviso.SinInternet && aviso != Aviso.Falla) {
+                preferencias.edit { putString(ULTIMA, "$empieza").putBoolean(SESION_CADUCADA, aviso == Aviso.Desconectado) }
+            }
         } finally {
             buscando = false
             turno.unlock()
@@ -222,5 +227,6 @@ class Sincronizador(
         const val TAG = "Sincronizador"
         const val DESDE = "desde"
         const val ULTIMA = "ultima"
+        const val SESION_CADUCADA = "sesionCaducada"
     }
 }

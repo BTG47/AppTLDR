@@ -36,6 +36,9 @@ internal fun imagenDeNoticia(nombre: String, mini: Boolean = false): ImageBitmap
     return imagen
 }
 
+/** La misma, sin esperar a Compose: para el widget. Fuera del hilo principal. */
+internal fun miniatura(contexto: Context, nombre: String): ImageBitmap? = carga(contexto, nombre, mini = true)
+
 private fun carga(contexto: Context, nombre: String, mini: Boolean): ImageBitmap? = guardadas(mini)[nombre] ?: try {
     // Las de las noticias de prueba vienen con la app
     val guardada = File(contexto.carpetaDeImagenes, nombre)

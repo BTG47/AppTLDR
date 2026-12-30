@@ -55,6 +55,7 @@ dependencies {
     implementation(libs.jsoup)
     implementation(libs.msal)
     implementation(libs.work.runtime)
+    implementation(libs.glance.appwidget)
 
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(platform(libs.compose.bom))
