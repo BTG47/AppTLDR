@@ -23,7 +23,7 @@ private enum class Modo { Toque, Elige, Gira }
  * Si no caben todas, mover el dedo pronto gira el globo.
  */
 internal fun Modifier.gestoDeLlavero(estado: EstadoInicio, medidas: Medidas) =
-    pasaElRaton(estado, medidas).pointerInput(estado, medidas) { atiende(estado, medidas) }
+    pasaElRaton(estado, medidas).pointerInput(estado, estado.llavero, medidas) { atiende(estado, medidas) }
 
 private suspend fun PointerInputScope.atiende(estado: EstadoInicio, medidas: Medidas) {
     val unidad = medidas.escala * density

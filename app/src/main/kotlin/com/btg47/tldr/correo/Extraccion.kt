@@ -35,6 +35,9 @@ private val TituloConEtiqueta = Regex("""(.+) \(([^()]+)\)""")
 /** Lo que TLDR pone al final de cada correo. Basta una para saber que no llegó cortado. */
 private val Pie = listOf("unsubscribe", "manage your subscriptions", "thanks for reading", "advertise in tldr")
 
+/** El newsletter original se llama solo “TLDR”. */
+fun newsletterDe(remitente: String) = remitente.removePrefix("TLDR").trim().ifEmpty { "TLDR" }
+
 /**
  * Las noticias de un correo, según la estructura descrita en la spec. Busca los títulos e ignora lo que no conoce, porque
  * TLDR cambia seguido lo que hay alrededor. Solo si pudo faltar una noticia lo anota en [Edicion.dudas]; si no encuentra
@@ -42,8 +45,7 @@ private val Pie = listOf("unsubscribe", "manage your subscriptions", "thanks for
  */
 fun extrae(remitente: String, html: String, recibido: LocalDate): Edicion {
     if (!"$remitente ".startsWith("TLDR ")) falla("Remitente desconocido: $remitente")
-    // El newsletter original se llama solo “TLDR”
-    val newsletter = remitente.removePrefix("TLDR").trim().ifEmpty { "TLDR" }
+    val newsletter = newsletterDe(remitente)
     val bloques = Jsoup.parse(html).bloques()
     val fecha = bloques.firstNotNullOfOrNull { fecha(it.text()) } ?: recibido
 

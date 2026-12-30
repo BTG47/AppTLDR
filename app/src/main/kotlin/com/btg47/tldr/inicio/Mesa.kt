@@ -93,6 +93,8 @@ internal fun Mesa(estado: EstadoInicio, medidas: Medidas, vacia: Pair<String, St
 /** El título de la mesa o de la Lista cuando no hay Nuevas, y su explicación, que la mesa solo muestra sin newsletters. */
 internal fun vacia(revision: Revision, aviso: Aviso?, buscando: Boolean): Pair<String, String> = if (revision.newsletters.isNotEmpty() && revision.llegaronHoy) {
     "No hay noticias por ver" to ""
+} else if (revision.newsletters.isEmpty() && revision.todos.isNotEmpty()) {
+    "Todo está apagado" to "Enciende un newsletter en Config para ver sus noticias."
 } else when (aviso) {
     null if !buscando -> "Hoy no han llegado noticias" to "TLDR suele llegar entre semana, de 6:30 a 9:00. Jala hacia abajo para volver a buscar."
     Aviso.ConDudas -> "Hoy no han llegado noticias" to "Puede faltar una noticia de un correo anterior. Puedes leerlo en Outlook."
@@ -171,8 +173,9 @@ private fun Accesos(estado: EstadoInicio, medidas: Medidas) {
 @Composable
 internal fun Etiquetas(estado: EstadoInicio, medidas: Medidas) {
     val letras = rememberTextMeasurer()
-    val ventanas = estado.llavero.etiquetas.map { key(it.indice) { rememberGraphicsLayer() } }
-    val pinta = remember(letras, estado) { PintaLlavero(letras, ventanas) }
+    val llavero = estado.llavero
+    val ventanas = llavero.etiquetas.map { key(it.indice) { rememberGraphicsLayer() } }
+    val pinta = remember(letras, llavero) { PintaLlavero(letras, ventanas) }
     // Si no caben todas, se desvanecen al acercarse al encabezado y al pie
     val orilla = remember(medidas) {
         val u = medidas.escala
@@ -221,12 +224,15 @@ private fun Encabezado(estado: EstadoInicio, medidas: Medidas, vacia: Pair<Strin
             )
             val enMesa = estado.pantalla == Pantalla.Mesa
             IconoDeMesa(Iconos.Lista, Modifier.boton("Ver como lista", { estado.abreLista(toque.x, toque.y) }, activo = enMesa))
-            // Se ve como en el diseño, pero su pantalla llega en #15
-            IconoDeMesa(Iconos.Config, Modifier.offset(x = 10.dp).semantics { contentDescription = "Config" })
+            BotonDeConfig(estado, toque, Modifier.offset(x = 10.dp), activo = enMesa)
         }
         if (sinNewsletters) BasicText(vacia.second, Modifier.padding(horizontal = 4.dp), cuerpo(15.5.sp).copy(color = Colores.Secundario))
     }
 }
+
+@Composable
+internal fun BotonDeConfig(estado: EstadoInicio, toque: Toque, modifier: Modifier, activo: Boolean = true) =
+    IconoDeMesa(Iconos.Config, modifier.boton("Config", { estado.abreConfig(toque.x, toque.y) }, activo))
 
 @Composable
 private fun IconoDeMesa(icono: ImageVector, modifier: Modifier) {

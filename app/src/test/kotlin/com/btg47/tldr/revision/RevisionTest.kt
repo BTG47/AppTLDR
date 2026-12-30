@@ -100,18 +100,18 @@ class RevisionTest {
 
     @Test
     fun `una edición atrasada que llega entra a la pila según lo que le queda`() {
-        val leida = conEspera.copy(enEspera = listOf(EnEspera(noticia(10, dev), 1), EnEspera(noticia(5, dev), 2), EnEspera(noticia(11, dev), 6)))
+        val leida = conEspera.copy(esperando = listOf(EnEspera(noticia(10, dev), 1), EnEspera(noticia(5, dev), 2), EnEspera(noticia(11, dev), 6)))
         // La 5 ya se decidió: no regresa
         assertEquals(listOf(10, 1, 2, 11), conEspera.decidir(noticia(5, dev), Guardar).conPosteriores(leida, 9).enPila())
     }
 
     @Test
     fun `solo termina el día sin Nuevas, sin En espera y si hubo algo que revisar`() {
-        val nada = Revision(listOf(ai), emptyList(), llegaronHoy = false)
+        val nada = Revision(listOf(ai), emptyList(), llegaron = emptySet())
         assertEquals(false, nada.terminada)
-        assertEquals(true, nada.copy(llegaronHoy = true).terminada)
+        assertEquals(true, nada.copy(llegaron = setOf(ai)).terminada)
         assertEquals(false, conEspera.decidir(noticia(9, ai), Guardar).terminada)
-        val soloEspera = nada.copy(enEspera = listOf(EnEspera(noticia(1, ai), 6)))
+        val soloEspera = nada.copy(esperando = listOf(EnEspera(noticia(1, ai), 6)))
         assertEquals(true, soloEspera.decidir(noticia(1, ai), Guardar).terminada)
     }
 
@@ -143,7 +143,7 @@ class RevisionTest {
 
     @Test
     fun `una Guardada solo se elimina, y al deshacer vuelve a su lugar`() {
-        val tres = Revision(listOf(ai), emptyList(), llegaronHoy = false, guardadas = listOf(noticia(3, ai), noticia(2, dev), noticia(1, ai)))
+        val tres = Revision(listOf(ai), emptyList(), llegaron = emptySet(), guardadas = listOf(noticia(3, ai), noticia(2, dev), noticia(1, ai)))
         val dos = noticia(2, dev)
         assertEquals(tres, tres.decidir(dos, Guardar).decidir(dos, Despues))
         val sinDos = tres.decidir(dos, Eliminar)
@@ -156,5 +156,73 @@ class RevisionTest {
     fun `en Guardado se puede filtrar por un newsletter apagado que tiene guardadas`() {
         val apagado = Revision(listOf(ai), emptyList(), guardadas = listOf(noticia(2, dev), noticia(1, ai)))
         assertEquals(listOf(ai, dev), apagado.newslettersConGuardadas)
+    }
+
+    // --- Config ---
+
+    @Test
+    fun `apagar un newsletter oculta sus Nuevas y En espera, y encenderlo las regresa a su lugar`() {
+        val completa = revision.copy(esperando = listOf(EnEspera(noticia(8, ai), 1), EnEspera(noticia(9, dev), 2)))
+        val sinAI = completa.enciende(ai, false)
+        assertEquals(listOf(dev, sec), sinAI.newsletters)
+        assertEquals(2, sinAI.porVer)
+        assertEquals(listOf(4, 5), sinAI.lista().map { it.id })
+        assertEquals(listOf(9), sinAI.enPila())
+        assertEquals(completa, sinAI.enciende(ai, true))
+    }
+
+    @Test
+    fun `subir un newsletter cambia el orden de la mesa, y el primero no sube más`() {
+        assertEquals(listOf(ai, sec, dev), revision.sube(sec).newsletters)
+        assertEquals(listOf(4, 5), revision.enciende(ai, false).sube(dev).lista().map { it.id })
+        assertEquals(revision, revision.sube(ai))
+    }
+
+    @Test
+    fun `los patrocinios solo se ven y se cuentan si se pide`() {
+        val conUno = Revision(listOf(ai), listOf(noticia(1, ai), noticia(2, ai).copy(patrocinio = true)))
+        assertEquals(1, conUno.porVer)
+        assertEquals(2, conUno.copy(conPatrocinios = true).porVer)
+        assertEquals(listOf(1, 2), conUno.copy(conPatrocinios = true).ids(ai))
+    }
+
+    @Test
+    fun `deshacer regresa la noticia a su lugar aunque haya patrocinios ocultos`() {
+        val anuncio = noticia(7, ai).copy(patrocinio = true)
+        val conUno = Revision(listOf(ai), listOf(anuncio, noticia(1, ai), noticia(2, ai)))
+        val segunda = noticia(2, ai)
+        assertEquals(listOf(1, 2), conUno.decidir(2, Guardar).deshacer(segunda, conUno.lugar(segunda)).ids(ai))
+    }
+
+    @Test
+    fun `lo guardado de un newsletter apagado sigue a la vista, y su filtro va en el orden de Config`() {
+        val guardado = revision.decidir(4, Guardar).enciende(dev, false)
+        assertEquals(listOf(4), guardado.guardadas.map { it.id })
+        assertEquals(listOf(ai, dev, sec), guardado.newslettersConGuardadas)
+    }
+
+    @Test
+    fun `lo que llega respeta el orden y lo apagado, y un newsletter nuevo va al final`() {
+        val nuevo = Newsletter("design", "Design")
+        val mia = revision.sube(sec).enciende(dev, false)
+        val leida = revision.copy(todos = listOf(ai, dev, sec, nuevo), porRevisar = listOf(noticia(5, sec), noticia(6, nuevo), noticia(7, dev)))
+        val junta = mia.conPosteriores(leida, id = 5)
+        assertEquals(listOf(ai, sec, nuevo), junta.newsletters)
+        assertEquals(listOf(6), junta.ids(nuevo))
+        assertEquals(listOf(4, 7), junta.enciende(dev, true).ids(dev))
+    }
+
+    @Test
+    fun `los correos con error de un newsletter apagado no se muestran`() {
+        val falla = CorreoConError("a", dev, java.time.LocalDate.of(2026, 12, 22))
+        assertEquals(listOf(falla), revision.copy(errores = listOf(falla)).conError)
+        assertEquals(emptyList<CorreoConError>(), revision.copy(errores = listOf(falla)).enciende(dev, false).conError)
+    }
+
+    @Test
+    fun `lo que llegó de un newsletter apagado no cuenta como terminado`() {
+        val soloAI = Revision(listOf(ai, dev), listOf(noticia(1, ai)), llegaron = setOf(ai))
+        assertEquals(false, soloAI.enciende(ai, false).terminada)
+        assertEquals(true, soloAI.enciende(dev, false).decidir(1, Eliminar).terminada)
     }
 }

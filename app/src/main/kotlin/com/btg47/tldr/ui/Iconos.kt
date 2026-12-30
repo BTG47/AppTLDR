@@ -34,6 +34,9 @@ object Iconos {
     val Config = trazo("Config", "M4 7h9M19 7h1M4 17h1M11 17h9", "M13 4h6v6h-6zM5 14h6v6H5z")
     val Inicio = trazo("Inicio", "M4 11l8-7 8 7v9H4z")
     val Cerrar = trazo("Cerrar", "M12 4v15M5 12l7 7 7-7")
+    val No = trazo("No", "M5 5l14 14M19 5L5 19")
+    val Si = trazo("Sí", "M4 12.5l5.5 5.5L20 6.5")
+    val Sigue = trazo("Sigue", "M4 12h15M13 6l6 6-6 6")
     val Luna = trazo("Luna", "M19 15A8.5 8.5 0 0 1 9 5a8.5 8.5 0 1 0 10 10z")
     val Reloj = trazo("Reloj", "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12z", "M12 7v5l3.5 2.5")
 }

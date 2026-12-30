@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 /** Contador; Después, Cerrar o el acceso a En espera; y la navegación. */
 @Composable
 internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
+    if (estado.pantalla == Pantalla.PrimeraVez) return
     val abierto = estado.abierto
     val enEspera = estado.revision.enEspera
     val conPlaca = estado.seJala && enEspera.isNotEmpty()
@@ -60,7 +61,7 @@ internal fun Pie(estado: EstadoInicio, medidas: Medidas, toque: Toque) {
             Pantalla.Guardado -> estado.filtradas.size.let { Cuantas(it, if (it == 1) "guardada" else "guardadas") }
             Pantalla.Mazo -> Cuantas(abierto?.let { estado.revision.mazo(it).size } ?: 0, "por ver")
             Pantalla.EnEspera -> Cuantas(enEspera.size, "en espera")
-            Pantalla.Fin -> Unit
+            Pantalla.Fin, Pantalla.Config, Pantalla.PrimeraVez -> Unit
         }
         when {
             abierto != null -> Discreto("Después", Iconos.Despues) { estado.mano.firstOrNull()?.let { estado.decide(it, Decision.Despues) } }
@@ -177,7 +178,7 @@ internal fun Navegacion(estado: EstadoInicio, medidas: Medidas, alInicio: () -> 
         Modifier.offset(y = medidas.alto - medidas.abajo - 88.dp).fillMaxWidth().height(64.dp).padding(horizontal = 24.dp),
         Arrangement.SpaceAround, Alignment.CenterVertically,
     ) {
-        Destino("Inicio", Iconos.Inicio, !estado.conFiltros, alInicio)
+        Destino("Inicio", Iconos.Inicio, !estado.conFiltros && estado.pantalla != Pantalla.Config, alInicio)
         Destino("Guardado", Iconos.Guardar, estado.pantalla == Pantalla.Guardado, alGuardado, Modifier.salta(estado).testTag(ICONO_GUARDADO))
     }
 }

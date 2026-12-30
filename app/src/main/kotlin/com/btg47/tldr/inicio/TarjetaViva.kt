@@ -25,8 +25,12 @@ val Decision.salida
  * [turno] la distingue de otra de la misma noticia, porque Después la repite mientras la anterior sale.
  * [deFila]: se abrió desde la pila, la Lista o Guardado; entonces no pertenece a un mazo ni se manda a Después.
  * [dias]: los que le quedan si está En espera. [guardada]: ya lo está, así que solo se puede eliminar.
+ * [paso]: es de la primera vez y no una noticia.
  */
-class TarjetaViva(val noticia: Noticia, val turno: Int, val deFila: Boolean = false, val dias: Int? = null, val guardada: Boolean = false) {
+class TarjetaViva(
+    val noticia: Noticia, val turno: Int, val deFila: Boolean = false, val dias: Int? = null, val guardada: Boolean = false,
+    val paso: Paso? = null,
+) {
     var x = 0f
     var y = 0f
     var vx = 0f
@@ -35,6 +39,9 @@ class TarjetaViva(val noticia: Noticia, val turno: Int, val deFila: Boolean = fa
     /** 0: detrás, girada y en sombra. 1: al frente. */
     val alzada = Resorte(rigidez = 260f, amortiguacion = 24f)
     var abierta by mutableStateOf(false)
+
+    /** Arriba y abajo son del texto. */
+    val soloALosLados get() = paso != null || abierta && !deFila
 
     /** El resumen no cabe completo: solo entonces se puede expandir. */
     var seCorta by mutableStateOf(false)

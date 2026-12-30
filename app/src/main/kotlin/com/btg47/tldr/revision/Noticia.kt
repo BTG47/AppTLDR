@@ -13,6 +13,7 @@ data class Noticia(
     val resumen: String,
     val url: String,
     val imagen: String? = null,
+    val patrocinio: Boolean = false,
 )
 
 enum class Decision { Guardar, Eliminar, Despues }

@@ -49,14 +49,15 @@ private val caraEliminar = Poligono(1f, .04f, .07f, .404f, 1f, .95f)
 @Composable
 internal fun Cunas(estado: EstadoInicio, medidas: Medidas) {
     val mundo = estado.elegido?.mundo ?: MundoMesa
+    val paso = estado.pasoEnCunas
     val arriba = medidas.tarjetaArriba + (medidas.tarjetaAlto - 330.dp) / 2
     Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         Cuna(
-            estado, Decision.Guardar, "Guardar", Iconos.Guardar, filoGuardar, mundo.acento, caraGuardar, Color.White,
+            estado, Decision.Guardar, paso?.let { if (it != Paso.Orden && estado.listo(it)) "Seguir" else it.acepta } ?: "Guardar", if (paso != null) Iconos.Si else Iconos.Guardar, filoGuardar, mundo.acento, caraGuardar, Color.White,
             Colores.Tinta, Modifier.offset(y = arriba).align(Alignment.TopStart),
         )
         Cuna(
-            estado, Decision.Eliminar, "Eliminar", Iconos.Eliminar, filoEliminar, Color.White, caraEliminar, Color.Black,
+            estado, Decision.Eliminar, if (paso != null) "Ahora no" else "Eliminar", if (paso != null) Iconos.No else Iconos.Eliminar, filoEliminar, Color.White, caraEliminar, Color.Black,
             Color.White, Modifier.offset(y = arriba).align(Alignment.TopEnd),
         )
         Row(

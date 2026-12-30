@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.datos.EstadoCorreo
+import com.btg47.tldr.revision.yaCaduco
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -54,6 +55,16 @@ class Sincronizador(
     var vueltas by mutableIntStateOf(0)
         private set
 
+    /** La cuenta con la que se inició sesión. Null si nunca se ha conectado o todavía no se sabe. */
+    var direccion by mutableStateOf<String?>(null)
+        private set
+
+    val conectado get() = direccion != null && aviso != Aviso.Conectando && aviso?.conecta != true
+
+    /** El correo con error que se está volviendo a leer. */
+    var reintentando by mutableStateOf<String?>(null)
+        private set
+
     private val turno = Mutex()
 
     /** [aMano]: se pidió jalando, así que la cinta avisa mientras trabaja. */
@@ -61,15 +72,33 @@ class Sincronizador(
         alcance.launch { sincroniza(aMano) }
     }
 
+    /** Algo de Config cambió lo que hay que traer: si ya hay una sincronización en marcha, va después. */
+    fun actualizaDespues() {
+        alcance.launch { sincroniza(espera = true) }
+    }
+
+    /** Vuelve a leer un correo con error, aunque ya se haya dejado de intentar. */
+    fun reintenta(correo: String) {
+        if (reintentando != null) return
+        reintentando = correo
+        alcance.launch {
+            try {
+                sincroniza(espera = true)
+            } finally {
+                reintentando = null
+            }
+        }
+    }
+
     fun conecta(pantalla: Activity) {
         alcance.launch { iniciaSesion(pantalla) }
     }
 
-    suspend fun sincroniza(aMano: Boolean = false) {
+    suspend fun sincroniza(aMano: Boolean = false, espera: Boolean = false) {
         if (aviso == Aviso.Conectando || aMano && aviso?.conecta == true) return
         if (aMano) aviso = Aviso.Actualizando
         // Si ya hay una en marcha, esa cambia la cinta al terminar
-        if (!turno.tryLock()) return
+        if (espera) turno.lock() else if (!turno.tryLock()) return
         try {
             aviso = withContext(Dispatchers.IO) { trae() }
             vueltas++
@@ -96,13 +125,16 @@ class Sincronizador(
     }
 
     private fun trae(): Aviso? = try {
+        direccion = cuenta.direccion()
         val token = cuenta.token()
         if (token == null) {
             Aviso.SinConectar
         } else {
             val desde = primerDia()
-            // Por nombre, para que la primera vez la mesa quede en el orden AI, Dev, InfoSec
-            val avisos = buzon.correos(token, desde.atStartOfDay(ZoneId.systemDefault()).toInstant()).sortedBy { it.remitente }
+            // Por nombre, para que los newsletters nuevos queden en orden alfabético
+            val correos = buzon.correos(token, desde.atStartOfDay(ZoneId.systemDefault()).toInstant()).sortedBy { it.remitente }
+            almacen.olvidaErrores(correos.map { it.id })
+            val avisos = correos
                 .mapNotNull { procesa(token, it, desde) }
             // Que falte una edición completa importa más
             if (Aviso.Ilegible in avisos) Aviso.Ilegible else avisos.firstOrNull()
@@ -118,23 +150,33 @@ class Sincronizador(
 
     /** Devuelve qué avisar, si hace falta. El correo solo se mueve con todas sus noticias ya guardadas. */
     private fun procesa(token: String, correo: Correo, desde: LocalDate): Aviso? {
+        val newsletter = newsletterDe(correo.remitente)
+        if (almacen.estaApagado(newsletter)) return null
+        val recibido = correo.recibido.atZone(ZoneId.systemDefault()).toLocalDate()
         val previo = almacen.correo(correo.id)
-        if (previo?.seAbandono(hoy()) == true) return null
+        if (previo?.seAbandono(hoy()) == true && correo.id != reintentando) {
+            // Los que fallaron antes de que se anotara de quién eran
+            if (previo.estado == EstadoCorreo.ConError && previo.newsletter == null) almacen.marcaError(correo.id, newsletter, recibido, hoy())
+            return null
+        }
         when (previo?.estado) {
             EstadoCorreo.Movido -> return null
             EstadoCorreo.Extraido -> Unit
             EstadoCorreo.ConDudas -> return Aviso.ConDudas
             EstadoCorreo.ConError, null -> {
+                // Pasa al encender un newsletter que estuvo días apagado: moverlo perdería noticias que nunca se vieron
+                if (recibido.yaCaduco(hoy())) return null
                 val html = buzon.html(token, correo)
                 val edicion = try {
-                    extrae(correo.remitente, html, correo.recibido.atZone(ZoneId.systemDefault()).toLocalDate())
+                    extrae(correo.remitente, html, recibido)
                 } catch (e: CorreoIlegible) {
-                    // shortcut: se avisa sin decir cuál es, hasta que Config (#15) lo muestre
                     Log.w(TAG, "Correo ilegible de ${correo.remitente}", e)
-                    almacen.marcaError(correo.id, hoy())
+                    almacen.marcaError(correo.id, newsletter, recibido, hoy())
                     return Aviso.Ilegible
                 }
-                if (edicion.fecha < desde) return null
+                if (edicion.fecha < desde || edicion.fecha.yaCaduco(hoy())) return null
+                // Se pudo apagar mientras se leía
+                if (almacen.estaApagado(newsletter)) return null
                 almacen.agrega(correo.id, edicion, hoy())
                 if (edicion.dudas.isNotEmpty()) {
                     Log.w(TAG, "Dudas en ${correo.remitente}: ${edicion.dudas}")
@@ -142,7 +184,7 @@ class Sincronizador(
                 }
             }
         }
-        mueve(token, correo)
+        if (!almacen.estaApagado(newsletter)) mueve(token, correo)
         return null
     }
 

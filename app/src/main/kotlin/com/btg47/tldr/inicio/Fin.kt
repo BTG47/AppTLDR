@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -29,7 +30,7 @@ import java.time.LocalDate
 
 /** "Terminaste por hoy". Se jala para actualizar igual que en la mesa. */
 @Composable
-internal fun Fin(estado: EstadoInicio, medidas: Medidas, aviso: Aviso?, hoy: LocalDate) {
+internal fun Fin(estado: EstadoInicio, medidas: Medidas, aviso: Aviso?, hoy: LocalDate, toque: Toque) {
     if (estado.pantalla != Pantalla.Fin) return
     Box(Modifier.fillMaxSize().gestoDeLlavero(estado, medidas)) {
         Column(Modifier.offset(28.dp, 190.dp + medidas.arriba)) {
@@ -45,6 +46,8 @@ internal fun Fin(estado: EstadoInicio, medidas: Medidas, aviso: Aviso?, hoy: Loc
             BasicText(cuandoLlegan(hoy, aviso), Modifier.padding(top = 18.dp, bottom = 26.dp).widthIn(max = 270.dp), Resumen)
             Icono(Iconos.Luna, Colores.Texto, 54.dp)
         }
+        // Donde está en la mesa: si apagar un newsletter terminó el día, hace falta para volver a encenderlo
+        BotonDeConfig(estado, toque, Modifier.align(Alignment.TopEnd).offset((-10).dp, medidas.mesa - 2.dp))
     }
 }
 

@@ -251,7 +251,7 @@ class GuardadoTest {
 
     @Test
     fun `las de un newsletter apagado siguen visibles, y su filtro se va con la última`() {
-        muestra(revision.copy(newsletters = listOf(ai)))
+        muestra(revision.copy(todos = listOf(ai)))
         abreGuardado()
         assertEquals(todas, titulos())
         toca("Dev")

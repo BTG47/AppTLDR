@@ -514,6 +514,7 @@ class ListaTest {
             override fun mueveAEliminados(token: String, correo: Correo) = Unit
         }
         val cuenta = object : Cuenta {
+            override fun direccion() = "usuario@example.com"
             override fun token() = "token"
             override suspend fun conecta(pantalla: Activity) = true
         }
@@ -527,7 +528,7 @@ class ListaTest {
         preferencias.edit().putBoolean("enLista", true).commit()
         val sincronizador = conCorreo()
         compose.onNodeWithText("Buscando noticias…").assertIsDisplayed()
-        correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI", Instant.EPOCH))
+        correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI", Instant.parse("2026-12-23T14:00:00Z")))
         fun jala(suelta: TouchInjectionScope.() -> Unit) =
             compose.onRoot().performTouchInput { down(Offset(190.dp.toPx(), 600.dp.toPx())); mueve(0, 200); suelta() }
         // Cancelado no actualiza, y a medio regreso se vuelve a jalar

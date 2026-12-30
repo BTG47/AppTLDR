@@ -168,7 +168,7 @@ class EnEsperaTest {
 
     @Test
     fun `sin nada en espera la mesa no ofrece la pila`() {
-        muestra(revision.copy(enEspera = emptyList()))
+        muestra(revision.copy(esperando = emptyList()))
         compose.onAllNodesWithText("0 en espera").assertCountEquals(0)
     }
 
@@ -255,7 +255,7 @@ class EnEsperaTest {
 
     @Test
     fun `con muchas, la pila se recorre`() {
-        muestra(revision.copy(enEspera = (1..40).map { EnEspera(noticia(it, dev, "N$it"), 1 + it / 6) }))
+        muestra(revision.copy(esperando = (1..40).map { EnEspera(noticia(it, dev, "N$it"), 1 + it / 6) }))
         abrePila(40)
         repeat(12) {
             compose.onRoot().performTouchInput { down(Offset(190.dp.toPx(), 600.dp.toPx())); mueve(0, -450); detente(); up() }
@@ -392,7 +392,7 @@ class EnEsperaTest {
 
     @Test
     fun `deshacer una En espera desde la mesa, un mazo o el final vuelve a la pila`() {
-        muestra(revision.copy(enEspera = revision.enEspera.take(1)))
+        muestra(revision.copy(esperando = revision.enEspera.take(1)))
         abrePila(1)
         desliza(urge, 150)
         // Al acabarse la pila, como queda una Nueva, sigue la mesa
@@ -460,7 +460,7 @@ class EnEsperaTest {
 
     @Test
     fun `al acabar las Nuevas y luego la pila termina el día, y se puede deshacer`() {
-        muestra(revision.copy(enEspera = revision.enEspera.take(1)))
+        muestra(revision.copy(esperando = revision.enEspera.take(1)))
         compose.onNodeWithContentDescription("AI, 1 por ver").performClick()
         pasan(1500)
         enTarjeta { mueve(170); detente(); up() }
@@ -481,7 +481,7 @@ class EnEsperaTest {
     @Test
     fun `sin animaciones la pila, la tarjeta y el final cambian al momento`() {
         sinAnimaciones()
-        muestra(revision.copy(enEspera = revision.enEspera.take(2)))
+        muestra(revision.copy(esperando = revision.enEspera.take(2)))
         toca("2 en espera")
         pasan(64)
         desliza(urge, 150)
@@ -505,7 +505,7 @@ class EnEsperaTest {
 
     @Test
     fun `si no llegó nada hoy, la mesa lo dice y no da el día por terminado`() {
-        muestra(Revision(listOf(ai), emptyList(), llegaronHoy = false))
+        muestra(Revision(listOf(ai), emptyList(), llegaron = emptySet()))
         compose.onNodeWithText("Hoy no han llegado noticias").assertIsDisplayed()
         compose.onAllNodesWithText("Terminaste\npor hoy").assertCountEquals(0)
     }
@@ -528,6 +528,7 @@ class EnEsperaTest {
             override fun mueveAEliminados(token: String, correo: Correo) = Unit
         }
         val cuenta = object : Cuenta {
+            override fun direccion() = "usuario@example.com"
             override fun token() = "token"
             override suspend fun conecta(pantalla: Activity) = true
         }
@@ -631,7 +632,7 @@ class EnEsperaTest {
         almacen.decide(runBlocking { almacen.lee(dia) }.mazo(ai).single(), Decision.Guardar)
         val sincronizador = conCorreo()
         terminoElDia()
-        correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI", Instant.EPOCH))
+        correos = listOf(Correo("1", "ai-2026-12-23", "TLDR AI", Instant.parse("2026-12-23T14:00:00Z")))
         // También se jala desde aquí
         compose.onRoot().performTouchInput { down(Offset(190.dp.toPx(), 130.dp.toPx())); mueve(0, 200); up() }
         esperaA { sincronizador.vueltas == 1 }
@@ -644,7 +645,7 @@ class EnEsperaTest {
         val sincronizador = conCorreo()
         abrePila(1)
         app.getSharedPreferences("prueba", 0).edit().putString("desde", "2026-12-20").commit()
-        correos = listOf(Correo("1", "ai-2026-12-22", "TLDR AI", Instant.EPOCH))
+        correos = listOf(Correo("1", "ai-2026-12-22", "TLDR AI", Instant.parse("2026-12-22T14:00:00Z")))
         sincronizador.actualiza()
         // La base se lee en otro hilo: se espera a que cambie la cuenta, no un tiempo fijo
         esperaA { compose.onAllNodesWithText("1").fetchSemanticsNodes().isEmpty() }

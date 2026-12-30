@@ -1,7 +1,10 @@
 package com.btg47.tldr.inicio
 
+import android.Manifest
 import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -33,17 +36,20 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.btg47.tldr.articulos.Vista
 import com.btg47.tldr.correo.Aviso
 import com.btg47.tldr.correo.Sincronizador
+import com.btg47.tldr.datos.Ajustes
 import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.fondo.Fondo
 import com.btg47.tldr.fondo.PintaFondo
@@ -67,6 +73,8 @@ fun Inicio(
     vistas: Map<Int, Vista> = emptyMap(),
     /** Recuerda si la última vista fue la Lista. */
     preferencias: SharedPreferences? = null,
+    /** Lo elegido en Config. Sin ellos no se guarda, y la primera vez ya pasó. */
+    ajustes: Ajustes = remember { Ajustes().apply { pasos = Paso.entries.size } },
     alConectar: () -> Unit = {},
 ) {
     var inicial by remember(alAbrir) { mutableStateOf(alAbrir) }
@@ -83,6 +91,7 @@ fun Inicio(
             recuerda = { preferencias?.edit { putBoolean(EN_LISTA, it) } },
             filtrosDeLista = filtrosDeLista,
             filtrosDeGuardado = filtrosDeGuardado,
+            pasos = ajustes.pasos,
         ) { haptica.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     }
     LaunchedEffect(estado, quieto) { estado.quieto = quieto }
@@ -96,8 +105,40 @@ fun Inicio(
     // La pila y la Lista solo ceden su cinta para volver a conectar; los demás avisos se resuelven donde se puede jalar
     val hoy = remember(estado) { sincronizador?.hoy?.invoke() ?: LocalDate.now() }
     val aviso = sincronizador?.aviso?.takeIf { estado.seJala || it.conecta || it == Aviso.Conectando }
+    // Sin sincronizador son noticias de prueba
+    val conectado = sincronizador?.conectado ?: true
+    val avisoDeOutlook = sincronizador?.aviso
+    val contexto = LocalContext.current
+    var avisosPermitidos by remember { mutableStateOf(contexto.puedeAvisar()) }
+    var sinLimite by remember { mutableStateOf(contexto.sinLimiteDeBateria()) }
+    var avisosNegados by remember { mutableStateOf(false) }
+    val pideAvisos = rememberLauncherForActivityResult(RequestPermission()) {
+        ajustes.aviso = it
+        avisosPermitidos = it
+        avisosNegados = !it
+    }
+    // Al volver de preguntarlos, o de los ajustes de Android, donde también se pueden quitar
+    LifecycleResumeEffect(contexto) {
+        avisosPermitidos = contexto.puedeAvisar()
+        sinLimite = contexto.sinLimiteDeBateria()
+        onPauseOrDispose {}
+    }
+    // Se lee al componer para que un cambio llegue a la tarjeta
+    val permitidos = setOfNotNull(Paso.Avisos.takeIf { avisosPermitidos }, Paso.Bateria.takeIf { sinLimite })
     SideEffect {
         estado.avisa(aviso?.texto)
+        estado.sabeDeOutlook(conectado, avisoDeOutlook)
+        estado.alConectar = alConectar
+        estado.alEncender = { sincronizador?.actualizaDespues() }
+        estado.alCambiarHora = { ajustes.hora = it }
+        estado.alContestar = { paso, si ->
+            ajustes.pasos = paso.ordinal + 1
+            if (paso == Paso.Avisos) ajustes.aviso = si
+        }
+        estado.sabeDePermisos(permitidos, avisosNegados)
+        estado.alPedir = {
+            if (it == Paso.Avisos) pideAvisos.launch(Manifest.permission.POST_NOTIFICATIONS) else contexto.pideQuitarElLimiteDeBateria()
+        }
         estado.alJalar = { sincronizador?.actualiza(aMano = true) }
     }
 
@@ -110,8 +151,8 @@ fun Inicio(
             Medidas(maxWidth, maxHeight, barraArriba, barraAbajo, densidad.fontScale).also(estado::acomoda)
         }
         val toque = remember { Toque() }
-        BackHandler(enabled = !estado.enInicio) {
-            if (estado.detalle != null) estado.cierraDetalle() else estado.regresa(Fondo.INICIO_X, Fondo.INICIO_Y)
+        BackHandler(enabled = !estado.enInicio && estado.pantalla != Pantalla.PrimeraVez) {
+            if (estado.eligiendoHora) estado.dejaHora() else if (estado.detalle != null) estado.cierraDetalle() else estado.regresa(Fondo.INICIO_X, Fondo.INICIO_Y)
         }
 
         Box(Modifier.fillMaxSize().anotaToques(estado, toque, medidas).meceListones(estado, medidas)) {
@@ -120,9 +161,10 @@ fun Inicio(
                 val vacia = vacia(estado.revision, aviso, buscando = sincronizador?.vueltas == 0)
                 Mesa(estado, medidas, vacia, toque)
                 Lista(estado, medidas, vacia, toque, quieto)
-                Fin(estado, medidas, aviso, hoy)
+                Fin(estado, medidas, aviso, hoy, toque)
+                Config(estado, medidas, ajustes, sincronizador, quieto, avisosPermitidos, avisosNegados) { pideAvisos.launch(Manifest.permission.POST_NOTIFICATIONS) }
                 PilaEnEspera(estado, medidas, toque, quieto)
-                val sinAviso = estado.abierto != null || estado.detalle != null || estado.pantalla == Pantalla.Guardado
+                val sinAviso = estado.abierto != null || estado.detalle != null || estado.pantalla == Pantalla.Guardado || estado.sinMesa
                 if (aviso != null && !sinAviso) CintaDeAviso(aviso, medidas, alConectar)
             }
             estado.relevo?.let { NombreQueCruza(it.mundo, estado.revision.mazo(it).size, estado, medidas) }
@@ -167,7 +209,7 @@ private fun Recibe(estado: EstadoInicio, almacen: Almacen, sincronizador: Sincro
     }
     LaunchedEffect(estado, sincronizador.vueltas) {
         val leida = almacen.lee(sincronizador.hoy())
-        if (dia == sincronizador.hoy() && leida.newsletters == estado.revision.newsletters) {
+        if (estado.sinMesa || dia == sincronizador.hoy() && leida.newsletters == estado.revision.newsletters) {
             estado.llega(leida)
         } else {
             // Cambian las etiquetas o ya es otro día: la mesa se arma de nuevo, sin interrumpir lo que se esté haciendo

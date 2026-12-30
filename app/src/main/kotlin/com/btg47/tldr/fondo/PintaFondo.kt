@@ -53,6 +53,7 @@ internal const val ALTURA_AVISO = 61f
 class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? = null) {
     private val camino = Path()
     private val circulo = Path()
+    private val chico = Path()
     private val cielos = HashMap<Mundo, Brush>()
     private val suelos = HashMap<Mundo, Brush>()
     private val textosOscuros = HashMap<String, TextLayoutResult>()
@@ -71,6 +72,7 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
     private val formaBarra = Path().apply { moveTo(-3f, 6f); lineTo(-.5f, -6f); lineTo(3f, -6f); lineTo(.5f, 6f); close() }
     private val borde = listOf(Stroke(14f) to .07f, Stroke(6f) to .13f, Stroke(1.6f) to .85f)
     private val bordeDelGlobo = listOf(Stroke(14f) to .07f, Stroke(6f) to .13f, Stroke(2.8f) to .85f)
+    private val bordeDeEngranaje = listOf(Stroke(12f) to .06f, Stroke(5f) to .12f, Stroke(1.8f) to .95f)
     private val esfera = Brush.radialGradient(
         .786f to MundoMesa.horizonteAbajo, 1f to MundoMesa.horizonteArriba, center = Offset.Zero, radius = 1f,
     )
@@ -128,7 +130,11 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
 
     private fun DrawScope.escena(capa: Capa, fondo: Fondo, alto: Float) {
         val mundo = capa.mundo
-        if (mundo.atmosfera == Atmosfera.Meteoros) mesa(mundo, fondo, alto) else cieloYHorizonte(mundo, fondo.tiempo, alto)
+        when (mundo.atmosfera) {
+            Atmosfera.Meteoros -> mesa(mundo, fondo, alto)
+            Atmosfera.Engranes -> engranes(mundo, fondo.engranaje.angulo, alto)
+            else -> cieloYHorizonte(mundo, fondo.tiempo, alto)
+        }
         if (mundo.atmosfera == Atmosfera.Listones) listones(mundo, fondo)
         for (i in fondo.ondas.indices) {
             val o = fondo.ondas[i]
@@ -445,6 +451,58 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
         }
     }
 
+    // --- Config: un engranaje mueve a otro. Los dientes coinciden porque los dos tienen el mismo radio por diente ---
+
+    /** Los dientes de un engranaje, desde el número [desde]. */
+    private fun dientes(forma: Path, x: Float, y: Float, radio: Float, total: Int, giro: Float, desde: Int, cuantos: Int) {
+        forma.rewind()
+        for (i in desde until desde + cuantos) for (k in LADO_DEL_DIENTE.indices) {
+            val a = giro + (i + LADO_DEL_DIENTE[k]) * VUELTA / total
+            val r = radio + if (k == 1 || k == 2) MEDIO_DIENTE else -MEDIO_DIENTE
+            if (i == desde && k == 0) forma.moveTo(x + r * cos(a), y + r * sin(a)) else forma.lineTo(x + r * cos(a), y + r * sin(a))
+        }
+        forma.close()
+    }
+
+    private fun DrawScope.engranes(mundo: Mundo, giro: Float, alto: Float) {
+        drawRect(Color.Black, size = Size(ANCHO, alto))
+        val x = Engranaje.CENTRO_X + par
+        val y = Engranaje.CENTRO_Y - mecida
+        val radio = Engranaje.RADIO
+        val total = Engranaje.DIENTES
+        val metal = suelos.getOrPut(mundo) {
+            Brush.verticalGradient(listOf(mundo.adorno, mundo.adornoHondo), startY = Engranaje.CENTRO_Y - radio, endY = ALTO)
+        }
+        translate(top = baja) {
+            // Solo la mitad de arriba: la otra nunca se ve
+            dientes(camino, x, y, radio, total, giro, floor((-VUELTA / 2 - giro) * total / VUELTA).toInt(), total / 2 + 1)
+            drawPath(camino, metal)
+            bordeDeEngranaje.forEach { (trazo, alfa) -> drawPath(camino, mundo.luz, alfa, trazo) }
+            drawCircle(mundo.luz, radio - 34, Offset(x, y), .35f, ORILLA_DE_HOYO)
+            for (i in 0 until HOYOS) {
+                val a = giro + i * VUELTA / HOYOS
+                if (sin(a) > 0) continue
+                val centro = Offset(x + (radio - 82) * cos(a), y + (radio - 82) * sin(a))
+                drawCircle(Color.Black, 30f, centro, .75f)
+                drawCircle(mundo.luz, 30f, centro, .3f, ORILLA_DE_HOYO)
+            }
+            // El chico se acomoda para que sus dientes entren en los del grande
+            val lugar = (CONTACTO - giro) * total / VUELTA
+            val giroChico = CONTACTO + VUELTA / 2 - (.5f - lugar) * VUELTA / DIENTES_DEL_CHICO
+            val cx = x + (radio + RADIO_DEL_CHICO + 3) * cos(CONTACTO)
+            val cy = y + (radio + RADIO_DEL_CHICO + 3) * sin(CONTACTO)
+            dientes(chico, cx, cy, RADIO_DEL_CHICO, DIENTES_DEL_CHICO, giroChico, 0, DIENTES_DEL_CHICO)
+            val centro = Offset(cx, cy)
+            drawPath(chico, Colores.Texto)
+            drawCircle(Color.Black, 30f, centro)
+            drawCircle(Colores.Texto, 18f, centro)
+            for (i in 0 until 3) {
+                val a = giroChico + i * VUELTA / 3
+                drawCircle(Color.Black, 3.4f, Offset(cx + 10 * cos(a), cy + 10 * sin(a)))
+            }
+        }
+    }
+
     // --- Mesa: estrellas, la luna y el globo a la izquierda, donde chocan las cartas ---
 
     private fun DrawScope.mesa(mundo: Mundo, fondo: Fondo, alto: Float) {
@@ -547,6 +605,17 @@ class PintaFondo(private val letras: TextMeasurer, private val luna: PintaLuna? 
         const val MEDIO_LISTON = 8.5f
         val LARGO_LISTON = floatArrayOf(46f, 36f, 52f, 40f, 48f, 34f)
         val ORILLA_LIBRE = Stroke(1.1f)
+        const val MEDIO_DIENTE = 7.15f
+        const val HOYOS = 14
+        const val RADIO_DEL_CHICO = 56f
+        const val DIENTES_DEL_CHICO = 8
+
+        /** En qué dirección toca el engranaje chico al grande, en radianes. */
+        const val CONTACTO = -2.06f
+
+        /** De dónde a dónde va un diente, en partes de su lugar: base, punta, punta y base. */
+        val LADO_DEL_DIENTE = floatArrayOf(.2f, .34f, .66f, .8f)
+        val ORILLA_DE_HOYO = Stroke(1.4f)
         val NAIPE = Color(0xFF0B0C0F)
         val ESLABON = Color(0xFFFFD5DA)
         val ESTRELLA_LEJANA = Color(0xFFBFE9EE)
