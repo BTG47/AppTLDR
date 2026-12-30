@@ -63,11 +63,16 @@ private const val DEJA_LA_MESA = .26f
 /** De donde salen los círculos cuando nadie tocó la pantalla: abajo de la tarjeta. */
 private const val AL_PIE = 690f
 
+const val DURA_DESHACER = 5000
+
 /**
  * Lo último que se guardó o eliminó, mientras se puede deshacer. [espera]: si salió de la pila de En espera.
  * [lugar]: el que tenía entre las Nuevas o las Guardadas. [donde]: la pantalla en que se decidió. [abierta]: era una tarjeta y no una fila.
  */
-class PorDeshacer(val noticia: Noticia, val decision: Decision, val espera: EnEspera?, val lugar: Int, val donde: Pantalla, val abierta: Boolean)
+class PorDeshacer(val noticia: Noticia, val decision: Decision, val espera: EnEspera?, val lugar: Int, val donde: Pantalla, val abierta: Boolean) {
+    /** Los milisegundos que faltan para que quede firme. */
+    var queda = DURA_DESHACER
+}
 
 /** Lo que se eligió ver en la Lista o en Guardado: el id de un newsletter y una de sus secciones. */
 data class Filtros(val newsletter: String? = null, val seccion: String? = null) : Serializable
@@ -95,6 +100,8 @@ class EstadoInicio(
     /** Viven fuera para que duren hasta cerrar la app, aunque la pantalla se vuelva a armar. */
     private val filtrosDeLista: MutableState<Filtros> = mutableStateOf(Filtros()),
     private val filtrosDeGuardado: MutableState<Filtros> = mutableStateOf(Filtros()),
+    /** Vive fuera para que siga si Android vuelve a crear la pantalla. */
+    loPorDeshacer: MutableState<PorDeshacer?> = mutableStateOf(null),
     /** Cuántos pasos de la primera vez ya se contestaron. */
     pasos: Int = Paso.entries.size,
     private val vibra: () -> Unit,
@@ -158,15 +165,15 @@ class EstadoInicio(
         private set
     private var porRepartir = false
 
-    var porDeshacer by mutableStateOf<PorDeshacer?>(null)
+    var porDeshacer by loPorDeshacer
         private set
 
     /** Cambia cuando en Config se enciende, apaga u ordena un newsletter. */
     var llavero by mutableStateOf(Llavero(inicial.newsletters, fondo))
         private set
 
-    /** La noticia más nueva que ya se mostró. */
-    private var ultimoId = inicial.ultimoId
+    /** La noticia más nueva que ya se mostró, aunque se acabe de decidir: al deshacerla no debe llegar otra vez. */
+    private var ultimoId = max(inicial.ultimoId, porDeshacer?.noticia?.id ?: 0)
 
     /** Se jaló la mesa para actualizar. */
     var alJalar: () -> Unit = {}
