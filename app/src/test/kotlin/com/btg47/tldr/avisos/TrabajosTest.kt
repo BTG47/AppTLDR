@@ -88,7 +88,7 @@ class TrabajosTest {
         val hoy = LocalDate.now()
         app.almacen.agrega("1", Edicion("AI", hoy.minusDays(1), listOf(NoticiaExtraida("De ayer", "Website", "Resumen", "https://example.com", null))), hoy)
         trabaja(TestListenableWorkerBuilder<CambiaElDia>(app).build())
-        assertEquals("De ayer, AI. Caduca en 7 días. 1 en espera", app.alDia.contenido.value.descripcion)
+        assertEquals("De ayer, AI. Caduca en 3 días. 1 en espera", app.alDia.contenido.value.descripcion)
         assertEquals(listOf(0), pendientes(CAMBIA_EL_DIA).map(::hora))
     }
 

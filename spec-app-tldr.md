@@ -37,7 +37,7 @@ App personal de Android que lee los newsletters de TLDR que llegan a mi Hotmail,
 - Siempre al abrir la app y al jalar hacia abajo para actualizar.
 - Cada correo procesado se registra por su `internetMessageId` para no extraerlo dos veces.
 - **Primera sincronización:** solo se procesan las ediciones de ese día en adelante. Las anteriores no se leen ni se borran.
-- **Newsletter apagado:** sus correos no se leen ni se mueven. Al encenderlo llegan los de los últimos 7 días; los anteriores se quedan en la bandeja, porque sus noticias ya habrían caducado.
+- **Newsletter apagado:** sus correos no se leen ni se mueven. Al encenderlo llegan los de los últimos 3 días; los anteriores se quedan en la bandeja, porque sus noticias ya habrían caducado.
 - **Batería:** Samsung puede dormir la app, así que se pide quitarle la restricción de batería. Aun así, Android decide el momento exacto de cada sincronización.
 
 ## Extracción de noticias
@@ -86,7 +86,7 @@ A veces hay una encuesta a los lectores (`id="reader-survey"`, vista en AI el 20
   - una sección trae links y ninguna noticia;
   - no aparece nada del final del correo, señal de que llegó cortado.
 - **No es error ni duda:** que falle la imagen o el redirect, un patrocinio incompleto, una encuesta o cualquier otra cosa que no sea una noticia.
-- Config muestra los correos con error que siguen en la bandeja, con su newsletter, la fecha en que llegaron y un botón de Reintentar, que los vuelve a leer aunque ya hayan pasado los 3 días. No aparecen los de un newsletter apagado ni los de hace más de 7 días. Los que tienen dudas solo los avisa la cinta, porque volver a extraerlos duplicaría sus noticias.
+- Config muestra los correos con error que siguen en la bandeja, con su newsletter, la fecha en que llegaron y un botón de Reintentar, que los vuelve a leer aunque ya hayan pasado los 3 días. No aparecen los de un newsletter apagado ni los de hace más de 3 días. Los que tienen dudas solo los avisa la cinta, porque volver a extraerlos duplicaría sus noticias.
 
 ## Modelo de datos
 
@@ -101,19 +101,19 @@ Base local con Room. Nada sale del teléfono salvo las llamadas a Microsoft y a 
 ## Estados de una noticia
 
 - **Nueva:** su edición es de hoy y no he decidido.
-- **En espera:** su edición es de un día anterior y no he decidido. Se borra sola a los 7 días.
+- **En espera:** su edición es de un día anterior y no he decidido. Se borra sola a los 3 días.
 - **Guardada:** la guardé. Se queda hasta que yo la borre.
 - **Eliminada:** la eliminé. No hay papelera en la app.
 
 Reglas:
 
-- El día termina a medianoche, hora del teléfono, y los 7 días cuentan desde esa medianoche: al día siguiente de su edición le quedan 7 días y el último dice 1.
+- El día termina a medianoche, hora del teléfono, y los 3 días cuentan desde esa medianoche: al día siguiente de su edición le quedan 3 días y el último dice 1.
 - Si la medianoche llega con un mazo, la pila o la Lista a la vista, lo que se está revisando sigue ahí hasta regresar a la mesa. La Lista se pone al día también al volver a la app. Al volver a la app otro día se empieza en la última vista usada, la mesa o la Lista.
 - Si al cambiar de zona horaria vuelve a ser el día anterior, sus noticias vuelven a ser Nuevas.
 - Manda la fecha de la edición: una edición del lunes procesada el martes entra directo a En espera.
 - **Después** no cambia el estado: manda la Nueva al final de las de su newsletter.
 - Al apagar un newsletter, sus Nuevas y En espera se ocultan, pero siguen caducando. Sus Guardadas siguen visibles.
-- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente, aunque ya se haya pasado al mazo siguiente; si se decidió en la Lista o es lo que se ve, regresa a su lugar en ella. Una eliminada en Guardado regresa a su lugar ahí. Si cierro la app o abro Config antes, la acción queda firme.
+- **Deshacer:** 5 segundos después de Guardar o Eliminar. Solo cubre la última acción y la tarjeta regresa al frente, aunque ya se haya pasado al mazo siguiente; si se decidió en la Lista o es lo que se ve, regresa a su lugar en ella. Una En espera decidida como tarjeta regresa abierta. Una eliminada en Guardado regresa a su lugar ahí. Si cierro la app o abro Config antes, la acción queda firme.
 
 ## Pantallas
 
@@ -138,7 +138,7 @@ Si se cierra la app a la mitad, sigue en el mismo paso.
 - **Cambiar de newsletter:** el botón Inicio regresa a la mesa. Al volver a un mazo, sigo donde me quedé.
 - **Al acabar un mazo** sigue directo el siguiente que tenga noticias, con una transición de relevo que se salta con un toque.
 - Si en un mazo solo quedan noticias mandadas a Después, vuelven a salir hasta que decida o regrese a la mesa.
-- **En espera:** se abre desde la mesa y también sola al acabarse las Nuevas. Es una pila con las que caducan antes hasta arriba y los días que le quedan a cada una. Deslizar a los lados guarda o elimina; al tocar una se abre como tarjeta normal, sin “Después”, que se cierra con “Cerrar” o deslizando hacia abajo. El botón Inicio regresa a la mesa, aunque no queden Nuevas.
+- **En espera:** se abre desde la mesa y también sola al acabarse las Nuevas. Es una pila con las que caducan antes hasta arriba y los días que le quedan a cada una. Deslizar a los lados guarda o elimina; al tocar una se abre como tarjeta normal, sin “Después”, que se cierra con “Cerrar” o deslizando hacia abajo. Al decidirla se abre la siguiente de la pila; después de la última siguen las que quedaron arriba. El botón Inicio regresa a la mesa, aunque no queden Nuevas.
 - Sin nada por revisar: “Terminaste por hoy”, con un ícono al final. Reemplaza a la mesa hasta que llegue algo, y también se jala para actualizar. Si hoy no llegó nada, se queda la mesa y lo dice.
 
 ### Tarjeta
@@ -196,6 +196,6 @@ El trabajo se divide en issues de GitHub, con sus dependencias. Una pantalla no 
 - Cada correo extraído sin errores termina en Elementos eliminados, y uno con errores o dudas se queda en la bandeja.
 - Ningún correo se extrae dos veces y ningún reintento duplica noticias.
 - La primera sincronización no toca correos de días anteriores.
-- Las noticias que no toco pasan a En espera al día siguiente y desaparecen a los 7 días.
+- Las noticias que no toco pasan a En espera al día siguiente y desaparecen a los 3 días.
 - Guardar y Eliminar se pueden deshacer durante 5 segundos.
 - El parser tiene pruebas con correos reales anonimizados de los tres newsletters.

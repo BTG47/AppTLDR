@@ -128,13 +128,13 @@ class AlmacenTest {
     private fun enEspera(dia: LocalDate) = lee(dia).enEspera.map { it.noticia.titulo to it.dias }
 
     @Test
-    fun `al terminar su día una Nueva pasa a En espera, con siete días`() {
+    fun `al terminar su día una Nueva pasa a En espera, con tres días`() {
         almacen.agrega("a", edicion("Dev", "Hoy"))
         assertEquals(listOf("Hoy"), lee().titulos())
         assertEquals(emptyList<Any>(), enEspera(hoy))
         val manana = hoy.plusDays(1)
         assertEquals(emptyList<String>(), lee(manana).titulos())
-        assertEquals(listOf("Hoy" to 7), enEspera(manana))
+        assertEquals(listOf("Hoy" to 3), enEspera(manana))
     }
 
     @Test
@@ -142,21 +142,21 @@ class AlmacenTest {
         almacen.agrega("a", edicion("Dev", "Hoy"))
         almacen.agrega("b", edicion("Dev", "Ayer", fecha = hoy.minusDays(1)))
         assertEquals(listOf("Hoy"), lee().titulos())
-        assertEquals(listOf("Ayer" to 7), enEspera(hoy))
+        assertEquals(listOf("Ayer" to 3), enEspera(hoy))
     }
 
     @Test
     fun `el último día le queda uno y al siguiente ya no está`() {
         almacen.agrega("a", edicion("Dev", "Vieja"))
-        assertEquals(listOf("Vieja" to 1), enEspera(hoy.plusDays(7)))
-        assertEquals(emptyList<Any>(), enEspera(hoy.plusDays(8)))
+        assertEquals(listOf("Vieja" to 1), enEspera(hoy.plusDays(3)))
+        assertEquals(emptyList<Any>(), enEspera(hoy.plusDays(4)))
     }
 
     @Test
     fun `las que caducan antes van primero aunque hayan llegado después`() {
         almacen.agrega("a", edicion("Dev", "Ayer 1", "Ayer 2", fecha = hoy.minusDays(1)))
-        almacen.agrega("b", edicion("AI", "Vieja", fecha = hoy.minusDays(6)))
-        assertEquals(listOf("Vieja" to 2, "Ayer 1" to 7, "Ayer 2" to 7), enEspera(hoy))
+        almacen.agrega("b", edicion("AI", "Vieja", fecha = hoy.minusDays(2)))
+        assertEquals(listOf("Vieja" to 2, "Ayer 1" to 3, "Ayer 2" to 3), enEspera(hoy))
     }
 
     @Test
@@ -165,7 +165,7 @@ class AlmacenTest {
         val alOeste = hoy.minusDays(1)
         assertEquals(listOf("Hoy"), lee(alOeste).titulos())
         // Al regresar al este ya es otro día, y al volver al oeste deja de estar En espera
-        assertEquals(listOf("Hoy" to 7), enEspera(hoy.plusDays(1)))
+        assertEquals(listOf("Hoy" to 3), enEspera(hoy.plusDays(1)))
         assertEquals(listOf("Hoy"), lee().titulos())
     }
 
@@ -174,16 +174,16 @@ class AlmacenTest {
         almacen.agrega("a", edicion("Dev", "1", "2", "3", fecha = hoy.minusDays(1)))
         val segunda = lee().enEspera[1].noticia
         almacen.decide(segunda, Decision.Guardar)
-        assertEquals(listOf("1" to 7, "3" to 7), enEspera(hoy))
+        assertEquals(listOf("1" to 3, "3" to 3), enEspera(hoy))
         almacen.deshace(segunda)
-        assertEquals(listOf("1" to 7, "2" to 7, "3" to 7), enEspera(hoy))
+        assertEquals(listOf("1" to 3, "2" to 3, "3" to 3), enEspera(hoy))
     }
 
     @Test
     fun `las caducadas se borran, pero no las que se guardaron ni las que siguen En espera`() {
-        almacen.agrega("a", edicion("Dev", "Caducada", "Guardada", fecha = hoy.minusDays(8)))
-        almacen.agrega("b", edicion("Dev", "Último día", fecha = hoy.minusDays(7)))
-        val (caducada, guardada) = lee(hoy.minusDays(8)).mazo(dev)
+        almacen.agrega("a", edicion("Dev", "Caducada", "Guardada", fecha = hoy.minusDays(4)))
+        almacen.agrega("b", edicion("Dev", "Último día", fecha = hoy.minusDays(3)))
+        val (caducada, guardada) = lee(hoy.minusDays(4)).mazo(dev)
         listOf(caducada, guardada).forEach { runBlocking { almacen.completa(it, it.url, "${it.id}.webp", true) } }
         almacen.decide(guardada, Decision.Guardar)
         almacen.borraCaducadas(hoy)
@@ -330,12 +330,12 @@ class AlmacenTest {
     @Test
     fun `las En espera de un newsletter apagado siguen caducando`() {
         almacen.agrega("a", edicion("Dev", "Vieja"))
-        almacen.agrega("b", edicion("AI", "Nueva", fecha = hoy.plusDays(8)))
+        almacen.agrega("b", edicion("AI", "Nueva", fecha = hoy.plusDays(4)))
         almacen.enciende(dev, false)
-        assertEquals(emptyList<Any>(), enEspera(hoy.plusDays(7)))
-        almacen.borraCaducadas(hoy.plusDays(8))
+        assertEquals(emptyList<Any>(), enEspera(hoy.plusDays(3)))
+        almacen.borraCaducadas(hoy.plusDays(4))
         almacen.enciende(dev, true)
-        assertEquals(emptyList<Any>(), enEspera(hoy.plusDays(7)))
+        assertEquals(emptyList<Any>(), enEspera(hoy.plusDays(3)))
     }
 
     @Test

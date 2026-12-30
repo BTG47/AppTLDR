@@ -151,7 +151,7 @@ class DesdeWidgetTest {
         // De un mazo a la pila, y a otro mazo
         pide("Espera")
         seVe("Espera")
-        compose.onNodeWithText("Caduca en 7 días").assertIsDisplayed()
+        compose.onNodeWithText("Caduca en 3 días").assertIsDisplayed()
         pide("Espera más")
         seVe("Espera más")
         pide("De Dev")
@@ -232,7 +232,7 @@ class DesdeWidgetTest {
         dia = dia.plusDays(1)
         pide("Primera")
         seVe("Primera")
-        compose.onNodeWithText("Caduca en 7 días").assertIsDisplayed()
+        compose.onNodeWithText("Caduca en 3 días").assertIsDisplayed()
     }
 
     @Test

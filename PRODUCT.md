@@ -52,7 +52,7 @@ No resume ni recomienda: presenta cada noticia que TLDR ya eligió y pide una de
 ## Product Principles
 
 1. Una noticia, una decisión: guardar, eliminar o dejar para después.
-2. Nada se acumula: lo que no se decide caduca a los 7 días.
+2. Nada se acumula: lo que no se decide caduca a los 3 días.
 3. Ante la duda, el correo se queda en la bandeja.
 4. Toda acción accidental se puede deshacer.
 5. La personalidad visual nunca impide leer el resumen.

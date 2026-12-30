@@ -138,7 +138,7 @@ val EnEsperaDePrueba = listOf(
             "Aurora Silicon released its beta, bringing open-source Linux support to Apple Silicon Macs from M1 through M6 and the A18 Pro MacBook Neo. The installer supports Omarchy alongside Fedora, Arch Linux ARM, Debian, NixOS, and Ubuntu.",
             "https://tldr.tech/dev",
         ),
-        dias = 4,
+        dias = 3,
     ),
     EnEspera(
         Noticia(
@@ -147,7 +147,7 @@ val EnEsperaDePrueba = listOf(
             "Jaana Dogan simulated a nine-agent software company where technical lead agents could propose, build, and review projects alongside assigned product work. Across 44 releases, the agents shipped 29 developer tools but only 15 products.",
             "https://tldr.tech/dev",
         ),
-        dias = 5,
+        dias = 3,
     ),
     EnEspera(
         Noticia(
@@ -156,7 +156,7 @@ val EnEsperaDePrueba = listOf(
             "Anthropic's free, opt-in OSS Scanner has enrolled 594 open-source projects since October, and maintainers have patched 21,337 issues it reported.",
             "https://tldr.tech/ai",
         ),
-        dias = 6,
+        dias = 3,
     ),
 )
 
