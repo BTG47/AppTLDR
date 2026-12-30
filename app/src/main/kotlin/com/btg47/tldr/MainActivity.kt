@@ -14,6 +14,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.withResumed
 import com.btg47.tldr.avisos.programaElAviso
 import com.btg47.tldr.avisos.programaElCambioDeDia
 import com.btg47.tldr.avisos.programaLaSincronizacion
@@ -89,7 +90,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             // El widget pudo quedarse atrás: solo se inicia sesión si de verdad hace falta
             sincronizador.sincroniza(espera = true)
-            if (sincronizador.aviso == Aviso.Desconectado) sincronizador.conecta(this@MainActivity)
+            // Si mientras tanto se salió de la app, espera a que se vuelva
+            if (sincronizador.aviso == Aviso.Desconectado) withResumed { sincronizador.conecta(this@MainActivity) }
         }
     }
 }

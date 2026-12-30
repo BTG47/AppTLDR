@@ -6,13 +6,17 @@ import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.btg47.tldr.correo.Buzon
@@ -43,6 +47,7 @@ class DesdeWidgetTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val almacen = Almacen(app, archivo = null)
     private var dia = LocalDate.of(2026, 12, 23)
+    private val preferencias = app.getSharedPreferences("inicio", 0)
     private var pedida by mutableStateOf<Int?>(null)
 
     @Before
@@ -74,7 +79,7 @@ class DesdeWidgetTest {
         }
         val sincronizador = Sincronizador(almacen, buzon, cuenta, app.getSharedPreferences("prueba", 0), MainScope()) { dia }
         val revision = runBlocking { almacen.lee(dia) }
-        compose.setContent { Inicio(revision, almacen, sincronizador, ajustes = ajustes, pedida = pedida, alAbrirPedida = { pedida = null }) }
+        compose.setContent { Inicio(revision, almacen, sincronizador, preferencias = preferencias, ajustes = ajustes, pedida = pedida, alAbrirPedida = { pedida = null }) }
         pasan(500)
     }
 
@@ -84,16 +89,16 @@ class DesdeWidgetTest {
     }
 
     /** Se toca el widget y se espera a que la app atienda. */
-    private fun pide(titulo: String) {
+    private fun pide(titulo: String, despues: Long = 2000) {
         val id = id(titulo)
         compose.runOnUiThread { pedida = id }
-        atiende()
+        atiende(despues)
     }
 
-    private fun atiende() {
+    private fun atiende(despues: Long = 2000) {
         repeat(200) {
             pasan(32)
-            if (pedida == null) return pasan(2000)
+            if (pedida == null) return pasan(despues)
             Thread.sleep(5)
         }
         throw AssertionError("No se abrió")
@@ -159,6 +164,8 @@ class DesdeWidgetTest {
         pide("Primera")
         seVe("Primera")
         toca("Inicio")
+        // La mesa vuelve a ser la última vista usada
+        assertEquals(false, preferencias.getBoolean("enLista", true))
         tocaDibujo("Config")
         pide("Espera")
         seVe("Espera")
@@ -180,6 +187,39 @@ class DesdeWidgetTest {
         pasan(100)
         pide("De Dev")
         seVe("De Dev")
+    }
+
+    @Test
+    fun `mientras se abre se puede tocar otra vez, pedir otra o regresar`() {
+        abre()
+        pide("Espera", despues = 80)
+        pide("Espera", despues = 80)
+        pide("Primera", despues = 80)
+        pide("Espera más", despues = 80)
+        pide("De Dev")
+        seVe("De Dev")
+        pide("Espera", despues = 80)
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(80)
+        pide("De Dev", despues = 80)
+        compose.onNodeWithText("Inicio").performClick()
+        pasan(1500)
+        compose.onNodeWithContentDescription("Dev, 1 por ver").assertIsDisplayed()
+        compose.onNodeWithText("2 en espera").assertIsDisplayed()
+    }
+
+    @Test
+    fun `con el dedo en una tarjeta se abre la otra, y soltarlo no decide nada`() {
+        abre()
+        pide("Primera")
+        compose.onRoot().performTouchInput { down(Offset(190.dp.toPx(), 420.dp.toPx())); repeat(5) { moveBy(Offset(30.dp.toPx(), 0f)) } }
+        pide("De Dev", despues = 80)
+        compose.onRoot().performTouchInput { advanceEventTime(200); up() }
+        pasan(2000)
+        seVe("De Dev")
+        toca("Inicio")
+        compose.onNodeWithContentDescription("AI, 2 por ver").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Dev, 1 por ver").assertIsDisplayed()
     }
 
     @Test

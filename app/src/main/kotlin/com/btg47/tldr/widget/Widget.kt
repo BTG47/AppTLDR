@@ -31,6 +31,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** La siguiente noticia en la pantalla de inicio del teléfono. */
@@ -73,18 +75,20 @@ class AlDia(private val contexto: Context, private val consulta: suspend () -> C
     private val ultimo = MutableStateFlow<Contenido>(Contenido.Terminado)
     val contenido: StateFlow<Contenido> get() = ultimo
     private var enviado: Contenido? = null
+    private val turno = Mutex()
 
     suspend fun lee() {
         ultimo.value = consulta()
     }
 
     /** Después de cada cambio en lo que hay por revisar. Si el widget ya lo muestra, no lo despierta. */
-    suspend fun actualiza() {
+    suspend fun actualiza() = turno.withLock {
         lee()
         val nuevo = ultimo.value
-        if (nuevo == enviado) return
-        Widget().updateAll(contexto)
-        enviado = nuevo
+        if (nuevo != enviado) {
+            Widget().updateAll(contexto)
+            enviado = nuevo
+        }
     }
 
     /** [cambios]: avisos de que algo cambió. No termina. */

@@ -13,6 +13,8 @@ import com.btg47.tldr.datos.Almacen
 import com.btg47.tldr.widget.AlDia
 import com.btg47.tldr.widget.contenido
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 class App : Application() {
@@ -35,8 +37,12 @@ class App : Application() {
         alDia.actualiza()
         notificador.revisaLaSesion(sincronizador.aviso)
         notificador.revisaElDia()
-        preparador.prepara(LocalDate.now())
-        // Ya con la imagen
+        coroutineScope {
+            // La imagen de la que se ve suele llegar antes que las demás
+            val sigue = launch { alDia.sigue(almacen.cambios) }
+            preparador.prepara(LocalDate.now())
+            sigue.cancel()
+        }
         alDia.actualiza()
     }
 

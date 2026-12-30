@@ -136,7 +136,12 @@ class Sincronizador(
         turno.withLock {
             aviso = Aviso.Conectando
             aviso = try {
-                if (cuenta.conecta(pantalla)) Aviso.Actualizando else antes
+                if (cuenta.conecta(pantalla)) {
+                    preferencias.edit { putBoolean(SESION_CADUCADA, false) }
+                    Aviso.Actualizando
+                } else {
+                    antes
+                }
             } catch (e: IOException) {
                 Log.w(TAG, "No se pudo conectar", e)
                 if (e is FallaOutlook) Aviso.NoConecto else Aviso.ConectarSinInternet

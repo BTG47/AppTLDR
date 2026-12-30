@@ -114,7 +114,7 @@ fun Inicio(
             if (dia == hoy && estado.abreNoticia(pedida)) return@LaunchedEffect alAbrirPedida()
             // Llegó o cambió de estado después de lo que se ve
             val leida = almacen.lee(dia)
-            if (leida.lista().none { it.id == pedida } && leida.enEspera.none { it.noticia.id == pedida }) return@LaunchedEffect alAbrirPedida()
+            if (!leida.faltaDecidir(pedida)) return@LaunchedEffect alAbrirPedida()
             inicial = leida
             armada++
         }
@@ -229,8 +229,14 @@ private fun Recibe(estado: EstadoInicio, almacen: Almacen, sincronizador: Sincro
             estado.llega(leida)
         } else {
             // Cambian las etiquetas o ya es otro día: la mesa se arma de nuevo, sin interrumpir lo que se esté haciendo
-            snapshotFlow { estado.cuadro; estado.enReposo }.first { it }
-            otraVez()
+            do {
+                snapshotFlow { estado.cuadro; estado.enReposo }.first { it }
+                almacen.borraCaducadas(sincronizador.hoy())
+                val otra = almacen.lee(sincronizador.hoy())
+                // Mientras se leía se pudo abrir un mazo
+                val sigueEnReposo = estado.enReposo
+                if (sigueEnReposo) rearma(otra)
+            } while (!sigueEnReposo)
         }
     }
 }

@@ -54,6 +54,9 @@ data class Revision(
     fun lista(newsletter: Newsletter? = null, seccion: String? = null): List<Noticia> =
         newsletters.flatMap(::mazo).de(newsletter, seccion)
 
+    /** Si es Nueva o está En espera, y no está oculta. */
+    fun faltaDecidir(id: Int) = nuevas.any { it.id == id } || enEspera.any { it.noticia.id == id }
+
     /** Los que se pueden filtrar en Guardado: también uno apagado, si tiene guardadas. */
     val newslettersConGuardadas: List<Newsletter> get() = guardadas.map { it.newsletter }.let { suyos ->
         (todos.filter { it !in apagados || it in suyos } + suyos).distinct()

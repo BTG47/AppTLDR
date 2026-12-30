@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.btg47.tldr.inicio.caducaEn
 import com.btg47.tldr.inicio.colorDePalabra
 import com.btg47.tldr.inicio.dosTintas
 import com.btg47.tldr.inicio.hondo
@@ -234,7 +235,7 @@ class PintaWidget(private val contexto: Context) {
 /** Lo que el lector de pantalla dice del widget. */
 val Contenido.descripcion get() = when (this) {
     is Contenido.Nueva -> "${noticia.titulo}, ${noticia.newsletter.nombre}. $porVer por ver"
-    is Contenido.Esperando -> "${espera.noticia.titulo}, ${espera.noticia.newsletter.nombre}. Caduca en ${espera.dias} ${if (espera.dias == 1) "día" else "días"}. $cuantas en espera"
+    is Contenido.Esperando -> "${espera.noticia.titulo}, ${espera.noticia.newsletter.nombre}. ${caducaEn(espera.dias)}. $cuantas en espera"
     Contenido.Terminado -> "Terminaste por hoy"
     Contenido.Desconectado -> "Outlook se desconectó. Volver a conectar"
 }

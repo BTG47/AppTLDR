@@ -379,6 +379,8 @@ class EstadoInicio(
         saltaRelevo()
         abierto = null
         pantalla = Pantalla.Mesa
+        // Desde el widget se llega a un mazo sin pasar por la mesa
+        cambiaDeVista(aLista = false)
         tomada = null
         pasoElPunto = false
         cuentaPorVer()
